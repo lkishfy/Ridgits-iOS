@@ -1,6 +1,39 @@
 import Foundation
 import FirebaseFirestore
 
+struct RidgitsRidgitPass: Identifiable, Equatable {
+    let id: String
+    let ridgitId: String
+    let ridgitOwnerId: String
+    let passerUserId: String
+    let passerName: String
+    let ridgitTitle: String
+    let createdAt: Date?
+    let seen: Bool
+    let profileVisited: Bool
+
+    var isActionable: Bool {
+        !seen || !profileVisited
+    }
+
+    static func from(id: String, data: [String: Any]) -> RidgitsRidgitPass? {
+        guard let ridgitId = data["ridgitId"] as? String,
+              let ridgitOwnerId = data["ridgitOwnerId"] as? String,
+              let passerUserId = data["passerUserId"] as? String else { return nil }
+        return RidgitsRidgitPass(
+            id: id,
+            ridgitId: ridgitId,
+            ridgitOwnerId: ridgitOwnerId,
+            passerUserId: passerUserId,
+            passerName: data["passerName"] as? String ?? "Someone nearby",
+            ridgitTitle: data["ridgitTitle"] as? String ?? "Ridgit quiz",
+            createdAt: (data["createdAt"] as? Timestamp)?.ridgitsDate,
+            seen: data["seen"] as? Bool ?? false,
+            profileVisited: data["profileVisited"] as? Bool ?? false
+        )
+    }
+}
+
 struct RidgitsPoke: Identifiable, Equatable {
     let id: String
     let fromUserId: String
@@ -36,9 +69,11 @@ final class RidgitsPokeInbox: ObservableObject {
     @Published private(set) var receivedPokes: [RidgitsPoke] = []
     @Published private(set) var sentPokes: [RidgitsPoke] = []
     @Published private(set) var sentPokeIdsByUser: [String: String] = [:]
+    @Published private(set) var receivedRidgitPasses: [RidgitsRidgitPass] = []
 
     var unseenCount: Int {
         receivedPokes.filter(\.isActionable).count
+            + receivedRidgitPasses.filter(\.isActionable).count
     }
 
     /// Received pokes, newest first (for Messages inbox).
@@ -60,8 +95,20 @@ final class RidgitsPokeInbox: ObservableObject {
         }
     }
 
+    /// Ridgit passes on your quizzes, newest first.
+    var receivedRidgitPassesSorted: [RidgitsRidgitPass] {
+        receivedRidgitPasses.sorted {
+            ($0.createdAt ?? .distantPast) > ($1.createdAt ?? .distantPast)
+        }
+    }
+
+    var actionableRidgitPasses: [RidgitsRidgitPass] {
+        receivedRidgitPassesSorted.filter(\.isActionable)
+    }
+
     private var receivedListener: ListenerRegistration?
     private var sentListener: ListenerRegistration?
+    private var ridgitPassListener: ListenerRegistration?
 
     func startListening(userId: String) {
         stopListening()
@@ -96,15 +143,29 @@ final class RidgitsPokeInbox: ObservableObject {
                     self.sentPokeIdsByUser = map
                 }
             }
+
+        ridgitPassListener = db.collection("ridgitPasses")
+            .whereField("ridgitOwnerId", isEqualTo: userId)
+            .addSnapshotListener { [weak self] snapshot, _ in
+                guard let self else { return }
+                Task { @MainActor in
+                    self.receivedRidgitPasses = snapshot?.documents.compactMap {
+                        RidgitsRidgitPass.from(id: $0.documentID, data: $0.data())
+                    } ?? []
+                }
+            }
     }
 
     func stopListening() {
         receivedListener?.remove()
         sentListener?.remove()
+        ridgitPassListener?.remove()
         receivedListener = nil
         sentListener = nil
+        ridgitPassListener = nil
         receivedPokes = []
         sentPokes = []
         sentPokeIdsByUser = [:]
+        receivedRidgitPasses = []
     }
 }

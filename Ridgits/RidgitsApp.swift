@@ -29,6 +29,11 @@ struct RidgitsApp: App {
                 .environmentObject(pokeInbox)
                 .preferredColorScheme(.light)
                 .onOpenURL { url in
+                    // Google OAuth redirect must be handled here in SwiftUI apps;
+                    // otherwise token exchange to oauth2.googleapis.com can fail.
+                    if GIDSignIn.sharedInstance.handle(url) {
+                        return
+                    }
                     _ = deepLinkRouter.handle(url)
                 }
                 .onChange(of: deepLinkRouter.identityReturnReceived) { _, received in
@@ -43,6 +48,7 @@ struct RidgitsApp: App {
             switch phase {
             case .active:
                 nearbyPresence.handleAppBecameActive()
+                RidgitsPosthog.capture("app_became_active")
                 RidgitsPushNotificationService.shared.requestAuthorizationAndRegister()
                 Task { await RidgitsPushNotificationService.shared.syncTokenWithBackend() }
             case .background:
@@ -66,6 +72,9 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         RidgitsFirebaseBootstrap.configureAppCheck()
         FirebaseApp.configure()
         configureGoogleSignIn()
+
+        RidgitsPosthog.configure()
+        RidgitsPosthog.capture("app_opened", properties: ["cold_start": true])
 
         if let remoteNotification = launchOptions?[.remoteNotification] as? [AnyHashable: Any] {
             Task { @MainActor in

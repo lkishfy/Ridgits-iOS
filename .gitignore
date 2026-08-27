@@ -3,4 +3,5 @@ Ridgits/GoogleService-Info.plist
 *.xcuserstate
 xcuserdata/
 DerivedData/
+build/
 .DS_Store

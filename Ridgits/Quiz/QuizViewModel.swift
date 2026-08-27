@@ -161,6 +161,7 @@ final class QuizViewModel: ObservableObject {
     func bootstrap() async {
         guard let uid = Auth.auth().currentUser?.uid else { return }
         bootstrapUserId = uid
+        RidgitsPosthog.capture("quiz_started", properties: ["mode": modeName])
         isLoading = true
         defer {
             isLoading = false
@@ -439,9 +440,21 @@ final class QuizViewModel: ObservableObject {
                 updatedResultsPresentation = buildFullResultsPresentation()
             }
             didComplete = true
+            var props: [String: Any] = [
+                "mode": modeName,
+                "answered_count": personalityAnsweredCount,
+            ]
+            if let archetypeName = QuizArchetypeCalculator.calculate(answers: answers, questions: questions)?.name {
+                props["archetype_name"] = archetypeName
+            }
+            RidgitsPosthog.capture("quiz_completed", properties: props)
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    private var modeName: String {
+        mode == .onboarding ? "onboarding" : "modify"
     }
 
     func buildFullResultsPresentation() -> QuizFullResultsPresentation {

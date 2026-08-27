@@ -47,7 +47,7 @@ final class RidgitsFirebaseClient {
         RidgitsUSLocations.applyNormalizedLocation(to: &normalizedProfile)
         normalizedProfile.normalizeSocialFields()
 
-        let payload: [String: Any] = [
+        let publicFields: [String: Any] = [
             "name": normalizedProfile.name,
             "location": normalizedProfile.location,
             "locationCity": normalizedProfile.locationCity,
@@ -58,26 +58,22 @@ final class RidgitsFirebaseClient {
             "interests": normalizedProfile.interests,
             "aspirations": normalizedProfile.aspirations,
             "additionalImages": normalizedProfile.additionalImages,
+        ]
+
+        let usersPayload: [String: Any] = publicFields.merging([
             "socialHandle": normalizedProfile.socialHandle,
             "socialPlatform": normalizedProfile.socialPlatform?.rawValue ?? FieldValue.delete(),
+            "socialHandlePublic": false,
             "ageRangeMin": normalizedProfile.ageRangeMin as Any,
             "ageRangeMax": normalizedProfile.ageRangeMax as Any,
             "visibleInCommunity": normalizedProfile.visibleInCommunity,
             "coordinates": FieldValue.delete(),
             "coordinatesUpdatedAt": FieldValue.delete(),
             "geocodedFromLocation": FieldValue.delete(),
-        ]
-        try await db.collection("users").document(normalizedProfile.id).setData(payload, merge: true)
+        ]) { _, new in new }
 
-        var publicPayload = payload
-        publicPayload.removeValue(forKey: "socialHandle")
-        publicPayload.removeValue(forKey: "socialPlatform")
-        publicPayload.removeValue(forKey: "ageRangeMin")
-        publicPayload.removeValue(forKey: "ageRangeMax")
-        publicPayload.removeValue(forKey: "visibleInCommunity")
-        publicPayload["socialHandle"] = FieldValue.delete()
-        publicPayload["socialPlatform"] = FieldValue.delete()
-        try await db.collection("publicProfiles").document(normalizedProfile.id).setData(publicPayload, merge: true)
+        try await db.collection("users").document(normalizedProfile.id).setData(usersPayload, merge: true)
+        try await db.collection("publicProfiles").document(normalizedProfile.id).setData(publicFields, merge: true)
         RidgitsProfileCache.shared.save(normalizedProfile)
 
         let image = normalizedProfile.image.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -286,7 +282,7 @@ final class RidgitsFirebaseClient {
 
         if let user = Auth.auth().currentUser {
             payload["userId"] = uid
-            if let email = user.email {
+            if !existingSnap.exists, let email = user.email, !email.isEmpty {
                 payload["email"] = email
             }
         }
@@ -353,7 +349,7 @@ final class RidgitsFirebaseClient {
 
         if let user = Auth.auth().currentUser {
             payload["userId"] = uid
-            if let email = user.email {
+            if !snap.exists, let email = user.email, !email.isEmpty {
                 payload["email"] = email
             }
         }
@@ -974,6 +970,7 @@ final class RidgitsFirebaseClient {
         var profile = RidgitsUserProfile.from(uid: uid, data: data)
         profile.socialHandle = ""
         profile.socialPlatform = nil
+        profile.socialHandlePublic = false
         return profile
     }
 
@@ -1204,25 +1201,50 @@ final class RidgitsFirebaseClient {
             .addSnapshotListener { snapshot, error in
                 guard error == nil, let snapshot, snapshot.exists, let data = snapshot.data() else {
                     Task { @MainActor in
-                        onChange(CommunityQuizStats())
+                        onChange(CommunityQuizStats.bootstrap())
                     }
                     return
                 }
 
-                let totalCompleted = data["totalCompleted"] as? Int ?? 0
-                let completedThisMonth = data["completedThisMonth"] as? Int
-                    ?? data["completedThisWeek"] as? Int
-                    ?? 0
-
                 Task { @MainActor in
-                    onChange(
-                        CommunityQuizStats(
-                            totalCompleted: totalCompleted,
-                            completedThisMonth: completedThisMonth
-                        )
-                    )
+                    onChange(Self.communityQuizStats(from: data))
                 }
             }
+    }
+
+    func fetchCommunityQuizStatsPreferringCache() async -> CommunityQuizStats {
+        let docRef = db.collection("platformStats").document("community")
+
+        if let cachedSnapshot = try? await docRef.getDocument(source: .cache),
+           cachedSnapshot.exists,
+           let data = cachedSnapshot.data() {
+            let stats = Self.communityQuizStats(from: data)
+            if stats.hasLiveData {
+                return stats
+            }
+        }
+
+        if let serverSnapshot = try? await docRef.getDocument(source: .server),
+           serverSnapshot.exists,
+           let data = serverSnapshot.data() {
+            return Self.communityQuizStats(from: data)
+        }
+
+        return CommunityQuizStats.bootstrap()
+    }
+
+    private static func communityQuizStats(from data: [String: Any]) -> CommunityQuizStats {
+        let totalCompleted = data["totalCompleted"] as? Int ?? 0
+        let completedThisMonth = data["completedThisMonth"] as? Int
+            ?? data["completedThisWeek"] as? Int
+            ?? 0
+
+        return CommunityQuizStats.resolved(
+            firestore: CommunityQuizStats(
+                totalCompleted: totalCompleted,
+                completedThisMonth: completedThisMonth
+            )
+        )
     }
 
     func listenQuestionRatings(

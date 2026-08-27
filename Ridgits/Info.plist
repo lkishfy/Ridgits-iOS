@@ -6,10 +6,10 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
-	<key>CFBundleIdentifier</key>
-	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleIconName</key>
 	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
@@ -39,30 +39,29 @@
 			</array>
 		</dict>
 	</array>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>GIDClientID</key>
+	<string>484251946150-moqto649uk47tl68vd4q3lmhfrj19ai4.apps.googleusercontent.com</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Ridgits uses Bluetooth in the background to detect nearby members and vibrate your phone when someone is close, even when the screen is locked.</string>
-	<key>NSLocalNetworkUsageDescription</key>
-	<string>Ridgits uses Bluetooth and the local network to discover nearby members and alert you when someone is close.</string>
+	<string>Ridgits may use Bluetooth to help discover nearby Ridgits members when the app is open.</string>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_ridgits-nearby._tcp</string>
 		<string>_ridgits-nearby._udp</string>
 	</array>
-	<key>GIDClientID</key>
-	<string>484251946150-moqto649uk47tl68vd4q3lmhfrj19ai4.apps.googleusercontent.com</string>
-	<key>CFBundleVersion</key>
-	<string>1</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Ridgits uses Bluetooth and the local network to discover nearby members and alert you when someone is close.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Ridgits uses your location to find compatible people near you.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Ridgits uses your photo library so you can set profile photos.</string>
+	<key>POSTHOG_API_KEY</key>
+	<string>phc_HSb7dvC49DItCQPiEO18biqVXEVJIYtVKj0vHJDrQXw</string>
+	<key>POSTHOG_HOST</key>
+	<string>https://us.i.posthog.com</string>
 	<key>UILaunchScreen</key>
 	<dict/>
-	<key>UIBackgroundModes</key>
-	<array>
-		<string>bluetooth-central</string>
-		<string>bluetooth-peripheral</string>
-	</array>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>

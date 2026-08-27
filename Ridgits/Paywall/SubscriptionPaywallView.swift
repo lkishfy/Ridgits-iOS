@@ -96,6 +96,7 @@ struct SubscriptionPaywallView: View {
         .modifier(SubscriptionPaywallSheetPresentation(showsDragIndicator: showsDragIndicator))
         .onAppear {
             membershipTierAtOpen = ridgitsStore.membershipTier
+            RidgitsPosthog.capture("paywall_viewed", properties: ["paywall_type": "subscription"])
         }
         .task {
             await ridgitsStore.loadProducts()
@@ -183,18 +184,24 @@ struct SubscriptionPaywallView: View {
         .padding(.horizontal, 20)
         .padding(.vertical, 18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RidgitsColors.ctaBlack)
+        .background(Self.communityFundedBackground)
         .padding(.horizontal, -20)
     }
 
+    private static let communityFundedBackground = Color(hex: 0x1A1A1A)
     private static let communityFundedAccentGreen = Color(hex: 0x2F5540)
 
-    private static let communityFundingItems = [
-        "API & AI costs",
-        "Hosting & infrastructure",
-        "Identity verification & safety",
-        "Development costs",
-    ]
+    private static var communityFundingItems: [String] {
+        var items = [
+            "API costs",
+            "Hosting & infrastructure",
+            "Development costs",
+        ]
+        if RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
+            items.insert("Identity verification & safety", at: 2)
+        }
+        return items
+    }
 
     private var billingToggle: some View {
         let yearlyBadge = RidgitsSubscriptionCatalog.maxYearlyDiscountBadge()

@@ -11,6 +11,9 @@ packages:
   GoogleSignIn:
     url: https://github.com/google/GoogleSignIn-iOS
     from: 8.0.0
+  PostHog:
+    url: https://github.com/PostHog/posthog-ios
+    from: 3.28.0
 targets:
   Ridgits:
     type: application
@@ -50,3 +53,14 @@ targets:
         product: FirebaseStorage
       - package: GoogleSignIn
         product: GoogleSignIn
+      - package: PostHog
+        product: PostHog
+schemes:
+  Ridgits:
+    build:
+      targets:
+        Ridgits: all
+    run:
+      config: Debug
+    archive:
+      config: Release

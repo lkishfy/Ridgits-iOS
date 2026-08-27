@@ -14,6 +14,7 @@ struct RidgitQuizView: View {
     @State private var isSubscribed = false
     @State private var compatibility: RidgitsCompatibility?
     @State private var showCompatibilityUnavailable = false
+    @State private var passSubmitError: String?
 
     var body: some View {
         Group {
@@ -41,7 +42,8 @@ struct RidgitQuizView: View {
     private func quizContent(_ ridgit: RidgitChallenge) -> some View {
         ScrollView {
             VStack(spacing: 16) {
-                if let compatibility, compatibility.hasScores, authManager.userIsLoggedIn {
+                if let compatibility, compatibility.hasScores, authManager.userIsLoggedIn,
+                   RidgitsFeatureFlags.compatibilityEnabled {
                     RidgitQuizCompatibilityCard(
                         creatorFirstName: RidgitsDisplaySanitize.displayFirstName(ridgit.profile.name),
                         compatibility: compatibility
@@ -70,7 +72,8 @@ struct RidgitQuizView: View {
                             .font(RidgitsTypography.caption(12))
                             .foregroundStyle(RidgitsColors.textMuted)
 
-                        if showCompatibilityUnavailable, authManager.userIsLoggedIn, !isComplete {
+                        if showCompatibilityUnavailable, authManager.userIsLoggedIn, !isComplete,
+                           RidgitsFeatureFlags.compatibilityEnabled {
                             Text("Complete the Ridgits quiz to see how compatible you are.")
                                 .font(RidgitsTypography.caption(12))
                                 .foregroundStyle(RidgitsColors.textMuted)
@@ -156,17 +159,14 @@ struct RidgitQuizView: View {
             Text("You passed!")
                 .font(RidgitsTypography.headline(18))
                 .foregroundStyle(RidgitsColors.textHeadline)
-            if !ridgit.profile.socialInfo.isEmpty {
-                Text("Connect:")
-                    .font(RidgitsTypography.caption(11))
-                    .foregroundStyle(RidgitsColors.textMuted)
-                Text(ridgit.profile.socialInfo.displayText)
-                    .font(RidgitsTypography.headline(20))
-                    .foregroundStyle(RidgitsColors.textHeadline)
-            } else {
-                Text("They'll reach out soon.")
-                    .font(RidgitsTypography.body(13))
-                    .foregroundStyle(RidgitsColors.textSecondary)
+            Text("They'll see it in Inbox. Social handles unlock once you both pass each other's Ridgit quiz.")
+                .font(RidgitsTypography.body(13))
+                .foregroundStyle(RidgitsColors.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if let passSubmitError {
+                Text(passSubmitError)
+                    .font(RidgitsTypography.caption(12))
+                    .foregroundStyle(RidgitsColors.destructive)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -206,10 +206,30 @@ struct RidgitQuizView: View {
 
         if allCorrect {
             isComplete = true
+            Task { await recordPass(for: ridgit) }
         } else {
             attempts += 1
             currentQuestion = 0
             selectedAnswers = Array(repeating: nil, count: ridgit.questions.count)
+        }
+    }
+
+    @MainActor
+    private func recordPass(for ridgit: RidgitChallenge) async {
+        let answers = selectedAnswers.compactMap { $0 }
+        guard answers.count == ridgit.questions.count else { return }
+        do {
+            let result = try await RidgitsAPIClient.shared.submitRidgitPass(ridgitId: ridgit.id, answers: answers)
+            passSubmitError = nil
+            if let result, result.mutualUnlock, let otherUserId = result.otherUserId {
+                NotificationCenter.default.post(
+                    name: .ridgitsShowSocialUnlock,
+                    object: nil,
+                    userInfo: ["otherUserId": otherUserId]
+                )
+            }
+        } catch {
+            passSubmitError = error.localizedDescription
         }
     }
 

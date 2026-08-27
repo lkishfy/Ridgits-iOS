@@ -26,6 +26,25 @@ struct RidgitsSocialHandleEditor: View {
                     placeholder: platform == .instagram ? "@instagram" : (platform == .tiktok ? "@tiktok" : "@username"),
                     text: $handle
                 )
+
+                if !handle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, platform != nil {
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: "lock.open.fill")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(Color(hex: 0x7C3AED))
+                            .frame(width: 28, height: 28)
+                            .background(Color(hex: 0xEDE9FE))
+                            .clipShape(Circle())
+
+                        Text("Your handle stays private on your profile. It unlocks in the app only when you and a match both pass each other's Ridgit quiz.")
+                            .font(RidgitsTypography.caption(11))
+                            .foregroundStyle(RidgitsColors.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(10)
+                    .background(Color(hex: 0xF5F3FF))
+                    .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
+                }
             }
         }
     }

@@ -7,8 +7,23 @@ enum RidgitsEngagementRoute: Equatable {
     case home
     case matches(pokeFromUserId: String?, pokeId: String?)
     case messages(conversationId: String?)
+    case inbox(passerUserId: String?, passId: String?)
+    case socialUnlock(otherUserId: String)
     case ridgit(id: String)
     case pack(id: String)
+
+    /// Route label for analytics — never includes IDs or other PII.
+    var analyticsRouteName: String {
+        switch self {
+        case .home: return "home"
+        case .matches: return "matches"
+        case .messages: return "messages"
+        case .inbox: return "inbox"
+        case .socialUnlock: return "social_unlock"
+        case .ridgit: return "ridgit"
+        case .pack: return "pack"
+        }
+    }
 }
 
 @MainActor
@@ -34,8 +49,11 @@ final class RidgitsPushNotificationService: NSObject, ObservableObject {
     }
 
     func requestAuthorizationAndRegister() {
-        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { _, _ in
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound]) { granted, _ in
             Task { @MainActor in
+                RidgitsPosthog.capture("push_permission_result", properties: [
+                    "granted": granted,
+                ])
                 self.refreshAuthorizationStatus()
             }
         }
@@ -73,8 +91,24 @@ final class RidgitsPushNotificationService: NSObject, ObservableObject {
     func handleNotificationPayload(_ userInfo: [AnyHashable: Any]) {
         let data = userInfo as? [String: Any] ?? [:]
         let merged = mergeDataPayload(userInfo: userInfo, data: data)
+        let route = parseRoute(from: merged)
 
-        if let route = parseRoute(from: merged) {
+        var openedProps: [String: Any] = [:]
+        if let type = merged["type"] as? String {
+            openedProps["type"] = type
+        }
+        if let route {
+            openedProps["route"] = route.analyticsRouteName
+        } else if let routeName = merged["route"] as? String {
+            openedProps["route"] = routeName
+        }
+        if !openedProps.isEmpty {
+            RidgitsPosthog.capture("push_notification_opened", properties: openedProps)
+        } else {
+            RidgitsPosthog.capture("push_notification_opened")
+        }
+
+        if let route {
             deepLinkRouter?.route(to: route)
         }
 
@@ -128,7 +162,20 @@ final class RidgitsPushNotificationService: NSObject, ObservableObject {
         }
 
         switch data["route"] as? String {
+        case "inbox":
+            return .inbox(
+                passerUserId: data["passerUserId"] as? String,
+                passId: data["passId"] as? String
+            )
+        case "social_unlock":
+            if let otherUserId = data["otherUserId"] as? String, !otherUserId.isEmpty {
+                return .socialUnlock(otherUserId: otherUserId)
+            }
+            return nil
         case "messages":
+            guard RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled else {
+                return .matches(pokeFromUserId: data["fromUserId"] as? String, pokeId: data["pokeId"] as? String)
+            }
             return .messages(conversationId: data["conversationId"] as? String)
         case "matches":
             return .matches(
@@ -139,7 +186,12 @@ final class RidgitsPushNotificationService: NSObject, ObservableObject {
             if let ridgitId = data["ridgitId"] as? String { return .ridgit(id: ridgitId) }
             return nil
         default:
-            if let conversationId = data["conversationId"] as? String {
+            if let otherUserId = data["otherUserId"] as? String, !otherUserId.isEmpty,
+               data["type"] as? String == "ridgit_mutual_unlock" {
+                return .socialUnlock(otherUserId: otherUserId)
+            }
+            if RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled,
+               let conversationId = data["conversationId"] as? String {
                 return .messages(conversationId: conversationId)
             }
             if data["pokeId"] != nil || data["fromUserId"] != nil {

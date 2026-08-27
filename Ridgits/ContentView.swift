@@ -1,6 +1,7 @@
 import SwiftUI
 import AuthenticationServices
 import FirebaseAuth
+import GoogleSignIn
 
 struct ContentView: View {
     @EnvironmentObject private var authManager: AuthManager
@@ -19,6 +20,7 @@ struct ContentView: View {
     @State private var needsReferralWelcome = false
     @State private var showQuizIntro = true
     @State private var hasExistingQuizProgress = false
+    @State private var hasFiredOnboardingCompleted = false
 
     var body: some View {
         Group {
@@ -32,30 +34,42 @@ struct ContentView: View {
                 ReferralWelcomeView {
                     needsReferralWelcome = false
                 }
+                .onAppear { RidgitsPosthog.capture("onboarding_step_viewed", properties: ["step": "referral_welcome"]) }
             } else if authManager.requiresEmailVerification && !ridgitsStore.skipsOnboarding {
                 // App Review / QA (`RIDGITS_BYPASS_EMAILS`) skip this gate so reviewers
                 // aren't stuck if the demo account isn't marked email-verified in Firebase.
                 EmailVerificationPromptView()
+                    .onAppear { RidgitsPosthog.capture("onboarding_step_viewed", properties: ["step": "email_verification"]) }
             } else if needsBirthYear {
                 BirthYearPromptView {
                     needsBirthYear = false
                 }
+                .onAppear { RidgitsPosthog.capture("onboarding_step_viewed", properties: ["step": "birth_year"]) }
             } else if !quizCompleted {
                 if showQuizIntro {
                     QuizIntroView {
                         showQuizIntro = false
                     }
+                    .onAppear { RidgitsPosthog.capture("onboarding_step_viewed", properties: ["step": "quiz_intro"]) }
                 } else {
                     QuizView(mode: .onboarding) {
                         quizCompleted = true
                     }
+                    .onAppear { RidgitsPosthog.capture("onboarding_step_viewed", properties: ["step": "quiz"]) }
                 }
             } else if !profileComplete {
                 ProfileSetupView {
                     profileComplete = true
                 }
+                .onAppear { RidgitsPosthog.capture("onboarding_step_viewed", properties: ["step": "profile_setup"]) }
             } else {
                 DashboardView()
+                    .onAppear {
+                        if !hasFiredOnboardingCompleted {
+                            hasFiredOnboardingCompleted = true
+                            RidgitsPosthog.capture("onboarding_completed")
+                        }
+                    }
             }
         }
         .task(id: authManager.userIsLoggedIn) {
@@ -68,6 +82,7 @@ struct ContentView: View {
                 needsReferralWelcome = false
                 showQuizIntro = true
                 hasExistingQuizProgress = false
+                hasFiredOnboardingCompleted = false
                 ridgitsStore.reset()
                 referralStore.reset()
             }
@@ -203,9 +218,25 @@ struct ContentView: View {
             do {
                 try await authManager.signInWithGoogle(presenting: presenter)
             } catch {
-                errorMessage = error.localizedDescription
+                errorMessage = Self.googleSignInErrorMessage(error)
                 showError = true
             }
         }
+    }
+
+    private static func googleSignInErrorMessage(_ error: Error) -> String {
+        if let gidError = error as? GIDSignInError, gidError.code == .canceled {
+            return "Google Sign-In was canceled."
+        }
+
+        let description = error.localizedDescription.lowercased()
+        if description.contains("network connection was lost")
+            || description.contains("connection error")
+            || description.contains("not connected to internet")
+            || description.contains("timed out") {
+            return "Couldn't reach Google to finish sign-in. Check your connection and try again."
+        }
+
+        return error.localizedDescription
     }
 }

@@ -345,6 +345,10 @@ struct ProfileSetupView: View {
                 registerResult: registerResult
             )
             if profilePhotoMatchMessage == nil {
+                RidgitsPosthog.capture("profile_setup_completed", properties: [
+                    "has_photo": !profile.image.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                    "interest_count": profile.interests.count,
+                ])
                 onComplete()
             }
         } catch {

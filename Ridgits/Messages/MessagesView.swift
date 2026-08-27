@@ -557,6 +557,9 @@ struct MessagesView: View {
                 onPokeBack: { poke in
                     await pokeBack(poke)
                 },
+                onArchivePoke: { poke in
+                    await archiveReceivedPoke(poke)
+                },
                 onDeletePoke: { poke in
                     await deleteReceivedPoke(poke)
                 },
@@ -779,9 +782,18 @@ struct MessagesView: View {
                             poke: poke,
                             sentPokeBack: pokeInbox.sentPokeIdsByUser[poke.fromUserId] != nil,
                             onViewProfile: { Task { await openPokeProfile(poke) } },
-                            onPokeBack: { Task { await pokeBack(poke) } },
-                            onDelete: { Task { await deleteReceivedPoke(poke) } }
+                            onPokeBack: { Task { await pokeBack(poke) } }
                         )
+                        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                            if poke.isActionable {
+                                Button {
+                                    Task { await archiveReceivedPoke(poke) }
+                                } label: {
+                                    Label("Archive", systemImage: "archivebox")
+                                }
+                                .tint(RidgitsColors.textSecondary)
+                            }
+                        }
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                             Button(role: .destructive) {
                                 Task { await deleteReceivedPoke(poke) }
@@ -803,8 +815,7 @@ struct MessagesView: View {
                     ForEach(pokeInbox.sentPokesSorted) { poke in
                         SentPokeInboxRow(
                             poke: poke,
-                            onViewProfile: { Task { await openSentPokeProfile(poke) } },
-                            onDelete: { Task { await deleteSentPoke(poke) } }
+                            onViewProfile: { Task { await openSentPokeProfile(poke) } }
                         )
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                             Button(role: .destructive) {
@@ -1009,6 +1020,15 @@ struct MessagesView: View {
     }
 
     @MainActor
+    private func archiveReceivedPoke(_ poke: RidgitsPoke) async {
+        do {
+            try await RidgitsAPIClient.shared.markPokeSeen(pokeId: poke.id, profileVisited: true)
+        } catch {
+            viewModel.errorMessage = error.localizedDescription
+        }
+    }
+
+    @MainActor
     private func deleteReceivedPoke(_ poke: RidgitsPoke) async {
         do {
             try await RidgitsAPIClient.shared.dismissReceivedPoke(pokeId: poke.id)
@@ -1169,6 +1189,7 @@ private struct MessageRequestsView: View {
     @Binding var composeMatch: RidgitsMatch?
     let onViewPokeProfile: (RidgitsPoke) async -> Void
     let onPokeBack: (RidgitsPoke) async -> Void
+    let onArchivePoke: (RidgitsPoke) async -> Void
     let onDeletePoke: (RidgitsPoke) async -> Void
     let onDeleteSentPoke: (RidgitsPoke) async -> Void
     let onViewSentPokeProfile: (RidgitsPoke) async -> Void
@@ -1209,11 +1230,18 @@ private struct MessageRequestsView: View {
                                 onPokeBack: {
                                     dismiss()
                                     Task { await onPokeBack(poke) }
-                                },
-                                onDelete: {
-                                    Task { await onDeletePoke(poke) }
                                 }
                             )
+                            .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                                if poke.isActionable {
+                                    Button {
+                                        Task { await onArchivePoke(poke) }
+                                    } label: {
+                                        Label("Archive", systemImage: "archivebox")
+                                    }
+                                    .tint(RidgitsColors.textSecondary)
+                                }
+                            }
                             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                                 Button(role: .destructive) {
                                     Task { await onDeletePoke(poke) }
@@ -1238,9 +1266,6 @@ private struct MessageRequestsView: View {
                                 onViewProfile: {
                                     dismiss()
                                     Task { await onViewSentPokeProfile(poke) }
-                                },
-                                onDelete: {
-                                    Task { await onDeleteSentPoke(poke) }
                                 }
                             )
                             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
@@ -1382,179 +1407,6 @@ private struct MessageRequestsView: View {
     }
 }
 
-private struct PokeInboxRow: View {
-    let poke: RidgitsPoke
-    let sentPokeBack: Bool
-    let onViewProfile: () -> Void
-    let onPokeBack: () -> Void
-    let onDelete: () -> Void
-
-    @State private var imageURL = ""
-    @State private var subscriptionTier: String?
-    @State private var profilePhotoVerified = false
-
-    private var isUnread: Bool { poke.isActionable }
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            Button(action: onViewProfile) {
-                HStack(alignment: .center, spacing: 12) {
-                    ChatAvatar(
-                        imageURL: imageURL,
-                        initial: String(poke.fromName.prefix(1)).uppercased(),
-                        size: 56
-                    )
-
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(spacing: 6) {
-                            Text(poke.fromName)
-                                .font(.system(size: 16, weight: isUnread ? .semibold : .regular))
-                                .foregroundStyle(RidgitsColors.textHeadline)
-                                .lineLimit(1)
-                            RidgitsProfileTrustBadges(
-                                subscriptionTier: subscriptionTier,
-                                profilePhotoVerified: profilePhotoVerified,
-                                showPhotoVerified: false,
-                                badgeSize: 16
-                            )
-                            Spacer(minLength: 0)
-                            if let timestamp = RidgitsMessageFormatting.relativeTimestamp(poke.createdAt) {
-                                Text(timestamp)
-                                    .font(.system(size: 14))
-                                    .foregroundStyle(RidgitsColors.textMuted)
-                            }
-                        }
-                        Text("Poked you")
-                            .font(.system(size: 15))
-                            .foregroundStyle(isUnread ? RidgitsColors.textHeadline : RidgitsColors.textSecondary)
-                            .lineLimit(1)
-                    }
-                }
-            }
-            .buttonStyle(RidgitsHapticPlainButtonStyle())
-
-            if sentPokeBack {
-                Text("Poked")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(RidgitsColors.textMuted)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-                    .overlay(
-                        Capsule()
-                            .stroke(RidgitsColors.border, lineWidth: 1)
-                    )
-            } else {
-                Button(action: onPokeBack) {
-                    Text("Poke back")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 8)
-                        .background(RidgitsColors.ctaBlack)
-                        .clipShape(Capsule())
-                }
-                .buttonStyle(RidgitsHapticPlainButtonStyle())
-            }
-
-            Button(action: onDelete) {
-                Image(systemName: "trash")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(RidgitsColors.textMuted)
-                    .frame(width: 32, height: 32)
-            }
-            .buttonStyle(RidgitsHapticPlainButtonStyle())
-            .accessibilityLabel("Delete poke")
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .task(id: poke.fromUserId) {
-            if let cached = RidgitsPublicProfileCache.shared.profile(for: poke.fromUserId) {
-                imageURL = cached.image
-                subscriptionTier = cached.subscriptionTier
-                profilePhotoVerified = cached.profilePhotoVerified
-            } else if let profile = await RidgitsFirebaseClient.shared.fetchPublicProfile(uid: poke.fromUserId) {
-                imageURL = profile.image
-                subscriptionTier = profile.subscriptionTier
-                profilePhotoVerified = profile.profilePhotoVerified
-                RidgitsPublicProfileCache.shared.save(profile)
-            }
-        }
-    }
-}
-
-private struct SentPokeInboxRow: View {
-    let poke: RidgitsPoke
-    let onViewProfile: () -> Void
-    let onDelete: () -> Void
-
-    @State private var imageURL = ""
-    @State private var subscriptionTier: String?
-    @State private var profilePhotoVerified = false
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            Button(action: onViewProfile) {
-                HStack(alignment: .center, spacing: 12) {
-                    ChatAvatar(
-                        imageURL: imageURL,
-                        initial: String(poke.toName.prefix(1)).uppercased(),
-                        size: 56
-                    )
-
-                    VStack(alignment: .leading, spacing: 3) {
-                        HStack(spacing: 6) {
-                            Text(poke.toName)
-                                .font(.system(size: 16, weight: .regular))
-                                .foregroundStyle(RidgitsColors.textHeadline)
-                                .lineLimit(1)
-                            RidgitsProfileTrustBadges(
-                                subscriptionTier: subscriptionTier,
-                                profilePhotoVerified: profilePhotoVerified,
-                                showPhotoVerified: false,
-                                badgeSize: 16
-                            )
-                            Spacer(minLength: 0)
-                            if let timestamp = RidgitsMessageFormatting.relativeTimestamp(poke.createdAt) {
-                                Text(timestamp)
-                                    .font(.system(size: 14))
-                                    .foregroundStyle(RidgitsColors.textMuted)
-                            }
-                        }
-                        Text("You poked")
-                            .font(.system(size: 15))
-                            .foregroundStyle(RidgitsColors.textSecondary)
-                            .lineLimit(1)
-                    }
-                }
-            }
-            .buttonStyle(RidgitsHapticPlainButtonStyle())
-
-            Button(action: onDelete) {
-                Image(systemName: "trash")
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(RidgitsColors.textMuted)
-                    .frame(width: 32, height: 32)
-            }
-            .buttonStyle(RidgitsHapticPlainButtonStyle())
-            .accessibilityLabel("Delete poke")
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .task(id: poke.toUserId) {
-            if let cached = RidgitsPublicProfileCache.shared.profile(for: poke.toUserId) {
-                imageURL = cached.image
-                subscriptionTier = cached.subscriptionTier
-                profilePhotoVerified = cached.profilePhotoVerified
-            } else if let profile = await RidgitsFirebaseClient.shared.fetchPublicProfile(uid: poke.toUserId) {
-                imageURL = profile.image
-                subscriptionTier = profile.subscriptionTier
-                profilePhotoVerified = profile.profilePhotoVerified
-                RidgitsPublicProfileCache.shared.save(profile)
-            }
-        }
-    }
-}
-
 struct DMConversationRow: View {
     let conversation: RidgitsConversation
     var subtitleOverride: String?
@@ -1682,7 +1534,7 @@ struct DMConversationRow: View {
     }
 }
 
-private enum RidgitsMessageFormatting {
+enum RidgitsMessageFormatting {
     static func relativeTimestamp(_ date: Date?) -> String? {
         guard let date else { return nil }
         let interval = Date().timeIntervalSince(date)
@@ -2021,7 +1873,7 @@ struct ConversationDetailView: View {
     }
 }
 
-private struct ChatAvatar: View {
+struct ChatAvatar: View {
     let imageURL: String
     let initial: String
     var size: CGFloat = 32

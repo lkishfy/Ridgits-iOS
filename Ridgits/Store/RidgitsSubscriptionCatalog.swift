@@ -89,18 +89,18 @@ enum RidgitsSubscriptionCatalog {
         switch tier {
         case .plus:
             return RidgitsSubscriptionFeature(
-                title: "Nearby matches",
-                detail: "Search from 10 to 150 miles"
+                title: "10 mi",
+                detail: "Ridgits+ unlocks nearby search from 10–150 miles"
             )
         case .premium:
             return RidgitsSubscriptionFeature(
-                title: "Nearby matches",
-                detail: "Metro search (0 mi) and full 0–150 mile range"
+                title: "Metro",
+                detail: "Unlocks same-metro search (0 mi) plus 10–150 miles"
             )
         case .ultra:
             return RidgitsSubscriptionFeature(
-                title: "Nearby matches",
-                detail: "Metro search (0 mi) and full 0–150 mile range"
+                title: "Metro",
+                detail: "Full 0–150 mile range including metro search"
             )
         default:
             return RidgitsSubscriptionFeature(title: "Nearby matches")
@@ -191,27 +191,75 @@ enum RidgitsSubscriptionCatalog {
         case premium
     }
 
+    private static func optionalMembershipBenefits(for tier: RidgitsSubscriptionTier) -> [RidgitsSubscriptionFeature] {
+        var benefits: [RidgitsSubscriptionFeature] = []
+        if RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
+            benefits.append(messagingFeature(for: tier))
+        }
+        if RidgitsFeatureFlags.quickToolsEnabled {
+            benefits += coreMembershipFeatures
+        }
+        return benefits
+    }
+
     static func features(for tier: RidgitsSubscriptionTier) -> [RidgitsSubscriptionFeature] {
         switch tier {
         case .free:
             return []
         case .plus:
-            return [messagingFeature(for: .plus), nearbyFeature(for: .plus), ridgitsFeature(for: .plus)] + coreMembershipFeatures + [
-                RidgitsSubscriptionFeature(title: "Ridgits+ Badge", badgeTier: .plus),
-            ]
+            return [nearbyFeature(for: .plus), ridgitsFeature(for: .plus)]
+                + optionalMembershipBenefits(for: .plus)
+                + [RidgitsSubscriptionFeature(title: "Ridgits+ Badge", badgeTier: .plus)]
         case .premium:
-            return [messagingFeature(for: .premium), nearbyFeature(for: .premium), ridgitsFeature(for: .premium)] + coreMembershipFeatures + [
-                RidgitsSubscriptionFeature(title: "Additional archetype quizzes"),
-                RidgitsSubscriptionFeature(title: "Premium Badge", badgeTier: .premium),
+            return [nearbyFeature(for: .premium), ridgitsFeature(for: .premium)]
+                + optionalMembershipBenefits(for: .premium)
+                + archetypeQuizFeatures(for: .premium)
+                + [RidgitsSubscriptionFeature(title: "Premium Badge", badgeTier: .premium)]
+        case .ultra:
+            return [nearbyFeature(for: .ultra), ridgitsFeature(for: .ultra)]
+                + optionalMembershipBenefits(for: .ultra)
+                + archetypeQuizFeatures(for: .ultra)
+                + [
+                    RidgitsSubscriptionFeature(title: "Special access to new features"),
+                    RidgitsSubscriptionFeature(title: "Ultra Badge", badgeTier: .ultra),
+                ]
+        }
+    }
+
+    private static func archetypeQuizFeatures(for tier: RidgitsSubscriptionTier) -> [RidgitsSubscriptionFeature] {
+        switch tier {
+        case .free, .plus:
+            return []
+        case .premium:
+            let count = premiumArchetypePackCount
+            return [
+                RidgitsSubscriptionFeature(
+                    title: "Additional archetype quizzes",
+                    detail: "\(count) personality quizzes included with Premium"
+                ),
             ]
         case .ultra:
-            return [messagingFeature(for: .ultra), nearbyFeature(for: .ultra), ridgitsFeature(for: .ultra)] + coreMembershipFeatures + [
-                RidgitsSubscriptionFeature(title: "Additional archetype quizzes"),
-                RidgitsSubscriptionFeature(title: "Exclusive archetype quizzes"),
-                RidgitsSubscriptionFeature(title: "Special access to new features"),
-                RidgitsSubscriptionFeature(title: "Ultra Badge", badgeTier: .ultra),
+            let premiumCount = premiumArchetypePackCount
+            let exclusiveCount = ultraExclusiveArchetypePackCount
+            return [
+                RidgitsSubscriptionFeature(
+                    title: "Additional archetype quizzes",
+                    detail: "\(premiumCount) personality quizzes included with Premium"
+                ),
+                RidgitsSubscriptionFeature(
+                    title: "Exclusive archetype quizzes",
+                    detail: "\(exclusiveCount) Ultra-only quizzes"
+                ),
             ]
         }
+    }
+
+    private static var premiumArchetypePackCount: Int {
+        RidgitsArchetypePack.catalog.filter { !$0.isFree && !$0.isReferralOnly && !$0.ultraOnly }.count
+    }
+
+    private static var ultraExclusiveArchetypePackCount: Int {
+        RidgitsArchetypePack.catalog.filter(\.ultraOnly).count
     }
 
     static func fallbackPrice(

@@ -53,7 +53,9 @@ struct ProfileSettingsView: View {
                                     .font(RidgitsTypography.label(14))
                                     .foregroundStyle(RidgitsColors.textHeadline)
                                 Text(profile.visibleInCommunity
-                                     ? "Others can discover you and you can send pokes and messages."
+                                     ? (RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled
+                                        ? "Others can discover you and you can send pokes and messages."
+                                        : "Others can discover you and you can send pokes.")
                                      : "You're browsing privately — hidden from discovery.")
                                     .font(RidgitsTypography.caption(12))
                                     .foregroundStyle(RidgitsColors.textSecondary)
@@ -85,17 +87,19 @@ struct ProfileSettingsView: View {
 
                 RidgitsDashboardCard {
                     VStack(spacing: 0) {
-                        NavigationLink {
-                            ArchivedConversationsView()
-                        } label: {
-                            settingsLinkRow(
-                                title: "Archived Conversations",
-                                subtitle: "Expired conversations you've archived"
-                            )
-                        }
-                        .buttonStyle(RidgitsHapticPlainButtonStyle())
+                        if RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
+                            NavigationLink {
+                                ArchivedConversationsView()
+                            } label: {
+                                settingsLinkRow(
+                                    title: "Archived Conversations",
+                                    subtitle: "Expired conversations you've archived"
+                                )
+                            }
+                            .buttonStyle(RidgitsHapticPlainButtonStyle())
 
-                        RidgitsSectionDivider()
+                            RidgitsSectionDivider()
+                        }
 
                         legalLinkRow(
                             title: "Terms & Conditions",
@@ -112,16 +116,18 @@ struct ProfileSettingsView: View {
                     .padding(.vertical, 4)
                 }
 
-                IdentityVerificationStatusCard(
-                    access: ridgitsStore.access,
-                    canStartVerification: ridgitsStore.hasPlusMembership || ridgitsStore.hasNearbyAccess,
-                    hasProfilePhoto: !profile.image.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                    onVerify: { showIdentityVerification = true },
-                    onSubscribe: { showSubscriptionPaywall = true },
-                    onEditProfilePhoto: { showAddPhotoFirstAlert = true },
-                    onRetryPhotoMatch: { Task { _ = await ridgitsStore.retryProfilePhotoIdentityMatch() } },
-                    isRetryingPhotoMatch: ridgitsStore.isRetryingProfilePhotoMatch
-                )
+                if RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
+                    IdentityVerificationStatusCard(
+                        access: ridgitsStore.access,
+                        canStartVerification: ridgitsStore.hasPlusMembership || ridgitsStore.hasNearbyAccess,
+                        hasProfilePhoto: !profile.image.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                        onVerify: { showIdentityVerification = true },
+                        onSubscribe: { showSubscriptionPaywall = true },
+                        onEditProfilePhoto: { showAddPhotoFirstAlert = true },
+                        onRetryPhotoMatch: { Task { _ = await ridgitsStore.retryProfilePhotoIdentityMatch() } },
+                        isRetryingPhotoMatch: ridgitsStore.isRetryingProfilePhotoMatch
+                    )
+                }
 
                 RidgitsDashboardCard {
                     VStack(alignment: .leading, spacing: 12) {

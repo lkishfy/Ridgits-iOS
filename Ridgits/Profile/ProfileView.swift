@@ -155,17 +155,19 @@ struct ProfileView: View {
 
             ReferralProfileSection()
 
-            IdentityVerificationStatusCard(
-                access: ridgitsStore.access,
-                canStartVerification: ridgitsStore.hasPlusMembership || ridgitsStore.hasNearbyAccess,
-                hasProfilePhoto: !profile.image.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                onVerify: { showIdentityVerification = true },
-                onSubscribe: { showSubscriptionPaywall = true },
-                onEditProfilePhoto: { isEditing = true },
-                onRetryPhotoMatch: { Task { await retryProfilePhotoMatch() } },
-                isRetryingPhotoMatch: ridgitsStore.isRetryingProfilePhotoMatch,
-                photoMatchStatusMessage: photoMatchRetryMessage
-            )
+            if RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
+                IdentityVerificationStatusCard(
+                    access: ridgitsStore.access,
+                    canStartVerification: ridgitsStore.hasPlusMembership || ridgitsStore.hasNearbyAccess,
+                    hasProfilePhoto: !profile.image.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                    onVerify: { showIdentityVerification = true },
+                    onSubscribe: { showSubscriptionPaywall = true },
+                    onEditProfilePhoto: { isEditing = true },
+                    onRetryPhotoMatch: { Task { await retryProfilePhotoMatch() } },
+                    isRetryingPhotoMatch: ridgitsStore.isRetryingProfilePhotoMatch,
+                    photoMatchStatusMessage: photoMatchRetryMessage
+                )
+            }
 
             RidgitsDashboardCard {
                 VStack(alignment: .leading, spacing: 16) {
@@ -198,14 +200,20 @@ struct ProfileView: View {
                                     .foregroundStyle(RidgitsColors.textSecondary)
                             }
                             if !profile.socialInfo.isEmpty {
-                                Text(profile.socialInfo.displayText)
-                                    .font(RidgitsTypography.body(13))
-                                    .foregroundStyle(RidgitsColors.textSecondary)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(profile.socialInfo.displayText)
+                                        .font(RidgitsTypography.body(13))
+                                        .foregroundStyle(RidgitsColors.textSecondary)
+                                    Text("Unlocks for mutual Ridgit quiz passes — not shown on your public profile.")
+                                        .font(RidgitsTypography.caption(11))
+                                        .foregroundStyle(RidgitsColors.textMuted)
+                                }
                             }
                         }
                     }
 
-                    if !ridgitsStore.access.isProfilePhotoVerified {
+                    if RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled,
+                       !ridgitsStore.access.isProfilePhotoVerified {
                         RidgitsProfilePhotoIdentityHint(
                             message: ridgitsStore.access.profilePhotoIdentityMatchStatus == "failed"
                                 ? "Your profile photo didn't match your ID. Change your photo or tap Retry photo verification above to try again."

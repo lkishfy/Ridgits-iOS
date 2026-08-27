@@ -36,6 +36,7 @@ final class AuthManager: ObservableObject {
                 self?.userIsLoggedIn = user != nil
                 self?.isCheckingAuthState = false
                 if let uid = user?.uid {
+                    RidgitsPosthog.identify(userId: uid)
                     await self?.fetchOnboardingStatus(uid: uid)
                 } else {
                     self?.onboardingCompleted = false
@@ -51,71 +52,89 @@ final class AuthManager: ObservableObject {
     }
 
     func signInWithGoogle(presenting viewController: UIViewController) async throws {
-        if GIDSignIn.sharedInstance.configuration == nil {
-            GIDSignIn.sharedInstance.configuration = RidgitsFirebaseBootstrap.googleSignInConfiguration()
-        }
-        guard GIDSignIn.sharedInstance.configuration != nil else {
-            throw RidgitsError.configuration("Firebase configuration error — is GoogleService-Info.plist in the app bundle?")
-        }
-
-        let result = try await GIDSignIn.sharedInstance.signIn(withPresenting: viewController)
-        guard let idToken = result.user.idToken?.tokenString else {
-            throw RidgitsError.configuration("Missing Google ID token")
-        }
-
-        let credential = GoogleAuthProvider.credential(
-            withIDToken: idToken,
-            accessToken: result.user.accessToken.tokenString
-        )
-
-        let authResult: AuthDataResult
         do {
-            authResult = try await Auth.auth().signIn(with: credential)
-        } catch {
-            throw RidgitsError.configuration(
-                "Firebase Google sign-in failed: \(Self.describeAuthError(error))"
+            if GIDSignIn.sharedInstance.configuration == nil {
+                GIDSignIn.sharedInstance.configuration = RidgitsFirebaseBootstrap.googleSignInConfiguration()
+            }
+            guard GIDSignIn.sharedInstance.configuration != nil else {
+                throw RidgitsError.configuration("Firebase configuration error — is GoogleService-Info.plist in the app bundle?")
+            }
+
+            let result = try await GIDSignIn.sharedInstance.signIn(withPresenting: viewController)
+            guard let idToken = result.user.idToken?.tokenString else {
+                throw RidgitsError.configuration("Missing Google ID token")
+            }
+
+            let credential = GoogleAuthProvider.credential(
+                withIDToken: idToken,
+                accessToken: result.user.accessToken.tokenString
             )
-        }
 
+            let authResult: AuthDataResult
+            do {
+                authResult = try await Auth.auth().signIn(with: credential)
+            } catch {
+                throw RidgitsError.configuration(
+                    "Firebase Google sign-in failed: \(Self.describeAuthError(error))"
+                )
+            }
+
+            do {
+                try await saveUserProfile(
+                    uid: authResult.user.uid,
+                    email: authResult.user.email,
+                    fullName: authResult.user.displayName
+                )
+            } catch {
+                throw RidgitsError.configuration(
+                    "Signed in with Google, but could not save profile: \(error.localizedDescription)"
+                )
+            }
+            RidgitsPosthog.capture("auth_signed_in", properties: ["method": "google"])
+        } catch {
+            RidgitsPosthog.capture("auth_sign_in_failed", properties: ["method": "google"])
+            throw error
+        }
+    }
+
+    func signInWithEmail(email: String, password: String) async throws {
         do {
+            let authResult = try await Auth.auth().signIn(withEmail: email, password: password)
             try await saveUserProfile(
                 uid: authResult.user.uid,
                 email: authResult.user.email,
                 fullName: authResult.user.displayName
             )
+            RidgitsPosthog.capture("auth_signed_in", properties: ["method": "email"])
         } catch {
-            throw RidgitsError.configuration(
-                "Signed in with Google, but could not save profile: \(error.localizedDescription)"
-            )
+            RidgitsPosthog.capture("auth_sign_in_failed", properties: ["method": "email"])
+            throw error
         }
-    }
-
-    func signInWithEmail(email: String, password: String) async throws {
-        let authResult = try await Auth.auth().signIn(withEmail: email, password: password)
-        try await saveUserProfile(
-            uid: authResult.user.uid,
-            email: authResult.user.email,
-            fullName: authResult.user.displayName
-        )
     }
 
     func createAccountWithEmail(email: String, password: String, birthYear: Int) async throws {
-        // Authoritative server-side check — a modified client can't bypass this the way
-        // it could a purely client-side disposable-email/age check.
-        let validation = try await RidgitsAPIClient.shared.validateSignup(email: email, birthYear: birthYear)
-        guard validation.ok else {
-            throw RidgitsError.server(validation.error ?? "This email or birth year can't be used to sign up.")
-        }
+        do {
+            // Authoritative server-side check — a modified client can't bypass this the way
+            // it could a purely client-side disposable-email/age check.
+            let validation = try await RidgitsAPIClient.shared.validateSignup(email: email, birthYear: birthYear)
+            guard validation.ok else {
+                throw RidgitsError.server(validation.error ?? "This email or birth year can't be used to sign up.")
+            }
 
-        let authResult = try await Auth.auth().createUser(withEmail: email, password: password)
-        try? await authResult.user.sendEmailVerification()
-        try await saveUserProfile(
-            uid: authResult.user.uid,
-            email: authResult.user.email,
-            fullName: nil,
-            birthYear: birthYear,
-            isNewAccount: true
-        )
+            let authResult = try await Auth.auth().createUser(withEmail: email, password: password)
+            try? await authResult.user.sendEmailVerification()
+            try await saveUserProfile(
+                uid: authResult.user.uid,
+                email: authResult.user.email,
+                fullName: nil,
+                birthYear: birthYear,
+                isNewAccount: true
+            )
+            RidgitsPosthog.capture("sign_up_completed", properties: ["method": "email"])
+        } catch {
+            RidgitsPosthog.capture("auth_sign_in_failed", properties: ["method": "email_signup"])
+            throw error
+        }
     }
 
     /// Resends the Firebase email-verification link to the signed-in user.
@@ -151,20 +170,26 @@ final class AuthManager: ObservableObject {
     }
 
     func signInWithApple(idToken: String, nonce: String, fullName: PersonNameComponents?) async throws {
-        let credential = OAuthProvider.appleCredential(
-            withIDToken: idToken,
-            rawNonce: nonce,
-            fullName: fullName
-        )
-        let authResult = try await Auth.auth().signIn(with: credential)
-        let composedName = [fullName?.givenName, fullName?.familyName]
-            .compactMap { $0 }
-            .joined(separator: " ")
-        try await saveUserProfile(
-            uid: authResult.user.uid,
-            email: authResult.user.email ?? authResult.user.providerData.first?.email,
-            fullName: composedName.isEmpty ? nil : composedName
-        )
+        do {
+            let credential = OAuthProvider.appleCredential(
+                withIDToken: idToken,
+                rawNonce: nonce,
+                fullName: fullName
+            )
+            let authResult = try await Auth.auth().signIn(with: credential)
+            let composedName = [fullName?.givenName, fullName?.familyName]
+                .compactMap { $0 }
+                .joined(separator: " ")
+            try await saveUserProfile(
+                uid: authResult.user.uid,
+                email: authResult.user.email ?? authResult.user.providerData.first?.email,
+                fullName: composedName.isEmpty ? nil : composedName
+            )
+            RidgitsPosthog.capture("auth_signed_in", properties: ["method": "apple"])
+        } catch {
+            RidgitsPosthog.capture("auth_sign_in_failed", properties: ["method": "apple"])
+            throw error
+        }
     }
 
     func reauthenticateWithPassword(_ password: String) async throws {
@@ -181,6 +206,8 @@ final class AuthManager: ObservableObject {
         defer { isSigningOut = false }
         try Auth.auth().signOut()
         GIDSignIn.sharedInstance.signOut()
+        RidgitsPosthog.capture("auth_signed_out")
+        RidgitsPosthog.resetIdentity()
         if let uid {
             RidgitsProfileCache.shared.clear(uid: uid)
             RidgitsMatchesCache.shared.clear(uid: uid)

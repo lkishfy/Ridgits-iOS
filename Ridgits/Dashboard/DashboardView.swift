@@ -32,13 +32,21 @@ struct DashboardView: View {
     @State private var referralGatePresentation: ReferralQuizGatePresentation?
     @State private var incomingRidgit: IncomingRidgit?
     @State private var incomingPokeProfile: IncomingPokeProfile?
+    @State private var homeInboxSelectedMatch: RidgitsMatch?
+    @State private var homePokeConfirmMatch: RidgitsMatch?
+    @State private var homeUnpokeConfirmMatch: RidgitsMatch?
+    @State private var showHomePokePackPaywall = false
+    @State private var homeInboxError: String?
+    @State private var socialUnlockOtherUserId: String?
+    @State private var incomingInboxPass: IncomingInboxPass?
     @State private var showNearbyShareReceiver = false
     @StateObject private var messagingViewModel = MessagingViewModel()
     @StateObject private var matchesViewModel = MatchesViewModel()
     @StateObject private var tabBarScroll = RidgitsTabBarScrollState()
 
     private var messagesTabBadge: Int {
-        messagingViewModel.inactiveRequestCount
+        guard RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled else { return 0 }
+        return messagingViewModel.inactiveRequestCount
     }
 
     var body: some View {
@@ -55,16 +63,23 @@ struct DashboardView: View {
                     },
                     compactProgress: tabBarScroll.compactProgress,
                     profileImageURL: profile?.image,
-                    matchesBadge: pokeInbox.unseenCount,
+                    inboxBadge: pokeInbox.unseenCount,
+                    matchesBadge: 0,
                     messagesBadge: messagesTabBadge
                 )
                 .padding(.bottom, 6)
             }
             .background(RidgitsColors.feedBackground)
-        .onChange(of: selectedTab) { _, _ in
+        .onChange(of: selectedTab) { _, newValue in
             tabBarScroll.reset()
+            RidgitsPosthog.capture("tab_selected", properties: [
+                "tab": (RidgitsTab(rawValue: newValue) ?? .home).analyticsName,
+            ])
         }
-        .onAppear { hydrateCachedProfile() }
+        .onAppear {
+            RidgitsPosthog.capture("dashboard_viewed")
+            hydrateCachedProfile()
+        }
         .onAppear {
             if let uid = authManager.currentUser?.uid {
                 matchesViewModel.hydrateFromCache(
@@ -75,7 +90,9 @@ struct DashboardView: View {
         }
         .task {
             hydrateCachedProfile()
-            messagingViewModel.startListening()
+            if RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
+                messagingViewModel.startListening()
+            }
             await loadDashboardData()
             await referralStore.loadReferral()
             refreshNearbyPresence()
@@ -96,7 +113,7 @@ struct DashboardView: View {
             case .home:
                 selectedTab = RidgitsTab.home.rawValue
             case .matches(let pokeFromUserId, let pokeId):
-                selectedTab = RidgitsTab.messages.rawValue
+                selectedTab = RidgitsTab.matches.rawValue
                 if let pokeFromUserId, !pokeFromUserId.isEmpty {
                     incomingPokeProfile = IncomingPokeProfile(
                         userId: pokeFromUserId,
@@ -104,7 +121,16 @@ struct DashboardView: View {
                     )
                 }
             case .messages:
-                selectedTab = RidgitsTab.messages.rawValue
+                selectedTab = RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled
+                    ? RidgitsTab.messages.rawValue
+                    : RidgitsTab.matches.rawValue
+            case .inbox(let passerUserId, let passId):
+                selectedTab = RidgitsTab.inbox.rawValue
+                if let passerUserId, !passerUserId.isEmpty {
+                    incomingInboxPass = IncomingInboxPass(userId: passerUserId, passId: passId)
+                }
+            case .socialUnlock(let otherUserId):
+                socialUnlockOtherUserId = otherUserId
             case .ridgit(let id):
                 incomingRidgit = IncomingRidgit(id: id)
             case .pack(let id):
@@ -112,6 +138,14 @@ struct DashboardView: View {
                 openPackFromDeepLink(packId: id)
             }
             deepLinkRouter.clearPendingRoute()
+        }
+        .task(id: incomingInboxPass?.id) {
+            await openIncomingInboxPassIfNeeded()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .ridgitsShowSocialUnlock)) { notification in
+            if let otherUserId = notification.userInfo?["otherUserId"] as? String, !otherUserId.isEmpty {
+                socialUnlockOtherUserId = otherUserId
+            }
         }
         .onChange(of: ridgitsStore.membershipTier) { _, _ in
             refreshNearbyPresence()
@@ -172,9 +206,22 @@ struct DashboardView: View {
                     }
             }
         }
+        .sheet(isPresented: Binding(
+            get: { socialUnlockOtherUserId != nil },
+            set: { if !$0 { socialUnlockOtherUserId = nil } }
+        )) {
+            if let otherUserId = socialUnlockOtherUserId {
+                QuizMutualSocialUnlockSheet(
+                    otherUserId: otherUserId,
+                    onDismiss: { socialUnlockOtherUserId = nil }
+                )
+            }
+        }
         .onDisappear {
             pokeInbox.stopListening()
-            messagingViewModel.stopListening()
+            if RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
+                messagingViewModel.stopListening()
+            }
         }
     }
 
@@ -183,26 +230,105 @@ struct DashboardView: View {
         switch RidgitsTab(rawValue: selectedTab) ?? .home {
         case .home:
             homeTab
+        case .inbox:
+            NavigationStack {
+                HomeInboxView(
+                    isEmbeddedInTab: true,
+                    matchesViewModel: matchesViewModel,
+                    selectedMatch: $homeInboxSelectedMatch,
+                    pokeConfirmMatch: $homePokeConfirmMatch,
+                    unpokeConfirmMatch: $homeUnpokeConfirmMatch,
+                    showPokePackPaywall: $showHomePokePackPaywall,
+                    errorMessage: $homeInboxError
+                )
+                .environmentObject(pokeInbox)
+                .navigationDestination(item: $homeInboxSelectedMatch) { match in
+                    MatchProfileView(
+                        match: match,
+                        onMessage: {
+                            guard RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled else { return }
+                            selectedTab = RidgitsTab.messages.rawValue
+                            messagingViewModel.requestOpenConversation(with: match.userId, conversationId: nil)
+                            homeInboxSelectedMatch = nil
+                        },
+                        onPoke: {
+                            Task { await requestHomeInboxPoke(for: match) }
+                        },
+                        onUnpoke: {
+                            homeUnpokeConfirmMatch = match
+                        }
+                    )
+                }
+            }
+            .background(RidgitsColors.feedBackground.ignoresSafeArea())
+            .sheet(isPresented: $showHomePokePackPaywall) {
+                PokePackPaywallView {
+                    Task { await matchesViewModel.refreshPokeCredits() }
+                }
+            }
+            .alert("Send poke?", isPresented: homePokeConfirmAlertPresented) {
+                Button("Send poke") {
+                    guard let match = homePokeConfirmMatch else { return }
+                    homePokeConfirmMatch = nil
+                    Task { await matchesViewModel.sendPoke(to: match) }
+                }
+                Button("Cancel", role: .cancel) {
+                    homePokeConfirmMatch = nil
+                }
+            } message: {
+                if let match = homePokeConfirmMatch {
+                    Text(matchesViewModel.pokeConfirmationMessage(for: match.displayFirstName))
+                }
+            }
+            .alert("Delete poke?", isPresented: homeUnpokeConfirmAlertPresented) {
+                Button("Delete", role: .destructive) {
+                    guard let match = homeUnpokeConfirmMatch,
+                          let pokeId = pokeInbox.sentPokeIdsByUser[match.userId] else {
+                        homeUnpokeConfirmMatch = nil
+                        return
+                    }
+                    homeUnpokeConfirmMatch = nil
+                    Task { await matchesViewModel.unpoke(pokeId: pokeId) }
+                }
+                Button("Cancel", role: .cancel) {
+                    homeUnpokeConfirmMatch = nil
+                }
+            } message: {
+                if let match = homeUnpokeConfirmMatch {
+                    Text("Delete your poke to \(match.displayFirstName)?")
+                }
+            }
+            .alert("Error", isPresented: homeInboxErrorPresented) {
+                Button("OK") { homeInboxError = nil }
+            } message: {
+                Text(homeInboxError ?? "")
+            }
         case .matches:
             NavigationStack {
                 MatchesView(
                     viewModel: matchesViewModel,
                     incomingPokeProfile: $incomingPokeProfile,
-                    onOpenConversation: { userId, conversationId in
-                        selectedTab = RidgitsTab.messages.rawValue
-                        messagingViewModel.requestOpenConversation(with: userId, conversationId: conversationId)
-                    }
+                    onOpenConversation: RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled
+                        ? { userId, conversationId in
+                            selectedTab = RidgitsTab.messages.rawValue
+                            messagingViewModel.requestOpenConversation(with: userId, conversationId: conversationId)
+                        }
+                        : nil
                 )
             }
         case .ridgit:
             NavigationStack { MakeRidgitView() }
         case .messages:
-            NavigationStack {
-                MessagesView(
-                    viewModel: messagingViewModel,
-                    matchesViewModel: matchesViewModel,
-                    incomingPokeProfile: $incomingPokeProfile
-                )
+            if RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
+                NavigationStack {
+                    MessagesView(
+                        viewModel: messagingViewModel,
+                        matchesViewModel: matchesViewModel,
+                        incomingPokeProfile: $incomingPokeProfile
+                    )
+                }
+            } else {
+                homeTab
             }
         case .profile:
             NavigationStack { ProfileView() }
@@ -213,9 +339,11 @@ struct DashboardView: View {
         NavigationStack {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 20) {
-                    quickToolsSection
-                    archetypesCard
                     CommunitySection(userArchetypeName: archetypeName)
+                    if RidgitsFeatureFlags.quickToolsEnabled {
+                        quickToolsSection
+                    }
+                    archetypesCard
                 }
                 .ridgitsTabBarScrollTracking()
                 .padding(.top, 12)
@@ -279,6 +407,40 @@ struct DashboardView: View {
     private var ownsArchetypeBundle: Bool {
         RidgitsArchetypePack.paidPackIds.allSatisfy { id in
             packProfile.purchasedPacks.contains(id) || packProfile.unlockedPacks.contains(id)
+        }
+    }
+
+    private var homePokeConfirmAlertPresented: Binding<Bool> {
+        Binding(
+            get: { homePokeConfirmMatch != nil },
+            set: { if !$0 { homePokeConfirmMatch = nil } }
+        )
+    }
+
+    private var homeUnpokeConfirmAlertPresented: Binding<Bool> {
+        Binding(
+            get: { homeUnpokeConfirmMatch != nil },
+            set: { if !$0 { homeUnpokeConfirmMatch = nil } }
+        )
+    }
+
+    private var homeInboxErrorPresented: Binding<Bool> {
+        Binding(
+            get: { homeInboxError != nil },
+            set: { if !$0 { homeInboxError = nil } }
+        )
+    }
+
+    @MainActor
+    private func requestHomeInboxPoke(for match: RidgitsMatch) async {
+        let alreadySent = pokeInbox.sentPokeIdsByUser[match.userId] != nil
+        switch await matchesViewModel.preflightPoke(alreadySent: alreadySent) {
+        case .alreadySent:
+            return
+        case .noCredits:
+            showHomePokePackPaywall = true
+        case .ready:
+            homePokeConfirmMatch = match
         }
     }
 
@@ -587,6 +749,33 @@ struct DashboardView: View {
     private func reloadPackProfile() async {
         guard let uid = authManager.currentUser?.uid else { return }
         packProfile = await RidgitsFirebaseClient.shared.fetchPackProfile(uid: uid)
+    }
+
+    @MainActor
+    private func openIncomingInboxPassIfNeeded() async {
+        guard let incomingInboxPass else { return }
+        defer { self.incomingInboxPass = nil }
+
+        let userId = incomingInboxPass.userId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !userId.isEmpty else { return }
+
+        if let match = await matchesViewModel.resolveMatch(for: userId) {
+            homeInboxSelectedMatch = match
+        }
+
+        if let passId = incomingInboxPass.passId?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !passId.isEmpty {
+            try? await RidgitsAPIClient.shared.markRidgitPassSeen(passId: passId, profileVisited: true)
+        }
+    }
+}
+
+private struct IncomingInboxPass: Identifiable, Equatable {
+    let userId: String
+    let passId: String?
+
+    var id: String {
+        "\(userId):\(passId ?? "")"
     }
 }
 

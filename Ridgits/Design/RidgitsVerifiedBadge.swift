@@ -114,7 +114,7 @@ struct RidgitsPhotoVerifiedBadge: View {
 extension View {
     func ridgitsProfilePhotoVerifiedOverlay(show: Bool, size: CGFloat = 22) -> some View {
         overlay(alignment: .bottomTrailing) {
-            if show {
+            if show, RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
                 RidgitsPhotoVerifiedBadge(size: size)
                     .background(Circle().fill(RidgitsColors.surface))
                     .offset(x: 2, y: 2)
@@ -132,7 +132,9 @@ struct RidgitsProfileTrustBadges: View {
     var body: some View {
         HStack(spacing: 4) {
             RidgitsVerifiedBadge(tier: subscriptionTier, size: badgeSize)
-            if showPhotoVerified, profilePhotoVerified {
+            if showPhotoVerified,
+               profilePhotoVerified,
+               RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
                 RidgitsPhotoVerifiedBadge(size: badgeSize)
             }
         }

@@ -29,6 +29,33 @@ final class MatchesViewModel: ObservableObject {
     private var nearbyLoadTask: Task<Void, Never>?
     private var resolvedMatchCache: [String: RidgitsMatch] = [:]
 
+    init() {
+        // Eagerly hydrate from disk so the first render has data rather than blanks.
+        eagerHydrateFromDisk()
+    }
+
+    /// Loads whatever is on disk for the current UID without needing the access object.
+    /// Uses nationwide cache (always valid key) + nearby pool (best-effort, ignores access key).
+    private func eagerHydrateFromDisk() {
+        guard let uid = Auth.auth().currentUser?.uid else { return }
+        if let cached = RidgitsMatchesCache.shared.nationwide(
+            for: uid,
+            limit: MatchListPagination.nationwideFetchLimit
+        ) {
+            rawNationwideMatches = cached
+            nationwideMatches = applySortAndFilter(to: cached)
+        }
+        // Load nearby pool regardless of access key — shows last-known data until a fresh fetch replaces it.
+        if let pool = RidgitsMatchesCache.shared.nearbyPool(for: uid) {
+            nearbyPool = pool.matches
+            closeMatchCount = pool.closeMatchCount
+            closeMatchPreviews = pool.closeMatches
+            nearbyMatches = applySortAndFilter(
+                to: Array(pool.matches.prefix(MatchListPagination.pageSize * 2))
+            )
+        }
+    }
+
     func fetchRadius(access: RidgitsNearbySearchAccess) -> Int {
         RidgitsNearbyAccess.clampRadius(maxDistance, access: access)
     }
@@ -81,6 +108,53 @@ final class MatchesViewModel: ObservableObject {
             guard let pooled = nearbyPool.first(where: { $0.userId == match.userId }),
                   let miles = pooled.distanceMiles else { return match }
             return match.withDistanceMiles(miles)
+        }
+    }
+
+    private func enrichActiveRidgitIds(_ matches: [RidgitsMatch]) async -> [RidgitsMatch] {
+        let userIdsNeedingEnrichment = Set(
+            matches.filter { $0.activeRidgitId == nil }.map(\.userId)
+        )
+        guard !userIdsNeedingEnrichment.isEmpty else { return matches }
+
+        var ridgitIdByUserId: [String: String] = [:]
+        await withTaskGroup(of: (String, String?).self) { group in
+            for userId in userIdsNeedingEnrichment {
+                group.addTask {
+                    let ridgits = await RidgitsFirebaseClient.shared.fetchRidgits(
+                        userId: userId,
+                        policy: .cacheFirst
+                    )
+                    return (userId, ridgits.first?.id)
+                }
+            }
+            for await (userId, ridgitId) in group {
+                if let ridgitId {
+                    ridgitIdByUserId[userId] = ridgitId
+                }
+            }
+        }
+
+        return matches.map { match in
+            guard match.activeRidgitId == nil,
+                  let ridgitId = ridgitIdByUserId[match.userId] else { return match }
+            return match.withActiveRidgitId(ridgitId)
+        }
+    }
+
+    /// API match payloads omit Ridgit IDs — resolve from the public `ridgits` collection.
+    private func applyRidgitEnrichment(access: RidgitsNearbySearchAccess) async {
+        guard !Task.isCancelled else { return }
+        async let enrichedPool = enrichActiveRidgitIds(nearbyPool)
+        async let enrichedNationwide = enrichActiveRidgitIds(rawNationwideMatches)
+        let (pool, nationwide) = await (enrichedPool, enrichedNationwide)
+        if pool != nearbyPool {
+            nearbyPool = pool
+            applyDisplayedRadius(access: access)
+        }
+        if nationwide != rawNationwideMatches {
+            rawNationwideMatches = nationwide
+            refreshNationwideDistances()
         }
     }
 
@@ -184,7 +258,8 @@ final class MatchesViewModel: ObservableObject {
             compatibility: compatibility,
             about: about.isEmpty ? nil : about,
             subscriptionTier: profile.subscriptionTier,
-            profilePhotoVerified: profile.profilePhotoVerified
+            profilePhotoVerified: profile.profilePhotoVerified,
+            activeRidgitId: nil
         )
         resolvedMatchCache[userId] = match
         return match
@@ -231,6 +306,8 @@ final class MatchesViewModel: ObservableObject {
                 || accessChanged
 
             if !needsNationwide && !needsNearby {
+                await applyRidgitEnrichment(access: access)
+                captureMatchesListViewed()
                 return
             }
         }
@@ -273,6 +350,11 @@ final class MatchesViewModel: ObservableObject {
             } else {
                 applyDisplayedRadius(access: access)
             }
+
+            if !Task.isCancelled {
+                await applyRidgitEnrichment(access: access)
+                captureMatchesListViewed()
+            }
         } catch is CancellationError {
             return
         } catch {
@@ -280,6 +362,13 @@ final class MatchesViewModel: ObservableObject {
                 await applyMatchingError(error, uid: uid)
             }
         }
+    }
+
+    private func captureMatchesListViewed() {
+        RidgitsPosthog.capture("matches_list_viewed", properties: [
+            "nearby_count": nearbyMatches.count,
+            "nationwide_count": nationwideMatches.count,
+        ])
     }
 
     private func refreshNearbyPool(
@@ -301,6 +390,7 @@ final class MatchesViewModel: ObservableObject {
             closeMatchPreviews = shouldTrackCloseMatches(access: access) ? cached.closeMatches : []
             applyDisplayedRadius(access: access)
             refreshNationwideDistances()
+            await applyRidgitEnrichment(access: access)
             await refreshCloseMatchCount(access: access, forceRefresh: forceRefresh)
             return
         }
@@ -500,10 +590,15 @@ final class MatchesViewModel: ObservableObject {
     }
 
     func sendPoke(to match: RidgitsMatch) async {
+        RidgitsPosthog.capture("poke_send_attempted")
         do {
             _ = try await RidgitsAPIClient.shared.sendPoke(toUserId: match.userId)
             await refreshPokeCredits()
+            RidgitsPosthog.capture("poke_sent")
         } catch let ridgitsError as RidgitsError {
+            RidgitsPosthog.capture("poke_send_failed", properties: [
+                "error_code": ridgitsError.code ?? "unknown",
+            ])
             if ridgitsError.code == "POKE_CREDITS_REQUIRED" {
                 showPokePackPaywall = true
             } else if ridgitsError.code == "AGE_VERIFICATION_REQUIRED" || ridgitsError.code == "UNDERAGE" {
@@ -512,6 +607,9 @@ final class MatchesViewModel: ObservableObject {
             }
             errorMessage = ridgitsError.localizedDescription
         } catch {
+            RidgitsPosthog.capture("poke_send_failed", properties: [
+                "error_code": "unknown",
+            ])
             errorMessage = error.localizedDescription
         }
     }

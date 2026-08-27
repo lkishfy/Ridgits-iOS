@@ -2,16 +2,36 @@ import SwiftUI
 
 enum RidgitsTab: Int, CaseIterable, Identifiable {
     case home = 0
-    case matches = 1
-    case ridgit = 2
-    case messages = 3
-    case profile = 4
+    case inbox = 1
+    case matches = 2
+    case ridgit = 3
+    case messages = 4
+    case profile = 5
 
     var id: Int { rawValue }
+
+    var analyticsName: String {
+        switch self {
+        case .home: return "home"
+        case .inbox: return "inbox"
+        case .matches: return "matches"
+        case .ridgit: return "ridgit"
+        case .messages: return "messages"
+        case .profile: return "profile"
+        }
+    }
+
+    static var visibleTabs: [RidgitsTab] {
+        if RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
+            return allCases
+        }
+        return allCases.filter { $0 != .messages }
+    }
 
     var icon: String {
         switch self {
         case .home: return "house"
+        case .inbox: return "tray"
         case .matches: return "heart"
         case .ridgit: return ""
         case .messages: return "paperplane"
@@ -22,6 +42,7 @@ enum RidgitsTab: Int, CaseIterable, Identifiable {
     var selectedIcon: String {
         switch self {
         case .home: return "house.fill"
+        case .inbox: return "tray.fill"
         case .matches: return "heart.fill"
         case .ridgit: return ""
         case .messages: return "paperplane.fill"
@@ -107,6 +128,7 @@ struct RidgitsGlassTabBar: View {
     let onSelect: (RidgitsTab) -> Void
     let compactProgress: CGFloat
     let profileImageURL: String?
+    let inboxBadge: Int
     let matchesBadge: Int
     let messagesBadge: Int
 
@@ -122,18 +144,16 @@ struct RidgitsGlassTabBar: View {
     private var barScale: CGFloat { 1 - (0.04 * compactProgress) }
 
     var body: some View {
-        HStack(spacing: 0) {
-            ForEach(RidgitsTab.allCases) { tab in
-                tabButton(tab)
+        Group {
+            if #available(iOS 26.0, *) {
+                GlassEffectContainer {
+                    tabBarContent
+                        .glassEffect(.regular.interactive(), in: .capsule)
+                }
+            } else {
+                tabBarContent
+                    .ridgitsLegacyTabBarGlass()
             }
-        }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 5)
-        .frame(height: barHeight)
-        .background { glassBackground }
-        .overlay {
-            Capsule(style: .continuous)
-                .strokeBorder(glassBorderGradient, lineWidth: 0.75)
         }
         .scaleEffect(barScale, anchor: .bottom)
         .padding(.horizontal, horizontalInset)
@@ -141,35 +161,15 @@ struct RidgitsGlassTabBar: View {
         .animation(Self.tabSwitchAnimation, value: selectedTab)
     }
 
-    private var glassBorderGradient: LinearGradient {
-        LinearGradient(
-            colors: [
-                Color.white.opacity(0.65),
-                Color.white.opacity(0.18),
-                Color.black.opacity(0.08),
-            ],
-            startPoint: .topLeading,
-            endPoint: .bottomTrailing
-        )
-    }
-
-    private var glassBackground: some View {
-        Capsule(style: .continuous)
-            .fill(.ultraThinMaterial)
-            .overlay {
-                Capsule(style: .continuous)
-                    .fill(
-                        LinearGradient(
-                            colors: [
-                                Color.white.opacity(0.28),
-                                Color.white.opacity(0.06),
-                            ],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .blendMode(.plusLighter)
+    private var tabBarContent: some View {
+        HStack(spacing: 0) {
+            ForEach(RidgitsTab.visibleTabs) { tab in
+                tabButton(tab)
             }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 5)
+        .frame(height: barHeight)
     }
 
     @ViewBuilder
@@ -204,12 +204,13 @@ struct RidgitsGlassTabBar: View {
 
     private var selectionCapsule: some View {
         Capsule(style: .continuous)
-            .fill(RidgitsColors.hoverSurface)
+            .fill(Color.primary.opacity(0.08))
             .frame(width: selectionWidth, height: selectionHeight)
     }
 
     private func badgeCount(for tab: RidgitsTab) -> Int {
         switch tab {
+        case .inbox: return inboxBadge
         case .matches: return matchesBadge
         case .messages: return messagesBadge
         default: return 0
@@ -220,7 +221,7 @@ struct RidgitsGlassTabBar: View {
     private func tabIcon(_ tab: RidgitsTab, isSelected: Bool) -> some View {
         if tab.usesLogo {
             RidgitsLogoView.onLight(size: iconSize + 2)
-                .opacity(isSelected ? 1 : 0.72)
+                .opacity(isSelected ? 1 : 0.65)
                 .scaleEffect(isSelected ? 1.06 : 1)
                 .animation(Self.tabSwitchAnimation, value: isSelected)
         } else if tab == .profile, let profileImageURL, !profileImageURL.isEmpty {
@@ -242,11 +243,40 @@ struct RidgitsGlassTabBar: View {
     private func systemTabIcon(_ tab: RidgitsTab, isSelected: Bool) -> some View {
         Image(systemName: isSelected ? tab.selectedIcon : tab.icon)
             .font(.system(size: iconSize, weight: isSelected ? .semibold : .regular))
-            .foregroundStyle(RidgitsColors.textHeadline.opacity(isSelected ? 1 : 0.72))
+            .foregroundStyle(isSelected ? Color.primary : Color.secondary)
+            .symbolRenderingMode(.hierarchical)
             .scaleEffect(isSelected ? 1.06 : 1)
             .contentTransition(.symbolEffect(.replace))
             .symbolEffect(.bounce, value: isSelected)
             .animation(Self.tabSwitchAnimation, value: isSelected)
+    }
+}
+
+private extension View {
+    /// Pre-Liquid Glass fallback using system blur materials and a light edge lift.
+    @ViewBuilder
+    func ridgitsLegacyTabBarGlass() -> some View {
+        background {
+            Capsule(style: .continuous)
+                .fill(.thinMaterial)
+        }
+        .overlay {
+            Capsule(style: .continuous)
+                .strokeBorder(
+                    LinearGradient(
+                        colors: [
+                            Color.white.opacity(0.85),
+                            Color.white.opacity(0.25),
+                            Color.black.opacity(0.08),
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    ),
+                    lineWidth: 0.75
+                )
+        }
+        .shadow(color: Color.black.opacity(0.08), radius: 1, x: 0, y: 1)
+        .shadow(color: Color.black.opacity(0.12), radius: 20, x: 0, y: 10)
     }
 }
 

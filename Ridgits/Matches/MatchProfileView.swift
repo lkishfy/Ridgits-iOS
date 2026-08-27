@@ -28,7 +28,9 @@ struct MatchProfileView: View {
                 if !displayQuizBadges.isEmpty {
                     ProfileQuizBadgesSection(badges: displayQuizBadges)
                 }
-                compatibilitySection
+                if RidgitsFeatureFlags.compatibilityEnabled {
+                    compatibilitySection
+                }
                 aboutSection
                 if !displayInterests.isEmpty {
                     interestsSection
@@ -95,7 +97,9 @@ struct MatchProfileView: View {
                     badgeSize: 18
                 )
                 Spacer(minLength: 0)
-                RidgitsCompatibilityBadge(percent: compatibility.overall)
+                if RidgitsFeatureFlags.compatibilityEnabled {
+                    RidgitsCompatibilityBadge(percent: compatibility.overall)
+                }
             }
 
             if let miles = match.distanceMiles {
@@ -168,10 +172,14 @@ struct MatchProfileView: View {
             EmptyView()
         } else if let unlockedSocialInfo, !unlockedSocialInfo.isEmpty {
             profileTextSection(title: "Social", body: unlockedSocialInfo.displayText)
-        } else if !viewerHasCompletedQuiz {
+        } else {
             VStack(alignment: .leading, spacing: 8) {
                 sectionBadge("Social")
-                Text("Complete the Ridgits quiz to unlock their social handle.")
+                Text(
+                    viewerHasCompletedQuiz
+                        ? "Instagram and TikTok unlock when you both pass each other's Ridgit quiz."
+                        : "Complete your Ridgits quiz, then pass each other's Ridgit quiz to unlock social handles."
+                )
                     .font(RidgitsTypography.body(14))
                     .foregroundStyle(RidgitsColors.textSecondary)
                     .lineSpacing(3)
@@ -182,6 +190,17 @@ struct MatchProfileView: View {
     }
 
     private var actionButtons: some View {
+        Group {
+            if RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
+                messagingActionButtons
+            } else {
+                pokeOnlyActionButtons
+            }
+        }
+        .padding(.top, 4)
+    }
+
+    private var messagingActionButtons: some View {
         HStack(spacing: 10) {
             if let closedLabel = messagingViewModel.messagingClosedLabel(for: match) {
                 Text(closedLabel)
@@ -201,34 +220,47 @@ struct MatchProfileView: View {
                 }
             }
             if !messagingViewModel.messagingIsExpired(for: match) {
-                if sentPoke {
-                    Button("Poked") {
-                        onUnpoke()
-                    }
-                    .font(RidgitsTypography.label(14))
-                    .foregroundStyle(RidgitsColors.textMuted)
+                pokeActionButton
                     .frame(maxWidth: .infinity)
-                    .frame(height: 48)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: RidgitsRadius.md)
-                            .stroke(RidgitsColors.border, lineWidth: 1)
-                    )
-                } else {
-                    Button("Poke") {
-                        onPoke()
-                    }
-                    .font(RidgitsTypography.label(14))
-                    .foregroundStyle(RidgitsColors.textHeadline)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 48)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: RidgitsRadius.md)
-                            .stroke(RidgitsColors.border, lineWidth: 1)
-                    )
-                }
             }
         }
-        .padding(.top, 4)
+    }
+
+    private var pokeOnlyActionButtons: some View {
+        HStack(spacing: 10) {
+            pokeActionButton
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var pokeActionButton: some View {
+        if sentPoke {
+            Button("Poked") {
+                onUnpoke()
+            }
+            .font(RidgitsTypography.label(14))
+            .foregroundStyle(RidgitsColors.textMuted)
+            .padding(.horizontal, 24)
+            .frame(height: 48)
+            .overlay(
+                RoundedRectangle(cornerRadius: RidgitsRadius.md)
+                    .stroke(RidgitsColors.border, lineWidth: 1)
+            )
+        } else {
+            Button("Poke") {
+                onPoke()
+            }
+            .font(RidgitsTypography.label(14))
+            .foregroundStyle(RidgitsColors.textHeadline)
+            .padding(.horizontal, 24)
+            .frame(height: 48)
+            .overlay(
+                RoundedRectangle(cornerRadius: RidgitsRadius.md)
+                    .stroke(RidgitsColors.border, lineWidth: 1)
+            )
+        }
     }
 
     private func profileTextSection(title: String, body: String) -> some View {

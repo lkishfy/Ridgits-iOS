@@ -15,7 +15,11 @@ struct NotificationPreferencesView: View {
                         Text("Push notifications")
                             .font(RidgitsTypography.headline(20))
                             .foregroundStyle(RidgitsColors.textHeadline)
-                        Text("Control which Ridgits alerts you receive. We send high-intent pings for pokes, messages, expiring chats, and nearby discovery.")
+                        Text(
+                            RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled
+                                ? "Control which Ridgits alerts you receive. We send high-intent pings for pokes, messages, expiring chats, and nearby discovery."
+                                : "Control which Ridgits alerts you receive. We send high-intent pings for pokes and nearby discovery."
+                        )
                             .font(RidgitsTypography.body(13))
                             .foregroundStyle(RidgitsColors.textSecondary)
                     }
@@ -53,14 +57,16 @@ struct NotificationPreferencesView: View {
                 toggleRow("All push notifications", keyPath: \.pushEnabled)
                 RidgitsSectionDivider()
                 toggleRow("Pokes", keyPath: \.pokes)
-                RidgitsSectionDivider()
-                toggleRow("New messages", keyPath: \.messages)
-                RidgitsSectionDivider()
-                toggleRow("Message requests", keyPath: \.messageRequests)
-                RidgitsSectionDivider()
-                toggleRow("Chat expiring soon", keyPath: \.conversationExpiring)
-                RidgitsSectionDivider()
-                toggleRow("Conversation approved", keyPath: \.conversationApproved)
+                if RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
+                    RidgitsSectionDivider()
+                    toggleRow("New messages", keyPath: \.messages)
+                    RidgitsSectionDivider()
+                    toggleRow("Message requests", keyPath: \.messageRequests)
+                    RidgitsSectionDivider()
+                    toggleRow("Chat expiring soon", keyPath: \.conversationExpiring)
+                    RidgitsSectionDivider()
+                    toggleRow("Conversation approved", keyPath: \.conversationApproved)
+                }
                 RidgitsSectionDivider()
                 toggleRow("Nearby Ridgits", keyPath: \.nearby)
                 RidgitsSectionDivider()

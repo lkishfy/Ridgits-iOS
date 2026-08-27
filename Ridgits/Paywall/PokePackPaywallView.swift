@@ -22,7 +22,9 @@ struct PokePackPaywallView: View {
     var onPurchaseComplete: (() -> Void)?
 
     private var canPurchasePokePacks: Bool {
-        ridgitsStore.hasNearbyAccess
+        RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled
+            ? ridgitsStore.hasNearbyAccess
+            : true
     }
 
     var body: some View {
@@ -67,6 +69,9 @@ struct PokePackPaywallView: View {
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
+        .onAppear {
+            RidgitsPosthog.capture("paywall_viewed", properties: ["paywall_type": "poke_pack"])
+        }
         .task {
             await ridgitsStore.loadProducts()
             await ridgitsStore.refreshAccessInBackground()
@@ -89,7 +94,9 @@ struct PokePackPaywallView: View {
             Text(
                 canPurchasePokePacks
                     ? "Each poke uses one credit. New accounts start with a few free pokes."
-                    : "Subscribe to Ridgits+ to unlock poke pack purchases."
+                    : (RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled
+                       ? "Subscribe to Ridgits+ to unlock poke pack purchases."
+                       : "Buy poke credits to say hi without the pressure of a message.")
             )
             .font(RidgitsTypography.body(14))
             .foregroundStyle(RidgitsColors.textSecondary)
@@ -97,9 +104,13 @@ struct PokePackPaywallView: View {
     }
 
     private var footerNote: String {
-        canPurchasePokePacks
-            ? "Poke credits are used when you tap Poke on a match."
-            : "Free starter pokes are included for new accounts. Extra packs require Ridgits+."
+        if canPurchasePokePacks {
+            return "Poke credits are used when you tap Poke on a match."
+        }
+        if RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
+            return "Free starter pokes are included for new accounts. Extra packs require Ridgits+."
+        }
+        return "Free starter pokes are included for new accounts."
     }
 
     private var subscriptionRequiredCard: some View {

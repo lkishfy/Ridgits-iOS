@@ -26,6 +26,9 @@ struct MatchesView: View {
     @State private var messagingBlockedMessage: String?
     @State private var identityVerificationGate: IdentityVerificationMessagingGate?
     @State private var showProfilePhotoMatchAlert = false
+    @State private var activeQuizRidgitId: String?
+    @State private var quizLoadingMatch: RidgitsMatch?
+    @State private var noQuizMatch: RidgitsMatch?
 
     private var nearbyAccess: RidgitsNearbySearchAccess {
         RidgitsNearbySearchAccess.from(store: ridgitsStore)
@@ -38,6 +41,10 @@ struct MatchesView: View {
     private var matchesCore: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
+                Text("Matches")
+                    .font(RidgitsTypography.headline(24))
+                    .foregroundStyle(RidgitsColors.textHeadline)
+
                 if nearbyPresence.isActive, nearbyPresence.nearbyPeerCount > 0 {
                     nearbyBluetoothBanner
                 }
@@ -57,12 +64,14 @@ struct MatchesView: View {
                 )
             }
             .ridgitsTabBarScrollTracking()
-            .padding(20)
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
             .ridgitsFloatingTabBarPadding()
         }
         .coordinateSpace(name: "ridgitsTabScroll")
         .background(RidgitsColors.feedBackground)
-        .navigationTitle("Matches")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .navigationBar)
         .refreshable {
             await ridgitsStore.refreshAccessInBackground()
             await viewModel.load(access: nearbyAccess, forceRefresh: true)
@@ -120,6 +129,7 @@ struct MatchesView: View {
     private func applyMatchesPresentation<Content: View>(to content: Content) -> some View {
         content
             .task(id: visibleMatchUserIds) {
+                guard RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled else { return }
                 await messagingViewModel.prefetchConversationStatus(for: visibleMatchUserIds)
             }
             .sheet(isPresented: $showSubscriptionPaywall) {
@@ -164,9 +174,31 @@ struct MatchesView: View {
                 }
                 .environmentObject(authManager)
             }
-            .identityVerificationMessagingGate($identityVerificationGate)
+            .identityVerificationMessagingGate(
+                RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled
+                    ? $identityVerificationGate
+                    : .constant(nil)
+            )
             .sheet(item: $composeMatch) { match in
                 composeSheet(for: match)
+            }
+            .sheet(item: $noQuizMatch) { match in
+                noQuizSheet(for: match)
+            }
+            .sheet(isPresented: Binding(
+                get: { activeQuizRidgitId != nil },
+                set: { if !$0 { activeQuizRidgitId = nil } }
+            )) {
+                if let ridgitId = activeQuizRidgitId {
+                    NavigationStack {
+                        RidgitQuizView(ridgitId: ridgitId)
+                            .toolbar {
+                                ToolbarItem(placement: .topBarTrailing) {
+                                    Button("Done") { activeQuizRidgitId = nil }
+                                }
+                            }
+                    }
+                }
             }
             .onChange(of: viewModel.showPokePackPaywall) { _, showPaywall in
                 guard showPaywall else { return }
@@ -292,6 +324,23 @@ struct MatchesView: View {
         }
     }
 
+    private func openQuiz(for match: RidgitsMatch) async {
+        // Use ridgit ID from the match if the API returned it.
+        if let ridgitId = match.activeRidgitId {
+            activeQuizRidgitId = ridgitId
+            return
+        }
+        // Otherwise fetch public ridgits for this user on demand.
+        quizLoadingMatch = match
+        let ridgits = await RidgitsFirebaseClient.shared.fetchRidgits(userId: match.userId, policy: .cacheFirst)
+        quizLoadingMatch = nil
+        guard let ridgitId = ridgits.first?.id else {
+            noQuizMatch = match
+            return
+        }
+        activeQuizRidgitId = ridgitId
+    }
+
     private func attemptRadiusChange(to rawValue: Double) {
         let requested = Int(rawValue.rounded())
 
@@ -354,7 +403,10 @@ struct MatchesView: View {
         case .plus:
             return "Free members search 30–150 mi. Ridgits+ unlocks 10–150 mi by distance."
         case .premium:
-            return RidgitsNearbyAccess.premiumMetroTeaserSubheadline() + " Upgrade to Premium to unlock metro search and messaging."
+            if RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
+                return RidgitsNearbyAccess.premiumMetroTeaserSubheadline() + " Upgrade to Premium to unlock metro search and messaging."
+            }
+            return RidgitsNearbyAccess.premiumMetroTeaserSubheadline() + " Upgrade to Premium to unlock metro search."
         case .ultra:
             return "Ultra includes metro search and the full 0–150 mile range."
         default:
@@ -375,6 +427,7 @@ struct MatchesView: View {
     }
 
     private func requestMessage(to match: RidgitsMatch) {
+        guard RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled else { return }
         if RidgitsNearbyAccess.requiresUpgradeToMessage(
             personAtDistanceMiles: match.distanceMiles,
             access: nearbyAccess
@@ -437,7 +490,11 @@ struct MatchesView: View {
                 Text("\(pokeInbox.unseenCount) new \(pokeInbox.unseenCount == 1 ? "poke" : "pokes")")
                     .font(RidgitsTypography.label(14))
                 if let latest = pokeInbox.receivedPokes.first(where: \.isActionable) {
-                    Text("\(latest.fromName) poked you — open Inbox to poke back or view their profile.")
+                    Text(
+                        RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled
+                            ? "\(latest.fromName) poked you — open Inbox to poke back or view their profile."
+                            : "\(latest.fromName) poked you — tap to view their profile."
+                    )
                         .font(RidgitsTypography.caption(12))
                         .foregroundStyle(RidgitsColors.textSecondary)
                 }
@@ -454,7 +511,7 @@ struct MatchesView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(nearbyPresence.nearbyPeerCount) Ridgits \(nearbyPresence.nearbyPeerCount == 1 ? "person" : "people") nearby")
                         .font(RidgitsTypography.label(14))
-                    Text("Detected nearby via Bluetooth — alerts work in the background")
+                    Text("Detected nearby on your local network")
                         .font(RidgitsTypography.caption(11))
                         .foregroundStyle(RidgitsColors.textSecondary)
                 }
@@ -480,6 +537,7 @@ struct MatchesView: View {
                 EmptyView()
             } else if viewModel.nearbyMatches.isEmpty && !viewModel.isLoading && !viewModel.isLoadingNearby {
                 if viewModel.compatibilityFilter.isActive,
+                   RidgitsFeatureFlags.compatibilityEnabled,
                    viewModel.unfilteredNearbyCount(access: nearbyAccess) > 0 {
                     filteredEmptyCard
                 } else {
@@ -635,7 +693,7 @@ struct MatchesView: View {
             }
         }
 
-        if viewModel.compatibilityFilter.isActive, inRange > total, total > 0 {
+        if viewModel.compatibilityFilter.isActive, RidgitsFeatureFlags.compatibilityEnabled, inRange > total, total > 0 {
             parts.append("\(inRange) in range before filters")
         }
 
@@ -658,45 +716,55 @@ struct MatchesView: View {
 
                 sortMenu
 
-                Button {
-                    showCompatibilityFilter.toggle()
-                } label: {
-                    HStack(spacing: 6) {
-                        Image(systemName: "line.3.horizontal.decrease")
-                            .font(.system(size: 11, weight: .semibold))
-                        Text("Filter")
-                            .font(RidgitsTypography.label(11))
-                        if viewModel.compatibilityFilter.isActive {
-                            Circle()
-                                .fill(RidgitsColors.ctaBlack)
-                                .frame(width: 6, height: 6)
+                if RidgitsFeatureFlags.compatibilityEnabled {
+                    Button {
+                        showCompatibilityFilter.toggle()
+                    } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "line.3.horizontal.decrease")
+                                .font(.system(size: 11, weight: .semibold))
+                            Text("Filter")
+                                .font(RidgitsTypography.label(11))
+                            if viewModel.compatibilityFilter.isActive {
+                                Circle()
+                                    .fill(RidgitsColors.ctaBlack)
+                                    .frame(width: 6, height: 6)
+                            }
                         }
+                        .foregroundStyle(RidgitsColors.textHeadline)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 7)
+                        .background(RidgitsColors.surface)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: RidgitsRadius.sm)
+                                .stroke(RidgitsColors.border, lineWidth: 1)
+                        )
+                        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.sm))
                     }
-                    .foregroundStyle(RidgitsColors.textHeadline)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 7)
-                    .background(RidgitsColors.surface)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: RidgitsRadius.sm)
-                            .stroke(RidgitsColors.border, lineWidth: 1)
-                    )
-                    .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.sm))
-                }
-                .buttonStyle(RidgitsHapticPlainButtonStyle())
-                .popover(isPresented: $showCompatibilityFilter, arrowEdge: .top) {
-                    CompatibilityFilterPopover(
-                        filter: $viewModel.compatibilityFilter,
-                        onReset: {
-                            viewModel.resetCompatibilityFilter(access: nearbyAccess)
-                        }
-                    )
-                    .presentationCompactAdaptation(.popover)
+                    .buttonStyle(RidgitsHapticPlainButtonStyle())
+                    .popover(isPresented: $showCompatibilityFilter, arrowEdge: .top) {
+                        CompatibilityFilterPopover(
+                            filter: $viewModel.compatibilityFilter,
+                            onReset: {
+                                viewModel.resetCompatibilityFilter(access: nearbyAccess)
+                            }
+                        )
+                        .presentationCompactAdaptation(.popover)
+                    }
                 }
             }
 
-            HStack(spacing: 6) {
-                ForEach(radiusPresets, id: \.self) { preset in
-                    radiusPresetChip(preset)
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Search radius (miles)")
+                    .font(RidgitsTypography.caption(10))
+                    .foregroundStyle(RidgitsColors.textMuted)
+                    .textCase(.uppercase)
+                    .tracking(0.6)
+
+                HStack(spacing: 6) {
+                    ForEach(radiusPresets, id: \.self) { preset in
+                        radiusPresetChip(preset)
+                    }
                 }
             }
         }
@@ -719,23 +787,26 @@ struct MatchesView: View {
         Button {
             attemptRadiusChange(to: Double(preset))
         } label: {
-            HStack(spacing: 4) {
+            HStack(spacing: 3) {
                 Text(isMetro ? "Metro" : "\(preset)")
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                 if isLocked {
                     Image(systemName: "lock.fill")
                         .font(.system(size: 8, weight: .semibold))
                 }
             }
             .font(RidgitsTypography.caption(11))
-            .foregroundStyle(isSelected ? .white : RidgitsColors.textSecondary)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 5)
+            .foregroundStyle(isSelected ? .white : (isLocked ? RidgitsColors.textMuted : RidgitsColors.textSecondary))
+            .padding(.horizontal, 4)
+            .padding(.vertical, 7)
             .frame(maxWidth: .infinity)
             .background(isSelected ? RidgitsColors.ctaBlack : RidgitsColors.hoverSurface)
             .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.sm))
         }
         .buttonStyle(RidgitsHapticPlainButtonStyle())
         .disabled(viewModel.isLoadingNearby)
+        .accessibilityLabel(isMetro ? "Metro area" : "\(preset) miles")
         .accessibilityHint(isLocked ? "Requires upgrade" : "")
     }
 
@@ -829,7 +900,8 @@ struct MatchesView: View {
                         locked: locked,
                         sentPoke: pokeInbox.sentPokeIdsByUser[match.userId] != nil,
                         messageClosedLabel: messagingViewModel.messagingClosedLabel(for: match),
-                        hidePoke: messagingViewModel.messagingIsExpired(for: match),
+                        hidePoke: RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled
+                            && messagingViewModel.messagingIsExpired(for: match),
                         onOpenProfile: {
                             guard allowInteraction, !locked else { return }
                             selectedMatch = match
@@ -845,7 +917,10 @@ struct MatchesView: View {
                         onUnpoke: {
                             guard allowInteraction else { return }
                             unpokeConfirmMatch = match
-                        }
+                        },
+                        onTakeQuiz: allowInteraction && !locked ? {
+                            Task { await openQuiz(for: match) }
+                        } : nil
                     )
                 }
             }
@@ -939,6 +1014,17 @@ struct MatchesView: View {
         .background(RidgitsColors.feedBackground)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.hidden)
+    }
+
+    private func noQuizSheet(for match: RidgitsMatch) -> some View {
+        NoQuizAvailableSheet(
+            match: match,
+            onViewProfile: {
+                noQuizMatch = nil
+                selectedMatch = match
+            },
+            onDismiss: { noQuizMatch = nil }
+        )
     }
 
     private var composeSheetDragIndicator: some View {
@@ -1103,6 +1189,7 @@ private struct MatchCard: View {
     let onMessage: () -> Void
     let onPoke: () -> Void
     let onUnpoke: () -> Void
+    var onTakeQuiz: (() -> Void)? = nil
 
     private var matchLocationSubtitle: String {
         guard let miles = match.distanceMiles else { return match.location }
@@ -1132,7 +1219,9 @@ private struct MatchCard: View {
                                 )
                             }
                             Spacer()
-                            RidgitsCompatibilityBadge(percent: match.compatibility.overall)
+                            if RidgitsFeatureFlags.compatibilityEnabled {
+                                RidgitsCompatibilityBadge(percent: match.compatibility.overall)
+                            }
                         }
                         if !locked, !match.location.isEmpty {
                             Text(matchLocationSubtitle)
@@ -1150,7 +1239,7 @@ private struct MatchCard: View {
                 .contentShape(Rectangle())
                 .onTapGesture {
                     RidgitsHaptics.play(.light)
-                    if locked {
+                    if locked, RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
                         onMessage()
                     } else {
                         onOpenProfile()
@@ -1158,22 +1247,32 @@ private struct MatchCard: View {
                 }
 
                 HStack(spacing: 8) {
-                    if let messageClosedLabel {
-                        Text(messageClosedLabel)
-                            .font(RidgitsTypography.label(13))
-                            .foregroundStyle(RidgitsColors.textMuted)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .overlay(Capsule().stroke(RidgitsColors.border, lineWidth: 1))
-                            .accessibilityLabel("Conversation \(messageClosedLabel.lowercased())")
-                    } else {
-                        Button("Message", action: onMessage)
+                    if let onTakeQuiz {
+                        Button("Take Quiz", action: onTakeQuiz)
                             .font(RidgitsTypography.label(13))
                             .foregroundStyle(.white)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 7)
                             .background(RidgitsColors.ctaBlack)
                             .clipShape(Capsule())
+                    } else if RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
+                        if let messageClosedLabel {
+                            Text(messageClosedLabel)
+                                .font(RidgitsTypography.label(13))
+                                .foregroundStyle(RidgitsColors.textMuted)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 6)
+                                .overlay(Capsule().stroke(RidgitsColors.border, lineWidth: 1))
+                                .accessibilityLabel("Conversation \(messageClosedLabel.lowercased())")
+                        } else {
+                            Button("Message", action: onMessage)
+                                .font(RidgitsTypography.label(13))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 6)
+                                .background(RidgitsColors.ctaBlack)
+                                .clipShape(Capsule())
+                        }
                     }
                     if !hidePoke {
                         Button(sentPoke ? "Poked" : "Poke", action: sentPoke ? onUnpoke : onPoke)
@@ -1183,7 +1282,9 @@ private struct MatchCard: View {
                             .padding(.vertical, 6)
                             .overlay(Capsule().stroke(RidgitsColors.border, lineWidth: 1))
                     }
+                    Spacer(minLength: 0)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 10)
                 .blur(radius: locked ? 6 : 0)
             }

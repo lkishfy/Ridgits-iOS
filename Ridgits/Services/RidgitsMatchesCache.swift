@@ -44,7 +44,8 @@ struct CachedNearbyPoolRecord: Codable {
 final class RidgitsMatchesCache {
     static let shared = RidgitsMatchesCache()
 
-    private let refreshInterval: TimeInterval = 15 * 60
+    private let nearbyRefreshInterval: TimeInterval  = 20 * 60   // 20 min — nearby pool
+    private let nationwideRefreshInterval: TimeInterval = 45 * 60  // 45 min — nationwide list changes less
     private let fileManager = FileManager.default
 
     private init() {
@@ -63,10 +64,10 @@ final class RidgitsMatchesCache {
 
     func isNationwideStale(uid: String, limit: Int) -> Bool {
         if let record = loadRecord(filename: nationwideFilename(uid: uid, limit: limit)) {
-            return isStale(record)
+            return isStale(record.fetchedAt, interval: nationwideRefreshInterval)
         }
         if limit < 10, let record = loadRecord(filename: nationwideFilename(uid: uid, limit: 10)) {
-            return isStale(record)
+            return isStale(record.fetchedAt, interval: nationwideRefreshInterval)
         }
         return true
     }
@@ -84,7 +85,7 @@ final class RidgitsMatchesCache {
         guard let record = loadRecord(filename: nearbyFilename(uid: uid, maxDistance: maxDistance)) else {
             return true
         }
-        return isStale(record)
+        return isStale(record.fetchedAt, interval: nearbyRefreshInterval)
     }
 
     func hasNationwide(uid: String, limit: Int) -> Bool {
@@ -112,7 +113,7 @@ final class RidgitsMatchesCache {
 
     func isNearbyPoolStale(uid: String) -> Bool {
         guard let record = nearbyPool(for: uid) else { return true }
-        return isStale(record.fetchedAt)
+        return isStale(record.fetchedAt, interval: nearbyRefreshInterval)
     }
 
     func saveNearbyPool(
@@ -204,12 +205,8 @@ final class RidgitsMatchesCache {
         try? data.write(to: url, options: .atomic)
     }
 
-    private func isStale(_ record: CachedMatchesRecord) -> Bool {
-        isStale(record.fetchedAt)
-    }
-
-    private func isStale(_ fetchedAt: Date) -> Bool {
-        Date().timeIntervalSince(fetchedAt) > refreshInterval
+    private func isStale(_ fetchedAt: Date, interval: TimeInterval) -> Bool {
+        Date().timeIntervalSince(fetchedAt) > interval
     }
 
     private func prefetchImages(for matches: [RidgitsMatch]) {

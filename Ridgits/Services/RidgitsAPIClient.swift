@@ -52,6 +52,23 @@ struct RidgitsSignupValidation {
     let code: String?
 }
 
+struct RidgitsRidgitPassResult {
+    let passId: String
+    let alreadyRecorded: Bool
+    let mutualUnlock: Bool
+    let otherUserId: String?
+
+    static func fromDictionary(_ data: [String: Any]) -> RidgitsRidgitPassResult? {
+        guard let passId = data["passId"] as? String else { return nil }
+        return RidgitsRidgitPassResult(
+            passId: passId,
+            alreadyRecorded: data["alreadyRecorded"] as? Bool ?? false,
+            mutualUnlock: data["mutualUnlock"] as? Bool ?? false,
+            otherUserId: data["otherUserId"] as? String
+        )
+    }
+}
+
 @MainActor
 final class RidgitsAPIClient {
     static let shared = RidgitsAPIClient()
@@ -133,6 +150,15 @@ final class RidgitsAPIClient {
         let platform = RidgitsSocialPlatform.from(storageValue: data["socialPlatform"] as? String)
         let info = RidgitsSocialInfo(platform: platform, handle: handle)
         return info.isEmpty ? nil : info
+    }
+
+    func fetchPairSocialUnlock(for userId: String) async throws -> RidgitsPairSocialUnlock? {
+        let data = try await authorizedRequest(
+            path: "/api/ridgits/pair-social?userId=\(userId.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? userId)",
+            method: "GET",
+            body: nil
+        )
+        return RidgitsPairSocialUnlock.fromDictionary(data)
     }
 
     func linkPurchase(
@@ -383,6 +409,31 @@ final class RidgitsAPIClient {
             path: "/api/pokes/seen",
             method: "POST",
             body: ["pokeId": pokeId, "profileVisited": profileVisited]
+        )
+    }
+
+    func submitRidgitPass(ridgitId: String, answers: [Int]) async throws -> RidgitsRidgitPassResult? {
+        let data = try await authorizedRequest(
+            path: "/api/ridgits/pass",
+            method: "POST",
+            body: ["ridgitId": ridgitId, "answers": answers]
+        )
+        return RidgitsRidgitPassResult.fromDictionary(data)
+    }
+
+    func markRidgitPassSeen(passId: String, profileVisited: Bool = false) async throws {
+        _ = try await authorizedRequest(
+            path: "/api/ridgits/pass/seen",
+            method: "POST",
+            body: ["passId": passId, "profileVisited": profileVisited]
+        )
+    }
+
+    func dismissRidgitPass(passId: String) async throws {
+        _ = try await authorizedRequest(
+            path: "/api/ridgits/pass/dismiss",
+            method: "POST",
+            body: ["passId": passId]
         )
     }
 

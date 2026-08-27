@@ -526,15 +526,31 @@ final class RidgitsStore: ObservableObject {
         purchaseError = nil
         defer { isPurchasing = false }
 
+        let productType = Self.productType(for: product.id)
+        RidgitsPosthog.capture("purchase_started", properties: [
+            "product_id": product.id, "product_type": productType,
+        ])
+
         guard Auth.auth().currentUser != nil else {
             purchaseError = "Sign in to purchase."
+            RidgitsPosthog.capture("purchase_failed", properties: [
+                "product_id": product.id, "product_type": productType, "error_code": "not_authenticated",
+            ])
             return false
         }
 
-        guard await assertProfileCompleteForPurchase() else { return false }
+        guard await assertProfileCompleteForPurchase() else {
+            RidgitsPosthog.capture("purchase_failed", properties: [
+                "product_id": product.id, "product_type": productType, "error_code": "profile_incomplete",
+            ])
+            return false
+        }
 
         if RidgitsProductID.allPokePackProductIds.contains(product.id), !hasNearbyAccess {
             purchaseError = "Subscribe to Ridgits+ to buy poke packs."
+            RidgitsPosthog.capture("purchase_failed", properties: [
+                "product_id": product.id, "product_type": productType, "error_code": "subscription_required",
+            ])
             return false
         }
 
@@ -544,6 +560,9 @@ final class RidgitsStore: ObservableObject {
             case .success(let verification):
                 guard case .verified(let transaction) = verification else {
                     purchaseError = "Purchase could not be verified."
+                    RidgitsPosthog.capture("purchase_failed", properties: [
+                        "product_id": product.id, "product_type": productType, "error_code": "unverified",
+                    ])
                     return false
                 }
                 var linked = await linkTransaction(verification)
@@ -559,19 +578,50 @@ final class RidgitsStore: ObservableObject {
                         ?? "Payment received, but Ridgits couldn't activate your plan yet. Tap Restore purchases in a moment to retry."
                 }
                 await refreshAccessInBackground()
-                return linked || hasPlusMembership
+                let succeeded = linked || hasPlusMembership
+                if succeeded {
+                    RidgitsPosthog.capture("purchase_completed", properties: [
+                        "product_id": product.id, "product_type": productType,
+                    ])
+                } else {
+                    RidgitsPosthog.capture("purchase_failed", properties: [
+                        "product_id": product.id, "product_type": productType, "error_code": "link_failed",
+                    ])
+                }
+                return succeeded
             case .userCancelled:
+                RidgitsPosthog.capture("purchase_cancelled", properties: [
+                    "product_id": product.id, "product_type": productType,
+                ])
                 return false
             case .pending:
                 purchaseError = "Purchase pending approval."
+                RidgitsPosthog.capture("purchase_failed", properties: [
+                    "product_id": product.id, "product_type": productType, "error_code": "pending",
+                ])
                 return false
             @unknown default:
+                RidgitsPosthog.capture("purchase_failed", properties: [
+                    "product_id": product.id, "product_type": productType, "error_code": "unknown_result",
+                ])
                 return false
             }
         } catch {
             purchaseError = error.localizedDescription
+            RidgitsPosthog.capture("purchase_failed", properties: [
+                "product_id": product.id, "product_type": productType, "error_code": "store_kit_error",
+            ])
             return false
         }
+    }
+
+    private static func productType(for productId: String) -> String {
+        if productId == RidgitsProductID.nearbyYearly { return "nearby_yearly" }
+        if productId == RidgitsProductID.archetypeBundle { return "archetype_bundle" }
+        if RidgitsProductID.allSubscriptionProductIds.contains(productId) { return "subscription" }
+        if RidgitsProductID.allPokePackProductIds.contains(productId) { return "poke_pack" }
+        if RidgitsProductID.allPackProductIds.contains(productId) { return "archetype_pack" }
+        return "unknown"
     }
 
     func restorePurchases() async {
@@ -599,6 +649,10 @@ final class RidgitsStore: ObservableObject {
             } else {
                 restoreStatusMessage = "No active subscriptions found for this Apple ID."
             }
+            RidgitsPosthog.capture("restore_purchases_completed", properties: [
+                "restored_tier": membershipTier.rawValue,
+                "tier_changed": membershipTier.rank != tierBefore.rank,
+            ])
         } catch {
             purchaseError = error.localizedDescription
         }

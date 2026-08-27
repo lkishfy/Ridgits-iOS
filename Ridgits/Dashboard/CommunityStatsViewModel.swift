@@ -2,11 +2,12 @@ import Foundation
 import FirebaseAuth
 import FirebaseFirestore
 
-struct CommunityQuizStats: Equatable {
+struct CommunityQuizStats: Equatable, Codable {
     var totalCompleted: Int = 0
     var completedThisMonth: Int = 0
 
     static let monthlyDisplayBoost = 16
+    private static let cacheKey = "ridgits_community_quiz_stats_cache"
 
     var displayedCompletedThisMonth: Int {
         completedThisMonth + Self.monthlyDisplayBoost
@@ -16,6 +17,39 @@ struct CommunityQuizStats: Equatable {
         let count = displayedCompletedThisMonth
         let noun = count == 1 ? "quiz" : "quizzes"
         return "\(count.formatted()) \(noun) completed this month"
+    }
+
+    var hasLiveData: Bool {
+        totalCompleted > 0 || completedThisMonth > 0
+    }
+
+    static func loadCached() -> CommunityQuizStats? {
+        guard let data = UserDefaults.standard.data(forKey: cacheKey),
+              let stats = try? JSONDecoder().decode(CommunityQuizStats.self, from: data),
+              stats.hasLiveData else {
+            return nil
+        }
+        return stats
+    }
+
+    func saveCached() {
+        guard hasLiveData,
+              let data = try? JSONEncoder().encode(self) else {
+            return
+        }
+        UserDefaults.standard.set(data, forKey: Self.cacheKey)
+    }
+
+    static func resolved(firestore stats: CommunityQuizStats) -> CommunityQuizStats {
+        guard stats.hasLiveData else {
+            return loadCached() ?? stats
+        }
+        stats.saveCached()
+        return stats
+    }
+
+    static func bootstrap() -> CommunityQuizStats {
+        loadCached() ?? CommunityQuizStats()
     }
 }
 
@@ -57,7 +91,8 @@ final class CommunityStatsViewModel: ObservableObject {
 
     func startListening() {
         guard statsListener == nil else { return }
-        isLoading = true
+        stats = CommunityQuizStats.bootstrap()
+        isLoading = !stats.hasLiveData
 
         statsListener = RidgitsFirebaseClient.shared.listenCommunityQuizStats { [weak self] stats in
             Task { @MainActor in

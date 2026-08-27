@@ -50,6 +50,8 @@ struct RidgitsUserProfile: Identifiable, Equatable, Codable {
     var additionalImages: [String]
     var socialHandle: String
     var socialPlatform: RidgitsSocialPlatform?
+    /// When true, the handle is copied to `publicProfiles` for other members to see.
+    var socialHandlePublic: Bool
     var ageRangeMin: Int?
     var ageRangeMax: Int?
     var subscriptionTier: String
@@ -83,6 +85,7 @@ struct RidgitsUserProfile: Identifiable, Equatable, Codable {
 
     mutating func normalizeSocialFields() {
         socialHandle = socialHandle.trimmingCharacters(in: .whitespacesAndNewlines)
+        socialHandlePublic = false
         if socialHandle.isEmpty {
             socialPlatform = nil
             socialHandle = ""
@@ -95,7 +98,7 @@ struct RidgitsUserProfile: Identifiable, Equatable, Codable {
         RidgitsUserProfile(
             id: uid, name: "", location: "", locationCity: "", locationStateCode: "", age: nil, image: "",
             about: "", interests: [], aspirations: "", additionalImages: [],
-            socialHandle: "", socialPlatform: nil, ageRangeMin: nil, ageRangeMax: nil, subscriptionTier: "free",
+            socialHandle: "", socialPlatform: nil, socialHandlePublic: false, ageRangeMin: nil, ageRangeMax: nil, subscriptionTier: "free",
             profilePhotoVerified: false,
             visibleInCommunity: true,
             completedQuizBadges: []
@@ -133,6 +136,7 @@ struct RidgitsUserProfile: Identifiable, Equatable, Codable {
             additionalImages: data["additionalImages"] as? [String] ?? [],
             socialHandle: data["socialHandle"] as? String ?? "",
             socialPlatform: RidgitsSocialPlatform.from(storageValue: data["socialPlatform"] as? String),
+            socialHandlePublic: data["socialHandlePublic"] as? Bool ?? false,
             ageRangeMin: data["ageRangeMin"] as? Int ?? (data["ageRangeMin"] as? String).flatMap(Int.init),
             ageRangeMax: data["ageRangeMax"] as? Int ?? (data["ageRangeMax"] as? String).flatMap(Int.init),
             subscriptionTier: data["subscriptionTier"] as? String ?? "free",
@@ -240,6 +244,8 @@ struct RidgitsMatch: Identifiable, Equatable, Codable, Hashable {
     let about: String?
     let subscriptionTier: String?
     let profilePhotoVerified: Bool?
+    /// The first active Ridgit ID for this user, if they have one. Nil means no quiz created yet.
+    let activeRidgitId: String?
 
     var isProfilePhotoVerified: Bool {
         profilePhotoVerified == true
@@ -257,7 +263,25 @@ struct RidgitsMatch: Identifiable, Equatable, Codable, Hashable {
             compatibility: compatibility,
             about: about,
             subscriptionTier: subscriptionTier,
-            profilePhotoVerified: profilePhotoVerified
+            profilePhotoVerified: profilePhotoVerified,
+            activeRidgitId: activeRidgitId
+        )
+    }
+
+    func withActiveRidgitId(_ id: String?) -> RidgitsMatch {
+        RidgitsMatch(
+            id: self.id,
+            userId: userId,
+            name: name,
+            image: image,
+            location: location,
+            distanceMiles: distanceMiles,
+            sameMetro: sameMetro,
+            compatibility: compatibility,
+            about: about,
+            subscriptionTier: subscriptionTier,
+            profilePhotoVerified: profilePhotoVerified,
+            activeRidgitId: id
         )
     }
 
@@ -273,7 +297,8 @@ struct RidgitsMatch: Identifiable, Equatable, Codable, Hashable {
             compatibility: scores,
             about: about,
             subscriptionTier: subscriptionTier,
-            profilePhotoVerified: profilePhotoVerified
+            profilePhotoVerified: profilePhotoVerified,
+            activeRidgitId: activeRidgitId
         )
     }
 }
@@ -710,6 +735,9 @@ extension RidgitsMatch {
         guard !name.isEmpty, name.lowercased() != "anonymous", !image.isEmpty, !about.isEmpty else { return nil }
 
         let parsedCompatibility = RidgitsCompatibility.fromDictionary(dict).withDerivedOverallIfNeeded()
+        let activeRidgitId = (dict["activeRidgitId"] as? String)
+            .flatMap { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : $0 }
+            ?? (dict["activeRidgitIds"] as? [String])?.first
         return RidgitsMatch(
             id: userId,
             userId: userId,
@@ -721,7 +749,8 @@ extension RidgitsMatch {
             compatibility: parsedCompatibility,
             about: about,
             subscriptionTier: dict["subscriptionTier"] as? String,
-            profilePhotoVerified: dict["profilePhotoVerified"] as? Bool
+            profilePhotoVerified: dict["profilePhotoVerified"] as? Bool,
+            activeRidgitId: activeRidgitId
         )
     }
 

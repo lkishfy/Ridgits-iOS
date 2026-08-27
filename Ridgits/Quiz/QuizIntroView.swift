@@ -75,6 +75,9 @@ struct QuizIntroView: View {
     private var heroSection: some View {
         VStack(alignment: .leading, spacing: 0) {
             QuizIntroHeroStack()
+                .overlay {
+                    HeroFeatureOverlayBadges(layout: .quizIntro)
+                }
                 .padding(.bottom, 40)
 
             socialProofBadge
