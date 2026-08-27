@@ -73,7 +73,12 @@ final class RidgitsFirebaseClient {
         ]) { _, new in new }
 
         try await db.collection("users").document(normalizedProfile.id).setData(usersPayload, merge: true)
-        try await db.collection("publicProfiles").document(normalizedProfile.id).setData(publicFields, merge: true)
+        do {
+            try await api.syncPublicProfile()
+        } catch {
+            // Fallback until ridgits-api sync-public is deployed everywhere.
+            try await db.collection("publicProfiles").document(normalizedProfile.id).setData(publicFields, merge: true)
+        }
         RidgitsProfileCache.shared.save(normalizedProfile)
 
         let image = normalizedProfile.image.trimmingCharacters(in: .whitespacesAndNewlines)

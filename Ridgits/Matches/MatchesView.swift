@@ -1022,8 +1022,7 @@ struct MatchesView: View {
             onViewProfile: {
                 noQuizMatch = nil
                 selectedMatch = match
-            },
-            onDismiss: { noQuizMatch = nil }
+            }
         )
     }
 

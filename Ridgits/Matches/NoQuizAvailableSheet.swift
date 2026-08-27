@@ -4,7 +4,6 @@ import SwiftUI
 struct NoQuizAvailableSheet: View {
     let match: RidgitsMatch
     var onViewProfile: () -> Void
-    var onDismiss: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -15,10 +14,7 @@ struct NoQuizAvailableSheet: View {
                     profileHeader
                     emptyStateCard
 
-                    VStack(spacing: 10) {
-                        RidgitsPrimaryButton(title: "View profile", action: onViewProfile)
-                        RidgitsSquareButton(title: "Not now", style: .ghost, action: onDismiss)
-                    }
+                    RidgitsPrimaryButton(title: "View profile", action: onViewProfile)
                 }
                 .padding(.horizontal, 20)
                 .padding(.bottom, 24)

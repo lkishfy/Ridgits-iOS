@@ -1,5 +1,4 @@
 import Foundation
-import FirebaseFirestore
 
 enum RidgitsReferralLimits {
     static let maxReferrals = 3
@@ -85,57 +84,6 @@ struct RidgitsReferralRedeemResponse: Decodable {
     let alreadyRedeemed: Bool
     let grantedPackId: String?
     let bonusPending: Bool?
-}
-
-enum RidgitsReferralLocalService {
-    private static let codeAlphabet = Array("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
-    private static let codePrefix = "RIDGITS-"
-
-    @MainActor
-    static func loadOrCreateProfile(uid: String) async throws -> RidgitsReferralProfile {
-        let db = Firestore.firestore()
-        let userRef = db.collection("users").document(uid)
-        let snap = try await userRef.getDocument()
-        let data = snap.data() ?? [:]
-
-        var code = (data["referralCode"] as? String)?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .uppercased() ?? ""
-
-        if code.isEmpty {
-            code = generateCode()
-            try await userRef.setData(["referralCode": code], merge: true)
-        }
-
-        let referralsCompleted = data["referralsCompleted"] as? Int ?? 0
-        let redeemedCode = (data["redeemedReferralCode"] as? String)?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        let hasRedeemed = !(redeemedCode?.isEmpty ?? true)
-
-        return RidgitsReferralProfile(
-            code: code,
-            shareMessage: shareMessage(for: code),
-            referralsCompleted: referralsCompleted,
-            maxReferrals: RidgitsReferralLimits.maxReferrals,
-            bonusPacksPerFriend: RidgitsReferralLimits.bonusPacksPerFriend,
-            canEarnMoreReferrals: referralsCompleted < RidgitsReferralLimits.maxReferrals,
-            hasRedeemedReferralCode: hasRedeemed,
-            redeemedReferralCode: hasRedeemed ? redeemedCode : nil,
-            redeemedReferralStatus: hasRedeemed ? "pending" : nil
-        )
-    }
-
-    private static func generateCode() -> String {
-        var suffix = ""
-        for _ in 0..<6 {
-            suffix.append(codeAlphabet.randomElement()!)
-        }
-        return codePrefix + suffix
-    }
-
-    private static func shareMessage(for code: String) -> String {
-        "Join me on Ridgits — use my code \(code) when you sign up. Finish your personality quiz within \(RidgitsReferralLimits.qualificationWindowDays) days and you'll both unlock a free special quiz. https://ridgits.com/invite?ref=\(code)"
-    }
 }
 
 struct RidgitsReferralQualifyResponse: Decodable {

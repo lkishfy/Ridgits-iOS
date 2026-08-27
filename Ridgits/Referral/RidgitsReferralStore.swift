@@ -1,6 +1,5 @@
 import Foundation
 import UIKit
-import FirebaseAuth
 
 @MainActor
 final class RidgitsReferralStore: ObservableObject {
@@ -40,8 +39,10 @@ final class RidgitsReferralStore: ObservableObject {
             let response = try await RidgitsAPIClient.shared.fetchReferralProfile()
             referralProfile = response.referral
             referralLoadFailed = false
-            return
         } catch {
+            #if DEBUG
+            print("[Referral] API load failed: \(error.localizedDescription)")
+            #endif
             referralProfile = nil
             referralLoadFailed = true
         }

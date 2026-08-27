@@ -140,6 +140,10 @@ final class RidgitsAPIClient {
         return try JSONDecoder().decode(RidgitsRegisterProfilePhotoResult.self, from: json)
     }
 
+    func syncPublicProfile() async throws {
+        _ = try await authorizedRequest(path: "/api/profile/sync-public", method: "POST", body: [:])
+    }
+
     func fetchUnlockedSocialInfo(for userId: String) async throws -> RidgitsSocialInfo? {
         let data = try await authorizedRequest(
             path: "/api/profile/social?userId=\(userId.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? userId)",
