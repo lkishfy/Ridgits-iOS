@@ -65,7 +65,7 @@ struct SupportBookingSheet: View {
                             Text(coach.firstName)
                                 .font(RidgitsTypography.headline(18))
                                 .foregroundStyle(RidgitsColors.textHeadline)
-                            Text("\(coach.role) · \(SupportSession.durationLabel) audio call")
+                            Text("\(SupportSession.durationLabel) audio call")
                                 .font(RidgitsTypography.body(13))
                                 .foregroundStyle(RidgitsColors.textSecondary)
                         }

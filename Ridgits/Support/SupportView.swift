@@ -120,14 +120,9 @@ struct SupportCoachCard: View {
             VStack(alignment: .leading, spacing: 16) {
                 HStack(alignment: .center, spacing: 12) {
                     SupportCoachAvatar(coach: coach, size: 52)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(coach.firstName)
-                            .font(RidgitsTypography.headline(18))
-                            .foregroundStyle(RidgitsColors.textHeadline)
-                        Text(coach.role)
-                            .font(RidgitsTypography.body(13))
-                            .foregroundStyle(RidgitsColors.textSecondary)
-                    }
+                    Text(coach.firstName)
+                        .font(RidgitsTypography.headline(18))
+                        .foregroundStyle(RidgitsColors.textHeadline)
                     Spacer(minLength: 8)
                     VStack(alignment: .trailing, spacing: 2) {
                         Text(SupportSession.priceLabel)

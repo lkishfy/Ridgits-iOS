@@ -12,7 +12,6 @@ enum SupportSession {
 struct SupportCoach: Identifiable, Hashable {
     let id: String
     let firstName: String
-    let role: String
     let tagline: String
     let helpsWith: [String]
     let avatarBackgroundHex: UInt32
@@ -74,7 +73,6 @@ struct MockSupportService: SupportService {
             SupportCoach(
                 id: "tanya",
                 firstName: "Tanya",
-                role: "Clarity coach",
                 tagline: "For when you can't tell what this is, or what you want it to be.",
                 helpsWith: [
                     "Reading mixed signals and hot-and-cold behavior",
@@ -87,7 +85,6 @@ struct MockSupportService: SupportService {
             SupportCoach(
                 id: "jillian",
                 firstName: "Jillian",
-                role: "Communication coach",
                 tagline: "For when you know how you feel but can't find the words.",
                 helpsWith: [
                     "Drafting the text or talk you've been putting off",
@@ -109,15 +106,16 @@ struct MockSupportService: SupportService {
         // Sunday = 1 … Saturday = 7
         let weekdays: Set<Int>
         let startHours: [Double]
-        let seed: Int
+        let leavesGaps: Bool
         if coachId == "tanya" {
             weekdays = [2, 3, 4, 5]
             startHours = [10, 10.5, 11, 11.5, 13, 13.5, 14]
-            seed = 1
+            leavesGaps = true
         } else {
-            weekdays = [3, 4, 5, 6, 7]
-            startHours = [16, 16.5, 17, 18, 18.5, 19, 19.5]
-            seed = 2
+            // Jillian: Monday to Thursday, 6pm to 9pm (last call starts 8:30pm).
+            weekdays = [2, 3, 4, 5]
+            startHours = [18, 18.5, 19, 19.5, 20, 20.5]
+            leavesGaps = false
         }
 
         var slots: [SupportSlot] = []
@@ -126,7 +124,7 @@ struct MockSupportService: SupportService {
                   weekdays.contains(calendar.component(.weekday, from: day)) else { continue }
             for (index, hour) in startHours.enumerated() {
                 // Leave gaps so the calendar looks partly booked.
-                if (dayOffset * 5 + index * 3 + seed) % 4 == 0 { continue }
+                if leavesGaps, (dayOffset * 5 + index * 3 + 1) % 4 == 0 { continue }
                 let start = day.addingTimeInterval(hour * 60 * 60)
                 if start > earliest {
                     slots.append(SupportSlot(coachId: coachId, start: start))
