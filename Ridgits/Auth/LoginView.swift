@@ -69,11 +69,12 @@ struct LoginView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.top, 12)
 
-                Text("Community quiz-based matchmaking and vetting tools")
+                Text("Community quiz-based matchmaking, situationship support with real dating experts, and vetting tools")
                     .font(RidgitsTypography.body(13))
                     .foregroundStyle(RidgitsColors.textSecondary)
                     .multilineTextAlignment(.center)
-                    .lineLimit(1)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
                     .minimumScaleFactor(0.88)
                     .frame(maxWidth: .infinity)
             }
