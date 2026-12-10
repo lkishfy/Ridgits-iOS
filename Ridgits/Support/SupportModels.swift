@@ -153,6 +153,10 @@ protocol SupportService {
     func fetchCoachSchedule() async throws -> SupportCoachSchedule?
     /// Sets the signed-in coach's photo from JPEG data and returns its address.
     func uploadCoachPhoto(jpeg: Data) async throws -> String
+    /// The signed-in consultant's document inbox.
+    func fetchDocuments() async throws -> [SupportDocumentItem]
+    /// Signs a document with the consultant's typed full name and returns the refreshed inbox.
+    func signDocument(id: String, signedName: String) async throws -> [SupportDocumentItem]
 }
 
 // MARK: - Live service (ridgits-api, Calendly-backed)
@@ -237,6 +241,31 @@ struct LiveSupportService: SupportService {
         return url
     }
 
+    func fetchDocuments() async throws -> [SupportDocumentItem] {
+        Self.documents(try await RidgitsAPIClient.shared.fetchSupportCoachDocuments())
+    }
+
+    func signDocument(id: String, signedName: String) async throws -> [SupportDocumentItem] {
+        Self.documents(try await RidgitsAPIClient.shared.signSupportCoachDocument(id: id, signedName: signedName))
+    }
+
+    private static func documents(_ json: [String: Any]) -> [SupportDocumentItem] {
+        (json["documents"] as? [[String: Any]] ?? []).compactMap { item in
+            guard let id = item["id"] as? String, let title = item["title"] as? String else { return nil }
+            return SupportDocumentItem(
+                id: id,
+                title: title,
+                summary: item["summary"] as? String ?? "",
+                version: item["version"] as? String ?? "",
+                requiresSignature: item["requiresSignature"] as? Bool ?? false,
+                acknowledgement: item["acknowledgement"] as? String ?? "",
+                fileURL: (item["fileUrl"] as? String).flatMap(URL.init(string:)),
+                signedName: item["signedName"] as? String,
+                signedAt: (item["signedAt"] as? String).flatMap(date)
+            )
+        }
+    }
+
     private static func booking(_ item: [String: Any], coaches: [SupportCoach]) -> SupportBooking? {
         guard let id = item["id"] as? String,
               let coachId = item["coachId"] as? String,
@@ -314,6 +343,10 @@ struct MockSupportService: SupportService {
     }
 
     func fetchCoachSchedule() async throws -> SupportCoachSchedule? { nil }
+
+    func fetchDocuments() async throws -> [SupportDocumentItem] { [] }
+
+    func signDocument(id: String, signedName: String) async throws -> [SupportDocumentItem] { [] }
 
     func uploadCoachPhoto(jpeg: Data) async throws -> String {
         throw SupportError.purchaseFailed("Photos can't be changed in sample mode.")

@@ -7,16 +7,68 @@ struct SupportView: View {
 
     @State private var bookingRequest: SupportBookingRequest?
     @State private var activeCall: SupportCallTarget?
+    @State private var showDocuments = false
+    /// Consultants can flip between taking calls and using Ridgits as a member.
+    @AppStorage("ridgits_support_consultant_mode") private var consultantMode = true
+
+    private var showsConsultantSide: Bool { store.coachSchedule != nil && consultantMode }
 
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 20) {
-                if let schedule = store.coachSchedule {
-                    SupportCoachScheduleCard(schedule: schedule) { call in
-                        activeCall = call.callTarget
+                if store.coachSchedule != nil {
+                    Picker("Side", selection: $consultantMode) {
+                        Text("Consultant").tag(true)
+                        Text("Member").tag(false)
                     }
+                    .pickerStyle(.segmented)
+                    .ridgitsSelectionHaptic(trigger: consultantMode)
                 }
 
+                if showsConsultantSide, let schedule = store.coachSchedule {
+                    SupportCoachScheduleCard(
+                        schedule: schedule,
+                        onStart: { call in activeCall = call.callTarget },
+                        onOpenDocuments: { showDocuments = true }
+                    )
+                } else {
+                    memberSide
+                }
+            }
+            .ridgitsTabBarScrollTracking()
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .ridgitsFloatingTabBarPadding()
+        }
+        .coordinateSpace(name: "ridgitsTabScroll")
+        .background(RidgitsColors.feedBackground)
+        .toolbar(.hidden, for: .navigationBar)
+        .safeAreaInset(edge: .top, spacing: 0) { header }
+        .task {
+            store.attach(ridgitsStore)
+            await store.loadIfNeeded()
+        }
+        .refreshable { await store.load() }
+        .sheet(item: $bookingRequest) { request in
+            SupportBookingSheet(
+                coach: request.coach,
+                initialSlot: request.slot,
+                rescheduling: request.rescheduling
+            )
+                .environmentObject(store)
+        }
+        .sheet(isPresented: $showDocuments) {
+            SupportDocumentsView()
+                .environmentObject(store)
+        }
+        .fullScreenCover(item: $activeCall) { target in
+            SupportCallView(target: target)
+        }
+    }
+
+    /// What every member sees: their own booked calls and the consultants they can book.
+    @ViewBuilder
+    private var memberSide: some View {
                 ForEach(store.upcomingBookings) { booking in
                     SupportUpcomingCallCard(
                         booking: booking,
@@ -47,37 +99,11 @@ struct SupportView: View {
                         )
                     }
 
-                    Text("You talk live with a real person, not an AI. Calls are private, audio only, and happen here in the app. They are recorded and transcribed. You pay when you book; calls can be rescheduled for free but not refunded.")
+                    Text("You talk live with a real person, not an AI. This is peer support, not therapy. Calls are private, audio only, and happen here in the app. They are recorded and transcribed. You pay when you book; calls can be rescheduled for free but not refunded.")
                         .font(RidgitsTypography.caption(12))
                         .foregroundStyle(RidgitsColors.textMuted)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-            }
-            .ridgitsTabBarScrollTracking()
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .ridgitsFloatingTabBarPadding()
-        }
-        .coordinateSpace(name: "ridgitsTabScroll")
-        .background(RidgitsColors.feedBackground)
-        .toolbar(.hidden, for: .navigationBar)
-        .safeAreaInset(edge: .top, spacing: 0) { header }
-        .task {
-            store.attach(ridgitsStore)
-            await store.loadIfNeeded()
-        }
-        .refreshable { await store.load() }
-        .sheet(item: $bookingRequest) { request in
-            SupportBookingSheet(
-                coach: request.coach,
-                initialSlot: request.slot,
-                rescheduling: request.rescheduling
-            )
-                .environmentObject(store)
-        }
-        .fullScreenCover(item: $activeCall) { target in
-            SupportCallView(target: target)
-        }
     }
 
     /// Pinned title in the navigation bar's place, left aligned.
@@ -217,6 +243,7 @@ struct SupportCoachCard: View {
 struct SupportCoachScheduleCard: View {
     let schedule: SupportCoachSchedule
     let onStart: (SupportCoachCall) -> Void
+    let onOpenDocuments: () -> Void
 
     @EnvironmentObject private var store: SupportStore
     @State private var pickedPhoto: PhotosPickerItem?
@@ -238,9 +265,19 @@ struct SupportCoachScheduleCard: View {
 
                 RidgitsSectionDivider()
 
+                documentsRow
+
+                RidgitsSectionDivider()
+
                 Text("Your calls")
                     .font(RidgitsTypography.headline(18))
                     .foregroundStyle(RidgitsColors.textHeadline)
+
+                if mustSign {
+                    Text("Read and sign your documents before you can start a call.")
+                        .font(RidgitsTypography.body(13))
+                        .foregroundStyle(RidgitsColors.pokeOrange)
+                }
 
                 if calls.isEmpty {
                     Text("No calls are booked with you yet. New bookings show up here.")
@@ -271,10 +308,11 @@ struct SupportCoachScheduleCard: View {
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, 14)
                                 .frame(height: 36)
-                                .background(RidgitsColors.ctaBlack)
+                                .background(mustSign ? RidgitsColors.textMuted : RidgitsColors.ctaBlack)
                                 .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
                             }
                             .buttonStyle(RidgitsHapticPrimaryButtonStyle())
+                            .disabled(mustSign)
                         }
                     }
                 }
@@ -284,6 +322,36 @@ struct SupportCoachScheduleCard: View {
         .onChange(of: pickedPhoto) { _, item in
             Task { await upload(item) }
         }
+    }
+
+    private var mustSign: Bool { store.documentsToSign > 0 }
+
+    /// Opens the document inbox, and flags anything still to sign.
+    private var documentsRow: some View {
+        Button(action: onOpenDocuments) {
+            HStack(spacing: 12) {
+                Image(systemName: mustSign ? "signature" : "tray.full")
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(mustSign ? RidgitsColors.pokeOrange : RidgitsColors.textSecondary)
+                    .frame(width: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Documents")
+                        .font(RidgitsTypography.label(15))
+                        .foregroundStyle(RidgitsColors.textHeadline)
+                    Text(mustSign
+                        ? "\(store.documentsToSign) to read and sign"
+                        : (store.documents.isEmpty ? "Nothing here yet" : "\(store.documents.count) in your inbox"))
+                        .font(RidgitsTypography.caption(12))
+                        .foregroundStyle(mustSign ? RidgitsColors.pokeOrange : RidgitsColors.textSecondary)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(RidgitsColors.textMuted)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(RidgitsHapticPlainButtonStyle())
     }
 
     /// The coach's own photo as members see it, with a way to add or change it.

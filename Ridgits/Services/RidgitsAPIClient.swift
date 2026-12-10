@@ -520,7 +520,8 @@ final class RidgitsAPIClient {
         try await authorizedRequest(
             path: "/api/support/bookings",
             method: "POST",
-            body: ["coachId": coachId, "startTime": startTime, "timezone": timezone]
+            // The app shows the "this is not therapy" notice and books only after the member accepts it.
+            body: ["coachId": coachId, "startTime": startTime, "timezone": timezone, "acknowledgedNotTherapy": true]
         )
     }
 
@@ -545,6 +546,19 @@ final class RidgitsAPIClient {
     /// Sets the signed-in coach's own photo for their Support card.
     func uploadSupportCoachPhoto(imageBase64: String) async throws -> [String: Any] {
         try await authorizedRequest(path: "/api/support/coach/photo", method: "POST", body: ["imageBase64": imageBase64])
+    }
+
+    /// A consultant's document inbox.
+    func fetchSupportCoachDocuments() async throws -> [String: Any] {
+        try await authorizedRequest(path: "/api/support/coach/documents", method: "GET", body: nil)
+    }
+
+    func signSupportCoachDocument(id: String, signedName: String) async throws -> [String: Any] {
+        try await authorizedRequest(
+            path: "/api/support/coach/documents/\(id)/sign",
+            method: "POST",
+            body: ["signedName": signedName]
+        )
     }
 
     private func parseMatches(_ value: Any?) -> [RidgitsMatch] {

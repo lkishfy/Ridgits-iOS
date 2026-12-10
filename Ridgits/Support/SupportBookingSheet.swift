@@ -15,6 +15,7 @@ struct SupportBookingSheet: View {
     @State private var isSubmitting = false
     @State private var errorMessage: String?
     @State private var confirmed: SupportBooking?
+    @State private var showNotTherapyNotice = false
 
     private var isRescheduling: Bool { rescheduling != nil }
 
@@ -56,6 +57,12 @@ struct SupportBookingSheet: View {
             }
         }
         .interactiveDismissDisabled(isSubmitting)
+        .alert("This is not therapy", isPresented: $showNotTherapyNotice) {
+            Button("I understand") { submit() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Situationship Support is peer support for dating and relationships: a real conversation with someone who listens and shares perspective. It is not therapy, counseling or treatment. Your consultant can't diagnose anything or give medical, legal or financial advice.\n\nIf you might hurt yourself or someone else, call or text 988, or call 911.")
+        }
         .onAppear {
             guard selectedSlot == nil, let initialSlot else { return }
             selectedSlot = initialSlot
@@ -225,7 +232,12 @@ struct SupportBookingSheet: View {
                 isLoading: isSubmitting,
                 isDisabled: selectedSlot == nil
             ) {
-                submit()
+                // A new booking goes ahead only after the member accepts the not-therapy notice.
+                if isRescheduling {
+                    submit()
+                } else {
+                    showNotTherapyNotice = true
+                }
             }
             Text(policyNote)
                 .font(RidgitsTypography.caption(12))

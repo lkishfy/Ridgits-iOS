@@ -11,6 +11,8 @@ final class SupportStore: ObservableObject {
     @Published private(set) var callCredits = 0
     /// Set when the signed-in person is a coach: their own card details and upcoming calls.
     @Published private(set) var coachSchedule: SupportCoachSchedule?
+    /// The consultant's document inbox. Empty for members.
+    @Published private(set) var documents: [SupportDocumentItem] = []
 
     @Published private var slotsByCoach: [String: [SupportSlot]] = [:]
 
@@ -63,6 +65,7 @@ final class SupportStore: ObservableObject {
             hasLoaded = true
             // The coach schedule is extra; a failure here must not hide the rest of the tab.
             coachSchedule = (try? await service.fetchCoachSchedule()) ?? coachSchedule
+            if coachSchedule != nil { await loadDocuments() }
         } catch {
             loadFailed = coaches.isEmpty
         }
@@ -123,6 +126,19 @@ final class SupportStore: ObservableObject {
             slotsByCoach[booking.coach.id]?.append(booking.slot)
         }
         return moved
+    }
+
+    /// Required documents the consultant has not signed. They cannot take calls until this is zero.
+    var documentsToSign: Int {
+        documents.filter(\.needsSignature).count
+    }
+
+    func loadDocuments() async {
+        if let loaded = try? await service.fetchDocuments() { documents = loaded }
+    }
+
+    func signDocument(_ document: SupportDocumentItem, name: String) async throws {
+        documents = try await service.signDocument(id: document.id, signedName: name)
     }
 
     /// A coach sets the photo on their own card. The image is scaled down before it is sent.

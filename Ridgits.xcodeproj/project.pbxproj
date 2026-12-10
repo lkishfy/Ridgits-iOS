@@ -160,6 +160,7 @@
 		5A77C0DE00000000000000B3 /* SupportStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A77C0DE00000000000000A3 /* SupportStore.swift */; };
 		5A77C0DE00000000000000B4 /* SupportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A77C0DE00000000000000A4 /* SupportView.swift */; };
 		5A77C0DE00000000000000B5 /* SupportCallSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A77C0DE00000000000000A5 /* SupportCallSession.swift */; };
+		5A77C0DE00000000000000B6 /* SupportDocumentsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A77C0DE00000000000000A6 /* SupportDocumentsView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -309,6 +310,7 @@
 		5A77C0DE00000000000000A3 /* SupportStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportStore.swift; sourceTree = "<group>"; };
 		5A77C0DE00000000000000A4 /* SupportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportView.swift; sourceTree = "<group>"; };
 		5A77C0DE00000000000000A5 /* SupportCallSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportCallSession.swift; sourceTree = "<group>"; };
+		5A77C0DE00000000000000A6 /* SupportDocumentsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportDocumentsView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -676,6 +678,7 @@
 			children = (
 				5A77C0DE00000000000000A0 /* SupportBookingSheet.swift */,
 				5A77C0DE00000000000000A1 /* SupportCallView.swift */,
+				5A77C0DE00000000000000A6 /* SupportDocumentsView.swift */,
 				5A77C0DE00000000000000A5 /* SupportCallSession.swift */,
 				5A77C0DE00000000000000A2 /* SupportModels.swift */,
 				5A77C0DE00000000000000A3 /* SupportStore.swift */,
@@ -892,6 +895,7 @@
 				F8B3520EBD9E1706230A88E2 /* RidgitsQuickToolsService.swift in Sources */,
 				5A77C0DE00000000000000B0 /* SupportBookingSheet.swift in Sources */,
 				5A77C0DE00000000000000B1 /* SupportCallView.swift in Sources */,
+				5A77C0DE00000000000000B6 /* SupportDocumentsView.swift in Sources */,
 				5A77C0DE00000000000000B5 /* SupportCallSession.swift in Sources */,
 				5A77C0DE00000000000000B2 /* SupportModels.swift in Sources */,
 				5A77C0DE00000000000000B3 /* SupportStore.swift in Sources */,
