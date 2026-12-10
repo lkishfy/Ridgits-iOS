@@ -553,6 +553,18 @@ final class RidgitsAPIClient {
         try await authorizedRequest(path: "/api/support/bookings/\(bookingId)/transcript", method: "GET", body: nil)
     }
 
+    /// A consultant connects their own Calendly. With only a token it lists their event types;
+    /// with an event type as well it saves the connection.
+    func connectSupportCoachCalendly(token: String, eventTypeURI: String?) async throws -> [String: Any] {
+        var body: [String: Any] = ["token": token]
+        if let eventTypeURI { body["eventTypeUri"] = eventTypeURI }
+        return try await authorizedRequest(path: "/api/support/coach/calendly", method: "POST", body: body)
+    }
+
+    func disconnectSupportCoachCalendly() async throws -> [String: Any] {
+        try await authorizedRequest(path: "/api/support/coach/calendly", method: "DELETE", body: nil)
+    }
+
     /// A consultant edits the bio on their own card.
     func updateSupportCoachBio(_ bio: String) async throws -> [String: Any] {
         try await authorizedRequest(path: "/api/support/coach", method: "PATCH", body: ["bio": bio])

@@ -135,6 +135,25 @@ final class SupportStore: ObservableObject {
         try await service.fetchTranscript(bookingId: call.id)
     }
 
+    func previewCalendly(token: String) async throws -> SupportCalendlyPreview {
+        try await service.previewCalendly(token: token.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    /// Connects the consultant's calendar, then reloads so their real open times show.
+    func connectCalendly(token: String, eventTypeURI: String) async throws {
+        let status = try await service.connectCalendly(
+            token: token.trimmingCharacters(in: .whitespacesAndNewlines),
+            eventTypeURI: eventTypeURI
+        )
+        coachSchedule?.calendar = status
+        await load()
+    }
+
+    func disconnectCalendly() async throws {
+        coachSchedule?.calendar = try await service.disconnectCalendly()
+        await load()
+    }
+
     /// A consultant saves the bio members see on their card.
     func setCoachBio(_ bio: String) async throws {
         let saved = try await service.updateCoachBio(bio.trimmingCharacters(in: .whitespacesAndNewlines))

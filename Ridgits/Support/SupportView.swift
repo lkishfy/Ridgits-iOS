@@ -261,6 +261,7 @@ struct SupportCoachScheduleCard: View {
     @State private var isUploadingPhoto = false
     @State private var photoError: String?
     @State private var showBioEditor = false
+    @State private var showCalendar = false
 
     private var calls: [SupportCoachCall] { schedule.calls }
 
@@ -274,6 +275,10 @@ struct SupportCoachScheduleCard: View {
                         .font(RidgitsTypography.caption(12))
                         .foregroundStyle(RidgitsColors.destructive)
                 }
+
+                RidgitsSectionDivider()
+
+                calendarRow
 
                 RidgitsSectionDivider()
 
@@ -338,6 +343,10 @@ struct SupportCoachScheduleCard: View {
         .onChange(of: pickedPhoto) { _, item in
             Task { await upload(item) }
         }
+        .sheet(isPresented: $showCalendar) {
+            SupportCalendlySheet(status: schedule.calendar)
+                .environmentObject(store)
+        }
         .sheet(isPresented: $showBioEditor) {
             SupportBioEditor(initialBio: schedule.coach.bio)
                 .environmentObject(store)
@@ -345,6 +354,46 @@ struct SupportCoachScheduleCard: View {
     }
 
     private var mustSign: Bool { store.documentsToSign > 0 }
+
+    /// Whether the consultant's calendar is connected, with a way to connect it.
+    private var calendarRow: some View {
+        let connected = schedule.calendar.connected
+        return Button {
+            showCalendar = true
+        } label: {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: connected ? "calendar.badge.checkmark" : "calendar.badge.exclamationmark")
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(connected ? RidgitsColors.forestGreen : RidgitsColors.pokeOrange)
+                    .frame(width: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Calendar")
+                        .font(RidgitsTypography.label(15))
+                        .foregroundStyle(RidgitsColors.textHeadline)
+                    Text(calendarLine)
+                        .font(RidgitsTypography.caption(12))
+                        .foregroundStyle(connected ? RidgitsColors.textSecondary : RidgitsColors.pokeOrange)
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+                Text(connected ? "Manage" : "Connect")
+                    .font(RidgitsTypography.label(13))
+                    .foregroundStyle(RidgitsColors.primaryBlue)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(RidgitsHapticPlainButtonStyle())
+    }
+
+    private var calendarLine: String {
+        guard schedule.calendar.connected else {
+            return "Connect your Calendly so members can book you."
+        }
+        let name = schedule.calendar.eventTypeName ?? "Calendly"
+        return schedule.shownToMembers
+            ? "Connected: \(name). Members can book you."
+            : "Connected: \(name). Ridgits hasn't switched your card on for members yet."
+    }
 
     /// The consultant's bio as members see it, with a way to edit it.
     private var bioRow: some View {

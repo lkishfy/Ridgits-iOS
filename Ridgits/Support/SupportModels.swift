@@ -26,6 +26,10 @@ struct SupportCoach: Identifiable, Hashable {
 struct SupportCoachSchedule {
     var coach: SupportCoach
     var calls: [SupportCoachCall]
+    /// The calendar members book into. Until it is connected, members cannot see this consultant.
+    var calendar = SupportCalendarStatus()
+    /// False while Ridgits has the consultant's card switched off for members.
+    var shownToMembers = true
 }
 
 struct SupportSlot: Identifiable, Hashable {
@@ -153,6 +157,11 @@ protocol SupportService {
     func fetchCoachSchedule() async throws -> SupportCoachSchedule?
     /// Sets the signed-in coach's photo from JPEG data and returns its address.
     func uploadCoachPhoto(jpeg: Data) async throws -> String
+    /// Checks a consultant's Calendly token and lists their event types.
+    func previewCalendly(token: String) async throws -> SupportCalendlyPreview
+    /// Connects the signed-in consultant's Calendly to the chosen event type.
+    func connectCalendly(token: String, eventTypeURI: String) async throws -> SupportCalendarStatus
+    func disconnectCalendly() async throws -> SupportCalendarStatus
     /// The member's finished calls, newest first.
     func fetchPastCalls() async throws -> [SupportPastCall]
     /// The transcript of one of the member's own calls.
@@ -238,7 +247,45 @@ struct LiveSupportService: SupportService {
             avatarForegroundHex: Self.hex(json["avatarForegroundHex"]) ?? 0x0A0A0A,
             photoURL: json["photoUrl"] as? String
         )
-        return SupportCoachSchedule(coach: coach, calls: calls)
+        return SupportCoachSchedule(
+            coach: coach,
+            calls: calls,
+            calendar: Self.calendar(json["calendly"] as? [String: Any]),
+            shownToMembers: json["shownToMembers"] as? Bool ?? true
+        )
+    }
+
+    private static func calendar(_ json: [String: Any]?) -> SupportCalendarStatus {
+        SupportCalendarStatus(
+            connected: json?["connected"] as? Bool ?? false,
+            accountEmail: json?["accountEmail"] as? String,
+            eventTypeName: json?["eventTypeName"] as? String
+        )
+    }
+
+    func previewCalendly(token: String) async throws -> SupportCalendlyPreview {
+        let json = try await RidgitsAPIClient.shared.connectSupportCoachCalendly(token: token, eventTypeURI: nil)
+        let account = json["account"] as? [String: Any] ?? [:]
+        let eventTypes: [SupportCalendlyEventType] = (json["eventTypes"] as? [[String: Any]] ?? []).compactMap { item in
+            guard let uri = item["uri"] as? String, let name = item["name"] as? String else { return nil }
+            return SupportCalendlyEventType(uri: uri, name: name, minutes: Int((item["durationMinutes"] as? Double) ?? 0))
+        }
+        return SupportCalendlyPreview(
+            accountName: account["name"] as? String ?? "",
+            accountEmail: account["email"] as? String ?? "",
+            expectedMinutes: json["expectedMinutes"] as? Int ?? SupportSession.durationMinutes,
+            eventTypes: eventTypes
+        )
+    }
+
+    func connectCalendly(token: String, eventTypeURI: String) async throws -> SupportCalendarStatus {
+        let json = try await RidgitsAPIClient.shared.connectSupportCoachCalendly(token: token, eventTypeURI: eventTypeURI)
+        return Self.calendar(json["calendly"] as? [String: Any])
+    }
+
+    func disconnectCalendly() async throws -> SupportCalendarStatus {
+        let json = try await RidgitsAPIClient.shared.disconnectSupportCoachCalendly()
+        return Self.calendar(json["calendly"] as? [String: Any])
     }
 
     func uploadCoachPhoto(jpeg: Data) async throws -> String {
@@ -382,6 +429,14 @@ struct MockSupportService: SupportService {
     func fetchCoachSchedule() async throws -> SupportCoachSchedule? { nil }
 
     func updateCoachBio(_ bio: String) async throws -> String { bio }
+
+    func previewCalendly(token: String) async throws -> SupportCalendlyPreview {
+        SupportCalendlyPreview(accountName: "", accountEmail: "", expectedMinutes: SupportSession.durationMinutes, eventTypes: [])
+    }
+
+    func connectCalendly(token: String, eventTypeURI: String) async throws -> SupportCalendarStatus { SupportCalendarStatus() }
+
+    func disconnectCalendly() async throws -> SupportCalendarStatus { SupportCalendarStatus() }
 
     func fetchPastCalls() async throws -> [SupportPastCall] { [] }
 

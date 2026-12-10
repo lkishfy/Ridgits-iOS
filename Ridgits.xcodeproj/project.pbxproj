@@ -162,6 +162,7 @@
 		5A77C0DE00000000000000B5 /* SupportCallSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A77C0DE00000000000000A5 /* SupportCallSession.swift */; };
 		5A77C0DE00000000000000B6 /* SupportDocumentsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A77C0DE00000000000000A6 /* SupportDocumentsView.swift */; };
 		5A77C0DE00000000000000B7 /* SupportPastCallsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A77C0DE00000000000000A7 /* SupportPastCallsView.swift */; };
+		5A77C0DE00000000000000B8 /* SupportCalendlySheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A77C0DE00000000000000A8 /* SupportCalendlySheet.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -313,6 +314,7 @@
 		5A77C0DE00000000000000A5 /* SupportCallSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportCallSession.swift; sourceTree = "<group>"; };
 		5A77C0DE00000000000000A6 /* SupportDocumentsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportDocumentsView.swift; sourceTree = "<group>"; };
 		5A77C0DE00000000000000A7 /* SupportPastCallsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportPastCallsView.swift; sourceTree = "<group>"; };
+		5A77C0DE00000000000000A8 /* SupportCalendlySheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportCalendlySheet.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -680,6 +682,7 @@
 			children = (
 				5A77C0DE00000000000000A0 /* SupportBookingSheet.swift */,
 				5A77C0DE00000000000000A1 /* SupportCallView.swift */,
+				5A77C0DE00000000000000A8 /* SupportCalendlySheet.swift */,
 				5A77C0DE00000000000000A7 /* SupportPastCallsView.swift */,
 				5A77C0DE00000000000000A6 /* SupportDocumentsView.swift */,
 				5A77C0DE00000000000000A5 /* SupportCallSession.swift */,
@@ -898,6 +901,7 @@
 				F8B3520EBD9E1706230A88E2 /* RidgitsQuickToolsService.swift in Sources */,
 				5A77C0DE00000000000000B0 /* SupportBookingSheet.swift in Sources */,
 				5A77C0DE00000000000000B1 /* SupportCallView.swift in Sources */,
+				5A77C0DE00000000000000B8 /* SupportCalendlySheet.swift in Sources */,
 				5A77C0DE00000000000000B7 /* SupportPastCallsView.swift in Sources */,
 				5A77C0DE00000000000000B6 /* SupportDocumentsView.swift in Sources */,
 				5A77C0DE00000000000000B5 /* SupportCallSession.swift in Sources */,
