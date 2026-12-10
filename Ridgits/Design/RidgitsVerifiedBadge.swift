@@ -16,10 +16,10 @@ struct RidgitsVerifiedBadge: View {
 
     var body: some View {
         if tier == .ultimate {
-            // Ultimate's own look: a black seal with a gold check, where the other tiers use coloured seals.
+            // Ultimate's own look: a black seal with a white check, where the other tiers use coloured seals.
             Image(systemName: "checkmark.seal.fill")
                 .symbolRenderingMode(.palette)
-                .foregroundStyle(Color(hex: 0xE8C875), Color(hex: 0x0A0A0A))
+                .foregroundStyle(Color.white, Color(hex: 0x0A0A0A))
                 .font(.system(size: size * 0.98, weight: .semibold))
                 .frame(width: size, height: size)
                 .accessibilityLabel("\(tier.displayName) subscriber")
