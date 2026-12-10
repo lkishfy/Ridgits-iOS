@@ -164,7 +164,7 @@ protocol SupportService {
     func disconnectCalendly() async throws -> SupportCalendarStatus
     /// The member's finished calls, newest first.
     func fetchPastCalls() async throws -> [SupportPastCall]
-    /// The transcript of one of the member's own calls.
+    /// The transcript of one of the signed-in consultant's own calls. Members cannot read transcripts.
     func fetchTranscript(bookingId: String) async throws -> SupportTranscript
     /// Switches the signed-in consultant's bookings on or off and returns the saved state.
     func setTakingBookings(_ takingBookings: Bool) async throws -> Bool
@@ -302,12 +302,13 @@ struct LiveSupportService: SupportService {
     }
 
     func fetchPastCalls() async throws -> [SupportPastCall] {
-        let json = try await RidgitsAPIClient.shared.fetchSupportBookings()
-        return (json["past"] as? [[String: Any]] ?? []).compactMap { item in
+        // Finished calls and their transcripts belong to the consultant side only.
+        let json = try await RidgitsAPIClient.shared.fetchSupportCoachSchedule()
+        return (json["pastCalls"] as? [[String: Any]] ?? []).compactMap { item in
             guard let id = item["id"] as? String, let start = Self.date(item["startTime"] as? String ?? "") else { return nil }
             return SupportPastCall(
                 id: id,
-                coachFirstName: item["coachFirstName"] as? String ?? "your consultant",
+                memberName: item["memberName"] as? String ?? "Member",
                 start: start,
                 transcript: SupportPastCall.TranscriptState(rawValue: item["transcript"] as? String ?? "") ?? .unavailable
             )

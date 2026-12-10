@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A finished call in a member's history.
+/// A finished call in a consultant's history. Members do not see transcripts.
 struct SupportPastCall: Identifiable, Hashable {
     enum TranscriptState: String {
         case ready
@@ -9,7 +9,7 @@ struct SupportPastCall: Identifiable, Hashable {
     }
 
     let id: String
-    let coachFirstName: String
+    let memberName: String
     let start: Date
     let transcript: TranscriptState
 
@@ -28,7 +28,7 @@ struct SupportTranscript {
     let fullText: String
 }
 
-/// A member's finished calls, each with its transcript once it is ready.
+/// A consultant's finished calls, each with its transcript once it is ready.
 struct SupportPastCallsSection: View {
     let calls: [SupportPastCall]
     let onOpen: (SupportPastCall) -> Void
@@ -44,7 +44,7 @@ struct SupportPastCallsSection: View {
                     if index > 0 { RidgitsSectionDivider() }
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text("Call with \(call.coachFirstName)")
+                            Text("Call with \(call.memberName)")
                                 .font(RidgitsTypography.label(15))
                                 .foregroundStyle(RidgitsColors.textHeadline)
                             Text(call.dateLabel)
@@ -85,7 +85,7 @@ struct SupportPastCallsSection: View {
     }
 }
 
-/// Shows the transcript of one of the member's own calls.
+/// Shows a consultant the transcript of one of their own calls.
 struct SupportTranscriptView: View {
     let call: SupportPastCall
 
@@ -101,7 +101,7 @@ struct SupportTranscriptView: View {
                 if let transcript {
                     ScrollView(showsIndicators: false) {
                         VStack(alignment: .leading, spacing: 14) {
-                            Text("\(call.dateLabel) · Call with \(call.coachFirstName)")
+                            Text("\(call.dateLabel) · Call with \(call.memberName)")
                                 .font(RidgitsTypography.body(13))
                                 .foregroundStyle(RidgitsColors.textSecondary)
 

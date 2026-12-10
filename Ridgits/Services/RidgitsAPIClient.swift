@@ -556,7 +556,7 @@ final class RidgitsAPIClient {
         try await authorizedRequest(path: "/api/support/coach", method: "PATCH", body: ["takingBookings": takingBookings])
     }
 
-    /// The transcript of one of the member's own finished calls.
+    /// The transcript of one of the signed-in consultant's finished calls.
     func fetchSupportTranscript(bookingId: String) async throws -> [String: Any] {
         try await authorizedRequest(path: "/api/support/bookings/\(bookingId)/transcript", method: "GET", body: nil)
     }

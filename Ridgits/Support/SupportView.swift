@@ -32,6 +32,12 @@ struct SupportView: View {
                         onStart: { call in activeCall = call.callTarget },
                         onOpenDocuments: { showDocuments = true }
                     )
+
+                    if !store.pastCalls.isEmpty {
+                        SupportPastCallsSection(calls: store.pastCalls) { call in
+                            openTranscript = call
+                        }
+                    }
                 } else {
                     memberSide
                 }
@@ -105,13 +111,7 @@ struct SupportView: View {
                         )
                     }
 
-                    if !store.pastCalls.isEmpty {
-                        SupportPastCallsSection(calls: store.pastCalls) { call in
-                            openTranscript = call
-                        }
-                    }
-
-                    Text("You talk live with a real person, not an AI. This is peer support, not therapy. Calls are private, audio only, and happen here in the app. They are recorded and transcribed, and you can read your transcript here afterwards. You pay when you book; calls can be rescheduled for free but not refunded.")
+                    Text("You talk live with a real person, not an AI. This is peer support, not therapy. Calls are private, audio only, and happen here in the app. They are recorded and transcribed. You pay when you book; calls can be rescheduled for free but not refunded.")
                         .font(RidgitsTypography.caption(12))
                         .foregroundStyle(RidgitsColors.textMuted)
                         .frame(maxWidth: .infinity, alignment: .leading)
