@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 @MainActor
 final class SupportStore: ObservableObject {
@@ -8,8 +9,8 @@ final class SupportStore: ObservableObject {
     @Published private(set) var loadFailed = false
     /// Calls the member has paid for and not yet booked.
     @Published private(set) var callCredits = 0
-    /// Set when the signed-in person is a coach: their upcoming calls, soonest first.
-    @Published private(set) var coachCalls: [SupportCoachCall]?
+    /// Set when the signed-in person is a coach: their own card details and upcoming calls.
+    @Published private(set) var coachSchedule: SupportCoachSchedule?
 
     @Published private var slotsByCoach: [String: [SupportSlot]] = [:]
 
@@ -61,7 +62,7 @@ final class SupportStore: ObservableObject {
             if service.chargesCallCredits { bookings = loadedBookings }
             hasLoaded = true
             // The coach schedule is extra; a failure here must not hide the rest of the tab.
-            coachCalls = (try? await service.fetchCoachSchedule()) ?? coachCalls
+            coachSchedule = (try? await service.fetchCoachSchedule()) ?? coachSchedule
         } catch {
             loadFailed = coaches.isEmpty
         }
@@ -122,6 +123,37 @@ final class SupportStore: ObservableObject {
             slotsByCoach[booking.coach.id]?.append(booking.slot)
         }
         return moved
+    }
+
+    /// A coach sets the photo on their own card. The image is scaled down before it is sent.
+    func setCoachPhoto(_ image: UIImage) async throws {
+        guard let jpeg = Self.preparedJPEG(from: image) else {
+            throw SupportError.purchaseFailed("That photo couldn't be read. Try another one.")
+        }
+        let url = try await service.uploadCoachPhoto(jpeg: jpeg)
+        coachSchedule?.coach.photoURL = url
+        if let coachId = coachSchedule?.coach.id, let index = coaches.firstIndex(where: { $0.id == coachId }) {
+            coaches[index].photoURL = url
+        }
+    }
+
+    /// Square-cropped from the centre and at most 800 points across, so uploads stay small.
+    private static func preparedJPEG(from image: UIImage) -> Data? {
+        let side = min(image.size.width, image.size.height)
+        guard side > 0 else { return nil }
+        let target = min(side, 800)
+        let scale = target / side
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: target, height: target))
+        let square = renderer.image { _ in
+            let drawSize = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+            image.draw(in: CGRect(
+                x: (target - drawSize.width) / 2,
+                y: (target - drawSize.height) / 2,
+                width: drawSize.width,
+                height: drawSize.height
+            ))
+        }
+        return square.jpegData(compressionQuality: 0.85)
     }
 
     private func purchaseCall() async throws {

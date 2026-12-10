@@ -542,6 +542,11 @@ final class RidgitsAPIClient {
         try await authorizedRequest(path: "/api/support/coach", method: "GET", body: nil)
     }
 
+    /// Sets the signed-in coach's own photo for their Support card.
+    func uploadSupportCoachPhoto(imageBase64: String) async throws -> [String: Any] {
+        try await authorizedRequest(path: "/api/support/coach/photo", method: "POST", body: ["imageBase64": imageBase64])
+    }
+
     private func parseMatches(_ value: Any?) -> [RidgitsMatch] {
         guard let matches = value as? [[String: Any]] else { return [] }
         return matches.compactMap(RidgitsMatch.fromDictionary)

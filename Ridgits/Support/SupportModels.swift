@@ -16,8 +16,16 @@ struct SupportCoach: Identifiable, Hashable {
     let bio: String
     let avatarBackgroundHex: UInt32
     let avatarForegroundHex: UInt32
+    /// The coach's own photo, set by the coach in the app. Nil shows their initial.
+    var photoURL: String? = nil
 
     var initial: String { String(firstName.prefix(1)) }
+}
+
+/// What a signed-in coach sees: their own card details and the calls booked with them.
+struct SupportCoachSchedule {
+    var coach: SupportCoach
+    var calls: [SupportCoachCall]
 }
 
 struct SupportSlot: Identifiable, Hashable {
@@ -88,7 +96,8 @@ extension SupportBooking {
             name: coach.firstName,
             avatarBackgroundHex: coach.avatarBackgroundHex,
             avatarForegroundHex: coach.avatarForegroundHex,
-            scheduledEnd: slot.end
+            scheduledEnd: slot.end,
+            photoURL: coach.photoURL
         )
     }
 }
@@ -140,8 +149,10 @@ protocol SupportService {
     func book(slot: SupportSlot, coach: SupportCoach) async throws -> SupportBooking
     /// Moves a paid booking to another open slot. No charge and no refund.
     func reschedule(_ booking: SupportBooking, to slot: SupportSlot) async throws -> SupportBooking
-    /// The signed-in coach's upcoming calls, or nil when the person is not a coach.
-    func fetchCoachSchedule() async throws -> [SupportCoachCall]?
+    /// The signed-in coach's own details and upcoming calls, or nil when the person is not a coach.
+    func fetchCoachSchedule() async throws -> SupportCoachSchedule?
+    /// Sets the signed-in coach's photo from JPEG data and returns its address.
+    func uploadCoachPhoto(jpeg: Data) async throws -> String
 }
 
 // MARK: - Live service (ridgits-api, Calendly-backed)
@@ -160,7 +171,8 @@ struct LiveSupportService: SupportService {
                 firstName: firstName,
                 bio: item["bio"] as? String ?? "",
                 avatarBackgroundHex: Self.hex(item["avatarBackgroundHex"]) ?? 0xE5E5E5,
-                avatarForegroundHex: Self.hex(item["avatarForegroundHex"]) ?? 0x0A0A0A
+                avatarForegroundHex: Self.hex(item["avatarForegroundHex"]) ?? 0x0A0A0A,
+                photoURL: item["photoUrl"] as? String
             ))
             slots[id] = (item["slots"] as? [String] ?? [])
                 .compactMap(Self.date)
@@ -199,15 +211,30 @@ struct LiveSupportService: SupportService {
         return moved
     }
 
-    func fetchCoachSchedule() async throws -> [SupportCoachCall]? {
+    func fetchCoachSchedule() async throws -> SupportCoachSchedule? {
         let json = try await RidgitsAPIClient.shared.fetchSupportCoachSchedule()
-        guard json["isCoach"] as? Bool == true else { return nil }
-        return (json["calls"] as? [[String: Any]] ?? []).compactMap { item in
+        guard json["isCoach"] as? Bool == true, let coachId = json["coachId"] as? String else { return nil }
+        let calls: [SupportCoachCall] = (json["calls"] as? [[String: Any]] ?? []).compactMap { item in
             guard let id = item["id"] as? String,
                   let start = Self.date(item["startTime"] as? String ?? ""),
                   let end = Self.date(item["endTime"] as? String ?? "") else { return nil }
             return SupportCoachCall(id: id, memberName: item["memberName"] as? String ?? "Member", start: start, end: end)
         }
+        let coach = SupportCoach(
+            id: coachId,
+            firstName: json["firstName"] as? String ?? "Coach",
+            bio: "",
+            avatarBackgroundHex: Self.hex(json["avatarBackgroundHex"]) ?? 0xE5E5E5,
+            avatarForegroundHex: Self.hex(json["avatarForegroundHex"]) ?? 0x0A0A0A,
+            photoURL: json["photoUrl"] as? String
+        )
+        return SupportCoachSchedule(coach: coach, calls: calls)
+    }
+
+    func uploadCoachPhoto(jpeg: Data) async throws -> String {
+        let json = try await RidgitsAPIClient.shared.uploadSupportCoachPhoto(imageBase64: jpeg.base64EncodedString())
+        guard let url = json["photoUrl"] as? String else { throw RidgitsError.decoding }
+        return url
     }
 
     private static func booking(_ item: [String: Any], coaches: [SupportCoach]) -> SupportBooking? {
@@ -286,7 +313,11 @@ struct MockSupportService: SupportService {
         return SupportBooking(id: booking.id, coach: booking.coach, slot: slot)
     }
 
-    func fetchCoachSchedule() async throws -> [SupportCoachCall]? { nil }
+    func fetchCoachSchedule() async throws -> SupportCoachSchedule? { nil }
+
+    func uploadCoachPhoto(jpeg: Data) async throws -> String {
+        throw SupportError.purchaseFailed("Photos can't be changed in sample mode.")
+    }
 
     private static func availability(coachId: String) -> [SupportSlot] {
         let calendar = Calendar.current

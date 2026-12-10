@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftUI
 
 struct SupportView: View {
@@ -10,8 +11,8 @@ struct SupportView: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 20) {
-                if let coachCalls = store.coachCalls {
-                    SupportCoachScheduleCard(calls: coachCalls) { call in
+                if let schedule = store.coachSchedule {
+                    SupportCoachScheduleCard(schedule: schedule) { call in
                         activeCall = call.callTarget
                     }
                 }
@@ -214,12 +215,29 @@ struct SupportCoachCard: View {
 
 /// Shown only to a coach: the calls members have booked with them.
 struct SupportCoachScheduleCard: View {
-    let calls: [SupportCoachCall]
+    let schedule: SupportCoachSchedule
     let onStart: (SupportCoachCall) -> Void
+
+    @EnvironmentObject private var store: SupportStore
+    @State private var pickedPhoto: PhotosPickerItem?
+    @State private var isUploadingPhoto = false
+    @State private var photoError: String?
+
+    private var calls: [SupportCoachCall] { schedule.calls }
 
     var body: some View {
         RidgitsCard {
             VStack(alignment: .leading, spacing: 12) {
+                photoRow
+
+                if let photoError {
+                    Text(photoError)
+                        .font(RidgitsTypography.caption(12))
+                        .foregroundStyle(RidgitsColors.destructive)
+                }
+
+                RidgitsSectionDivider()
+
                 Text("Your calls")
                     .font(RidgitsTypography.headline(18))
                     .foregroundStyle(RidgitsColors.textHeadline)
@@ -262,6 +280,62 @@ struct SupportCoachScheduleCard: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .onChange(of: pickedPhoto) { _, item in
+            Task { await upload(item) }
+        }
+    }
+
+    /// The coach's own photo as members see it, with a way to add or change it.
+    private var photoRow: some View {
+        PhotosPicker(selection: $pickedPhoto, matching: .images) {
+            HStack(spacing: 12) {
+                SupportCoachAvatar(coach: schedule.coach, size: 56)
+                    .overlay {
+                        if isUploadingPhoto {
+                            Circle().fill(Color.black.opacity(0.35))
+                            ProgressView().tint(.white)
+                        }
+                    }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(schedule.coach.firstName)
+                        .font(RidgitsTypography.headline(18))
+                        .foregroundStyle(RidgitsColors.textHeadline)
+                    Text(isUploadingPhoto
+                        ? "Uploading…"
+                        : (schedule.coach.photoURL == nil ? "Add your photo" : "Change your photo"))
+                        .font(RidgitsTypography.label(13))
+                        .foregroundStyle(RidgitsColors.primaryBlue)
+                    Text("Members see this on your card.")
+                        .font(RidgitsTypography.caption(12))
+                        .foregroundStyle(RidgitsColors.textSecondary)
+                }
+                Spacer(minLength: 0)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(RidgitsHapticPlainButtonStyle())
+        .disabled(isUploadingPhoto)
+    }
+
+    private func upload(_ item: PhotosPickerItem?) async {
+        guard let item else { return }
+        isUploadingPhoto = true
+        photoError = nil
+        defer {
+            isUploadingPhoto = false
+            pickedPhoto = nil
+        }
+        guard let data = try? await item.loadTransferable(type: Data.self), let image = UIImage(data: data) else {
+            photoError = "That photo couldn't be loaded. Try another one."
+            return
+        }
+        do {
+            try await store.setCoachPhoto(image)
+            RidgitsHaptics.play(.success)
+        } catch {
+            RidgitsHaptics.play(.error)
+            photoError = (error as? LocalizedError)?.errorDescription ?? "Your photo wasn't saved. Try again."
         }
     }
 }
@@ -345,15 +419,17 @@ struct SupportCoachAvatar: View {
     var size: CGFloat = 48
 
     var body: some View {
-        Circle()
-            .fill(Color(hex: coach.avatarBackgroundHex))
-            .frame(width: size, height: size)
-            .overlay(
-                Text(coach.initial)
-                    .font(.system(size: size * 0.42, weight: .semibold))
-                    .foregroundStyle(Color(hex: coach.avatarForegroundHex))
-            )
-            .accessibilityHidden(true)
+        RidgitsCachedProfileImage(remoteURL: coach.photoURL) {
+            Color(hex: coach.avatarBackgroundHex)
+                .overlay(
+                    Text(coach.initial)
+                        .font(.system(size: size * 0.42, weight: .semibold))
+                        .foregroundStyle(Color(hex: coach.avatarForegroundHex))
+                )
+        }
+        .frame(width: size, height: size)
+        .clipShape(Circle())
+        .accessibilityHidden(true)
     }
 }
 

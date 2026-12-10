@@ -136,15 +136,17 @@ struct SupportCallView: View {
                         )
                 }
             }
-            Circle()
-                .fill(Color(hex: target.avatarBackgroundHex))
-                .frame(width: 132, height: 132)
-                .overlay(
-                    Text(target.initial)
-                        .font(.system(size: 56, weight: .semibold))
-                        .foregroundStyle(Color(hex: target.avatarForegroundHex))
-                )
-                .accessibilityHidden(true)
+            RidgitsCachedProfileImage(remoteURL: target.photoURL) {
+                Color(hex: target.avatarBackgroundHex)
+                    .overlay(
+                        Text(target.initial)
+                            .font(.system(size: 56, weight: .semibold))
+                            .foregroundStyle(Color(hex: target.avatarForegroundHex))
+                    )
+            }
+            .frame(width: 132, height: 132)
+            .clipShape(Circle())
+            .accessibilityHidden(true)
         }
         .frame(width: 240, height: 240)
     }

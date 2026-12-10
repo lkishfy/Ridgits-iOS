@@ -8,6 +8,7 @@ struct SupportCallTarget: Identifiable, Hashable {
     let avatarBackgroundHex: UInt32
     let avatarForegroundHex: UInt32
     let scheduledEnd: Date
+    var photoURL: String? = nil
 
     var id: String { bookingId }
     var initial: String { String(name.prefix(1)) }
