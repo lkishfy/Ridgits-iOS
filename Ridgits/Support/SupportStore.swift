@@ -146,8 +146,8 @@ final class SupportStore: ObservableObject {
         if let loaded = try? await service.fetchDocuments() { documents = loaded }
     }
 
-    func signDocument(_ document: SupportDocumentItem, name: String) async throws {
-        documents = try await service.signDocument(id: document.id, signedName: name)
+    func signDocument(_ document: SupportDocumentItem, name: String, signaturePNG: Data) async throws {
+        documents = try await service.signDocument(id: document.id, signedName: name, signaturePNG: signaturePNG)
     }
 
     /// A coach sets the photo on their own card. The image is scaled down before it is sent.

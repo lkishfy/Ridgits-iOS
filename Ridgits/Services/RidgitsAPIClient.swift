@@ -558,11 +558,11 @@ final class RidgitsAPIClient {
         try await authorizedRequest(path: "/api/support/coach/documents", method: "GET", body: nil)
     }
 
-    func signSupportCoachDocument(id: String, signedName: String) async throws -> [String: Any] {
+    func signSupportCoachDocument(id: String, signedName: String, signatureImageBase64: String) async throws -> [String: Any] {
         try await authorizedRequest(
             path: "/api/support/coach/documents/\(id)/sign",
             method: "POST",
-            body: ["signedName": signedName]
+            body: ["signedName": signedName, "signatureImageBase64": signatureImageBase64]
         )
     }
 

@@ -157,8 +157,8 @@ protocol SupportService {
     func updateCoachBio(_ bio: String) async throws -> String
     /// The signed-in consultant's document inbox.
     func fetchDocuments() async throws -> [SupportDocumentItem]
-    /// Signs a document with the consultant's typed full name and returns the refreshed inbox.
-    func signDocument(id: String, signedName: String) async throws -> [SupportDocumentItem]
+    /// Signs a document with the consultant's typed full name and drawn signature (PNG), and returns the refreshed inbox.
+    func signDocument(id: String, signedName: String, signaturePNG: Data) async throws -> [SupportDocumentItem]
 }
 
 // MARK: - Live service (ridgits-api, Calendly-backed)
@@ -252,8 +252,12 @@ struct LiveSupportService: SupportService {
         Self.documents(try await RidgitsAPIClient.shared.fetchSupportCoachDocuments())
     }
 
-    func signDocument(id: String, signedName: String) async throws -> [SupportDocumentItem] {
-        Self.documents(try await RidgitsAPIClient.shared.signSupportCoachDocument(id: id, signedName: signedName))
+    func signDocument(id: String, signedName: String, signaturePNG: Data) async throws -> [SupportDocumentItem] {
+        Self.documents(try await RidgitsAPIClient.shared.signSupportCoachDocument(
+            id: id,
+            signedName: signedName,
+            signatureImageBase64: signaturePNG.base64EncodedString()
+        ))
     }
 
     private static func documents(_ json: [String: Any]) -> [SupportDocumentItem] {
@@ -268,7 +272,8 @@ struct LiveSupportService: SupportService {
                 acknowledgement: item["acknowledgement"] as? String ?? "",
                 fileURL: (item["fileUrl"] as? String).flatMap(URL.init(string:)),
                 signedName: item["signedName"] as? String,
-                signedAt: (item["signedAt"] as? String).flatMap(date)
+                signedAt: (item["signedAt"] as? String).flatMap(date),
+                signatureURL: (item["signatureUrl"] as? String).flatMap(URL.init(string:))
             )
         }
     }
@@ -355,7 +360,7 @@ struct MockSupportService: SupportService {
 
     func fetchDocuments() async throws -> [SupportDocumentItem] { [] }
 
-    func signDocument(id: String, signedName: String) async throws -> [SupportDocumentItem] { [] }
+    func signDocument(id: String, signedName: String, signaturePNG: Data) async throws -> [SupportDocumentItem] { [] }
 
     func uploadCoachPhoto(jpeg: Data) async throws -> String {
         throw SupportError.purchaseFailed("Photos can't be changed in sample mode.")
