@@ -67,7 +67,10 @@ struct MatchesView: View {
             .padding(.horizontal, 16)
             .padding(.top, 12)
             .ridgitsFloatingTabBarPadding()
+            // Pin the content to the screen's width so nothing inside can make the page pan sideways.
+            .containerRelativeFrame(.horizontal)
         }
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         .coordinateSpace(name: "ridgitsTabScroll")
         .background(RidgitsColors.feedBackground)
         .navigationBarTitleDisplayMode(.inline)
