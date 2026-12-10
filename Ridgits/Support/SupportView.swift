@@ -65,23 +65,9 @@ struct SupportView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Situationship Support")
-                    .font(RidgitsTypography.headline(24))
-                    .foregroundStyle(RidgitsColors.textHeadline)
-                Text("Talk it through, one to one, with someone who can help you work out what to do next.")
-                    .font(RidgitsTypography.body(15))
-                    .foregroundStyle(RidgitsColors.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            HStack(spacing: 8) {
-                SupportFactPill(icon: "clock", text: SupportSession.durationLabel)
-                SupportFactPill(icon: "creditcard", text: "\(SupportSession.priceLabel) per call")
-                SupportFactPill(icon: "waveform", text: "Audio only")
-            }
-        }
+        Text("Situationship Support")
+            .font(RidgitsTypography.headline(24))
+            .foregroundStyle(RidgitsColors.textHeadline)
     }
 
     @ViewBuilder
@@ -280,27 +266,6 @@ struct SupportCoachAvatar: View {
                     .foregroundStyle(Color(hex: coach.avatarForegroundHex))
             )
             .accessibilityHidden(true)
-    }
-}
-
-struct SupportFactPill: View {
-    let icon: String
-    let text: String
-
-    var body: some View {
-        HStack(spacing: 5) {
-            Image(systemName: icon)
-                .font(.system(size: 11, weight: .medium))
-            Text(text)
-                .font(RidgitsTypography.label(12))
-                .lineLimit(1)
-        }
-        .foregroundStyle(RidgitsColors.textHeadline)
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(RidgitsColors.surface)
-        .clipShape(Capsule())
-        .overlay(Capsule().stroke(RidgitsColors.border, lineWidth: 1))
     }
 }
 
