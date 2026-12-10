@@ -131,7 +131,7 @@ struct SupportCalendlySheet: View {
                 .foregroundStyle(RidgitsColors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
             step(1, "In Calendly, create a 30-minute event type and set the hours you want to take calls.")
-            step(2, "In Calendly, open Integrations & apps, then API and webhooks, and create a personal access token.")
+            step(2, "In Calendly, open Integrations & apps, then API and webhooks, and create a personal access token. Tick every permission it offers.")
             step(3, "Copy the token and paste it below.")
         }
     }
