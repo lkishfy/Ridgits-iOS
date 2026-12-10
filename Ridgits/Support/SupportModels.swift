@@ -42,10 +42,18 @@ struct SupportDay: Identifiable, Hashable {
     var isToday: Bool { Calendar.current.isDateInToday(date) }
 }
 
+enum SupportBookingStatus: Hashable {
+    /// On the coach's calendar.
+    case confirmed
+    /// Paid, but the time fell through (for example the coach canceled). The member picks a new time for free.
+    case needsReschedule
+}
+
 struct SupportBooking: Identifiable, Hashable {
     let id: String
     let coach: SupportCoach
     let slot: SupportSlot
+    var status: SupportBookingStatus = .confirmed
 }
 
 /// What the booking sheet opens with: a coach, and optionally a time already picked on the card.
@@ -61,22 +69,141 @@ struct SupportBookingRequest: Identifiable {
     }
 }
 
-// MARK: - Service seam
+// MARK: - Service
 
-/// The backend plugs in here. The UI only talks to `SupportStore`, which only talks to this.
-protocol SupportService {
-    func fetchCoaches() async throws -> [SupportCoach]
-    func fetchAvailability(coachId: String) async throws -> [SupportSlot]
-    /// Takes payment and reserves the slot. Returns the booking id.
-    func book(slot: SupportSlot) async throws -> String
-    /// Moves a paid booking to another open slot. No charge and no refund.
-    func reschedule(bookingId: String, to slot: SupportSlot) async throws
+struct SupportCatalog {
+    let coaches: [SupportCoach]
+    let slotsByCoach: [String: [SupportSlot]]
+    /// Calls the member has paid for and not yet booked.
+    let callCredits: Int
 }
 
-/// Placeholder data so the UI can be built and reviewed before a backend exists.
+enum SupportError: LocalizedError {
+    /// The member has no call credit; a purchase is needed first.
+    case creditRequired
+    case purchaseCancelled
+    case purchaseFailed(String)
+
+    var errorDescription: String? {
+        switch self {
+        case .creditRequired: return "Buy a call to book this time."
+        case .purchaseCancelled: return nil
+        case .purchaseFailed(let message): return message
+        }
+    }
+}
+
+/// The backend behind the Support tab. `SupportStore` is the only caller.
+protocol SupportService {
+    /// True when a booking spends a call credit bought through the App Store.
+    var chargesCallCredits: Bool { get }
+    func fetchCatalog() async throws -> SupportCatalog
+    func fetchBookings(coaches: [SupportCoach]) async throws -> [SupportBooking]
+    /// Books the slot with one call credit. Throws `SupportError.creditRequired` when there is none.
+    func book(slot: SupportSlot, coach: SupportCoach) async throws -> SupportBooking
+    /// Moves a paid booking to another open slot. No charge and no refund.
+    func reschedule(_ booking: SupportBooking, to slot: SupportSlot) async throws -> SupportBooking
+}
+
+// MARK: - Live service (ridgits-api, Calendly-backed)
+
+struct LiveSupportService: SupportService {
+    let chargesCallCredits = true
+
+    func fetchCatalog() async throws -> SupportCatalog {
+        let json = try await RidgitsAPIClient.shared.fetchSupportCatalog()
+        var coaches: [SupportCoach] = []
+        var slots: [String: [SupportSlot]] = [:]
+        for item in json["coaches"] as? [[String: Any]] ?? [] {
+            guard let id = item["id"] as? String, let firstName = item["firstName"] as? String else { continue }
+            coaches.append(SupportCoach(
+                id: id,
+                firstName: firstName,
+                bio: item["bio"] as? String ?? "",
+                avatarBackgroundHex: Self.hex(item["avatarBackgroundHex"]) ?? 0xE5E5E5,
+                avatarForegroundHex: Self.hex(item["avatarForegroundHex"]) ?? 0x0A0A0A
+            ))
+            slots[id] = (item["slots"] as? [String] ?? [])
+                .compactMap(Self.date)
+                .map { SupportSlot(coachId: id, start: $0) }
+        }
+        return SupportCatalog(coaches: coaches, slotsByCoach: slots, callCredits: json["callCredits"] as? Int ?? 0)
+    }
+
+    func fetchBookings(coaches: [SupportCoach]) async throws -> [SupportBooking] {
+        let json = try await RidgitsAPIClient.shared.fetchSupportBookings()
+        return (json["bookings"] as? [[String: Any]] ?? []).compactMap { Self.booking($0, coaches: coaches) }
+    }
+
+    func book(slot: SupportSlot, coach: SupportCoach) async throws -> SupportBooking {
+        do {
+            let json = try await RidgitsAPIClient.shared.createSupportBooking(
+                coachId: coach.id,
+                startTime: Self.iso(slot.start),
+                timezone: TimeZone.current.identifier
+            )
+            guard let item = json["booking"] as? [String: Any],
+                  let booking = Self.booking(item, coaches: [coach]) else { throw RidgitsError.decoding }
+            return booking
+        } catch let error as RidgitsError where error.code == "SUPPORT_CALL_CREDIT_REQUIRED" {
+            throw SupportError.creditRequired
+        }
+    }
+
+    func reschedule(_ booking: SupportBooking, to slot: SupportSlot) async throws -> SupportBooking {
+        let json = try await RidgitsAPIClient.shared.rescheduleSupportBooking(
+            id: booking.id,
+            startTime: Self.iso(slot.start)
+        )
+        guard let item = json["booking"] as? [String: Any],
+              let moved = Self.booking(item, coaches: [booking.coach]) else { throw RidgitsError.decoding }
+        return moved
+    }
+
+    private static func booking(_ item: [String: Any], coaches: [SupportCoach]) -> SupportBooking? {
+        guard let id = item["id"] as? String,
+              let coachId = item["coachId"] as? String,
+              let start = date(item["startTime"] as? String ?? "") else { return nil }
+        let status: SupportBookingStatus
+        switch item["status"] as? String {
+        case "confirmed": status = .confirmed
+        case "needs_reschedule": status = .needsReschedule
+        default: return nil
+        }
+        let coach = coaches.first { $0.id == coachId } ?? SupportCoach(
+            id: coachId,
+            firstName: item["coachFirstName"] as? String ?? "Your coach",
+            bio: "",
+            avatarBackgroundHex: 0xE5E5E5,
+            avatarForegroundHex: 0x0A0A0A
+        )
+        return SupportBooking(id: id, coach: coach, slot: SupportSlot(coachId: coachId, start: start), status: status)
+    }
+
+    private static func hex(_ value: Any?) -> UInt32? {
+        guard let text = value as? String else { return nil }
+        return UInt32(text.trimmingCharacters(in: CharacterSet(charactersIn: "# ")), radix: 16)
+    }
+
+    private static func date(_ text: String) -> Date? {
+        let withFraction = ISO8601DateFormatter()
+        withFraction.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return withFraction.date(from: text) ?? ISO8601DateFormatter().date(from: text)
+    }
+
+    private static func iso(_ date: Date) -> String {
+        ISO8601DateFormatter().string(from: date)
+    }
+}
+
+// MARK: - Mock service (used while `supportLiveBookingEnabled` is off)
+
+/// Placeholder data: nothing is charged and nothing is saved.
 struct MockSupportService: SupportService {
-    func fetchCoaches() async throws -> [SupportCoach] {
-        [
+    let chargesCallCredits = false
+
+    func fetchCatalog() async throws -> SupportCatalog {
+        let coaches = [
             SupportCoach(
                 id: "tanya",
                 firstName: "Tanya",
@@ -92,25 +219,38 @@ struct MockSupportService: SupportService {
                 avatarForegroundHex: 0x9A3412
             ),
         ]
+        var slots: [String: [SupportSlot]] = [:]
+        for coach in coaches { slots[coach.id] = Self.availability(coachId: coach.id) }
+        return SupportCatalog(coaches: coaches, slotsByCoach: slots, callCredits: 0)
     }
 
-    func fetchAvailability(coachId: String) async throws -> [SupportSlot] {
+    func fetchBookings(coaches: [SupportCoach]) async throws -> [SupportBooking] { [] }
+
+    func book(slot: SupportSlot, coach: SupportCoach) async throws -> SupportBooking {
+        try await Task.sleep(for: .seconds(1.2))
+        return SupportBooking(id: UUID().uuidString, coach: coach, slot: slot)
+    }
+
+    func reschedule(_ booking: SupportBooking, to slot: SupportSlot) async throws -> SupportBooking {
+        try await Task.sleep(for: .seconds(0.9))
+        return SupportBooking(id: booking.id, coach: booking.coach, slot: slot)
+    }
+
+    private static func availability(coachId: String) -> [SupportSlot] {
         let calendar = Calendar.current
         let now = Date()
         let earliest = now.addingTimeInterval(2 * 60 * 60)
         let today = calendar.startOfDay(for: now)
 
         // Sunday = 1 … Saturday = 7
-        let weekdays: Set<Int>
+        let weekdays: Set<Int> = [2, 3, 4, 5]
         let startHours: [Double]
         let leavesGaps: Bool
         if coachId == "tanya" {
-            weekdays = [2, 3, 4, 5]
             startHours = [10, 10.5, 11, 11.5, 13, 13.5, 14]
             leavesGaps = true
         } else {
             // Jillian: Monday to Thursday, 6pm to 9pm (last call starts 8:30pm).
-            weekdays = [2, 3, 4, 5]
             startHours = [18, 18.5, 19, 19.5, 20, 20.5]
             leavesGaps = false
         }
@@ -129,14 +269,5 @@ struct MockSupportService: SupportService {
             }
         }
         return slots
-    }
-
-    func book(slot: SupportSlot) async throws -> String {
-        try await Task.sleep(for: .seconds(1.2))
-        return UUID().uuidString
-    }
-
-    func reschedule(bookingId: String, to slot: SupportSlot) async throws {
-        try await Task.sleep(for: .seconds(0.9))
     }
 }

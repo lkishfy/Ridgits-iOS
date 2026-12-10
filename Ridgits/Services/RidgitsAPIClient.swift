@@ -506,6 +506,32 @@ final class RidgitsAPIClient {
         )
     }
 
+    // MARK: - Situationship Support
+
+    func fetchSupportCatalog() async throws -> [String: Any] {
+        try await authorizedRequest(path: "/api/support/coaches", method: "GET", body: nil)
+    }
+
+    func fetchSupportBookings() async throws -> [String: Any] {
+        try await authorizedRequest(path: "/api/support/bookings", method: "GET", body: nil)
+    }
+
+    func createSupportBooking(coachId: String, startTime: String, timezone: String) async throws -> [String: Any] {
+        try await authorizedRequest(
+            path: "/api/support/bookings",
+            method: "POST",
+            body: ["coachId": coachId, "startTime": startTime, "timezone": timezone]
+        )
+    }
+
+    func rescheduleSupportBooking(id: String, startTime: String) async throws -> [String: Any] {
+        try await authorizedRequest(
+            path: "/api/support/bookings/\(id)/reschedule",
+            method: "POST",
+            body: ["startTime": startTime]
+        )
+    }
+
     private func parseMatches(_ value: Any?) -> [RidgitsMatch] {
         guard let matches = value as? [[String: Any]] else { return [] }
         return matches.compactMap(RidgitsMatch.fromDictionary)

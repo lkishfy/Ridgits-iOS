@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SupportView: View {
     @EnvironmentObject private var store: SupportStore
+    @EnvironmentObject private var ridgitsStore: RidgitsStore
 
     @State private var bookingRequest: SupportBookingRequest?
     @State private var activeCall: SupportBooking?
@@ -54,7 +55,11 @@ struct SupportView: View {
         .background(RidgitsColors.feedBackground)
         .toolbar(.hidden, for: .navigationBar)
         .safeAreaInset(edge: .top, spacing: 0) { header }
-        .task { await store.loadIfNeeded() }
+        .task {
+            store.attach(ridgitsStore)
+            await store.loadIfNeeded()
+        }
+        .refreshable { await store.load() }
         .sheet(item: $bookingRequest) { request in
             SupportBookingSheet(
                 coach: request.coach,
@@ -211,48 +216,63 @@ struct SupportUpcomingCallCard: View {
             HStack(spacing: 12) {
                 SupportCoachAvatar(coach: booking.coach, size: 44)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Your call with \(booking.coach.firstName)")
+                    Text(needsNewTime
+                        ? "Your call with \(booking.coach.firstName) needs a new time"
+                        : "Your call with \(booking.coach.firstName)")
                         .font(RidgitsTypography.headline(16))
                         .foregroundStyle(.white)
-                    Text("\(booking.slot.dayLabel) at \(booking.slot.timeLabel)")
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(needsNewTime
+                        ? "It's already paid for. Pick a time that works."
+                        : "\(booking.slot.dayLabel) at \(booking.slot.timeLabel)")
                         .font(RidgitsTypography.body(14))
                         .foregroundStyle(.white.opacity(0.7))
                 }
                 Spacer(minLength: 0)
             }
 
-            Button(action: onJoin) {
-                HStack(spacing: 8) {
-                    Image(systemName: "phone.fill")
-                        .font(.system(size: 13, weight: .semibold))
-                    Text("Join call")
-                        .font(RidgitsTypography.label(15))
-                }
-                .frame(maxWidth: .infinity)
-                .frame(height: 44)
-                .foregroundStyle(RidgitsColors.textHeadline)
-                .background(Color.white)
-                .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
-            }
-            .buttonStyle(RidgitsHapticPrimaryButtonStyle())
+            if needsNewTime {
+                solidButton(title: "Pick a new time", icon: "calendar", action: onReschedule)
+            } else {
+                solidButton(title: "Join call", icon: "phone.fill", action: onJoin)
 
-            Button(action: onReschedule) {
-                Text("Reschedule")
-                    .font(RidgitsTypography.label(14))
-                    .foregroundStyle(.white.opacity(0.85))
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 40)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: RidgitsRadius.md)
-                            .stroke(Color.white.opacity(0.28), lineWidth: 1)
-                    )
-                    .contentShape(Rectangle())
+                Button(action: onReschedule) {
+                    Text("Reschedule")
+                        .font(RidgitsTypography.label(14))
+                        .foregroundStyle(.white.opacity(0.85))
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 40)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: RidgitsRadius.md)
+                                .stroke(Color.white.opacity(0.28), lineWidth: 1)
+                        )
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(RidgitsHapticPlainButtonStyle())
             }
-            .buttonStyle(RidgitsHapticPlainButtonStyle())
         }
         .padding(16)
         .background(RidgitsColors.charcoal)
         .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.lg))
+    }
+
+    private var needsNewTime: Bool { booking.status == .needsReschedule }
+
+    private func solidButton(title: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: icon)
+                    .font(.system(size: 13, weight: .semibold))
+                Text(title)
+                    .font(RidgitsTypography.label(15))
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 44)
+            .foregroundStyle(RidgitsColors.textHeadline)
+            .background(Color.white)
+            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
+        }
+        .buttonStyle(RidgitsHapticPrimaryButtonStyle())
     }
 }
 

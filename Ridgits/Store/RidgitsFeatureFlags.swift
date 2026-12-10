@@ -11,4 +11,9 @@ enum RidgitsFeatureFlags {
     /// When `false`, Quick Tools (message analysis, compatibility readout) are hidden
     /// and omitted from membership paywall benefits.
     static let quickToolsEnabled = false
+
+    /// When `false`, the Support tab runs on built-in sample data: nothing is charged or saved.
+    /// Turn on once ridgits-api's support routes are deployed, the coaches are connected to
+    /// Calendly, and the `RidgitsSupportCall30` product exists in App Store Connect.
+    static let supportLiveBookingEnabled = false
 }

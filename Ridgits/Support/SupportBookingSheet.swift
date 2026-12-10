@@ -26,6 +26,7 @@ struct SupportBookingSheet: View {
 
     private var title: String {
         if confirmed != nil { return isRescheduling ? "Rescheduled" : "Booked" }
+        if rescheduling?.status == .needsReschedule { return "Pick a new time" }
         return isRescheduling ? "Reschedule call" : "Book a call"
     }
 
@@ -80,7 +81,7 @@ struct SupportBookingSheet: View {
                         }
                     }
 
-                    if let rescheduling {
+                    if let rescheduling, rescheduling.status == .confirmed {
                         currentTimeNotice(rescheduling)
                     }
 
@@ -163,7 +164,7 @@ struct SupportBookingSheet: View {
         RidgitsCard {
             VStack(spacing: 10) {
                 summaryRow("Call with", coach.firstName)
-                if let rescheduling {
+                if let rescheduling, rescheduling.status == .confirmed {
                     summaryRow("Was", "\(rescheduling.slot.dayLabel), \(rescheduling.slot.timeLabel)")
                     summaryRow("Moves to", "\(slot.dayLabel), \(slot.timeLabel)")
                 } else {
@@ -172,10 +173,10 @@ struct SupportBookingSheet: View {
                 summaryRow("Length", "\(SupportSession.durationMinutes) minutes, audio only")
                 RidgitsSectionDivider()
                 HStack {
-                    Text(isRescheduling ? "Due now" : "Total")
+                    Text(isRescheduling || store.bookingUsesExistingCredit ? "Due now" : "Total")
                         .font(RidgitsTypography.headline(15))
                     Spacer()
-                    Text(isRescheduling ? "Nothing, already paid" : SupportSession.priceLabel)
+                    Text(isRescheduling || store.bookingUsesExistingCredit ? "Nothing, already paid" : store.priceLabel)
                         .font(RidgitsTypography.headline(15))
                         .monospacedDigit()
                 }
@@ -201,7 +202,8 @@ struct SupportBookingSheet: View {
         if isRescheduling {
             return selectedSlot == nil ? "Pick a new time" : "Move my call"
         }
-        return selectedSlot == nil ? "Pick a time" : "Pay \(SupportSession.priceLabel) and book"
+        if selectedSlot == nil { return "Pick a time" }
+        return store.bookingUsesExistingCredit ? "Book with my paid call" : "Pay \(store.priceLabel) and book"
     }
 
     private var policyNote: String {
@@ -249,16 +251,31 @@ struct SupportBookingSheet: View {
                     confirmed = try await store.book(slot, with: coach)
                 }
                 RidgitsHaptics.play(.success)
+            } catch SupportError.purchaseCancelled {
+                // The member backed out of the App Store sheet. Nothing to report.
             } catch {
                 RidgitsHaptics.play(.error)
-                if let rescheduling {
-                    errorMessage = "Your call wasn't moved. It's still on \(rescheduling.slot.dayLabel) at \(rescheduling.slot.timeLabel). Try again."
-                } else {
-                    errorMessage = "Your call wasn't booked and you weren't charged. Try again."
-                }
+                selectedSlot = nil
+                errorMessage = failureMessage(for: error)
             }
             isSubmitting = false
         }
+    }
+
+    /// The server's own wording when it has one (for example "That time was just taken"),
+    /// otherwise a plain statement of what did and did not happen.
+    private func failureMessage(for error: Error) -> String {
+        if let supportError = error as? SupportError, let message = supportError.errorDescription {
+            return message
+        }
+        if let ridgitsError = error as? RidgitsError, ridgitsError.code != nil,
+           let message = ridgitsError.errorDescription {
+            return message
+        }
+        if let rescheduling, rescheduling.status == .confirmed {
+            return "Your call wasn't moved. It's still on \(rescheduling.slot.dayLabel) at \(rescheduling.slot.timeLabel). Try again."
+        }
+        return "Your call wasn't booked. If you paid, the call is saved on your account, so pick a time to use it."
     }
 
     // MARK: Confirmation

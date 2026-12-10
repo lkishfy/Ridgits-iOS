@@ -25,6 +25,9 @@ enum RidgitsProductID {
     static let pokes10Pack = "RidgitsPokes10Pack"
     static let pokes25Pack = "RidgitsPokes25Pack"
 
+    /// Consumable: one 30-minute Situationship Support call ($64 in App Store Connect).
+    static let supportCall = "RidgitsSupportCall30"
+
     static var allPokePackProductIds: [String] {
         [pokes5Pack, pokes10Pack, pokes25Pack]
     }
@@ -62,6 +65,7 @@ enum RidgitsProductID {
             + allSubscriptionProductIds
             + allPackProductIds
             + allPokePackProductIds
+            + [supportCall]
     }
 }
 

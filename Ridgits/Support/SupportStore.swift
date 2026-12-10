@@ -6,14 +6,33 @@ final class SupportStore: ObservableObject {
     @Published private(set) var bookings: [SupportBooking] = []
     @Published private(set) var isLoading = false
     @Published private(set) var loadFailed = false
+    /// Calls the member has paid for and not yet booked.
+    @Published private(set) var callCredits = 0
 
     @Published private var slotsByCoach: [String: [SupportSlot]] = [:]
 
     private let service: SupportService
     private var hasLoaded = false
+    /// Used to buy a call through the App Store when the member has no credit.
+    private weak var ridgitsStore: RidgitsStore?
 
-    init(service: SupportService = MockSupportService()) {
+    init(service: SupportService? = nil) {
         self.service = service
+            ?? (RidgitsFeatureFlags.supportLiveBookingEnabled ? LiveSupportService() : MockSupportService())
+    }
+
+    func attach(_ ridgitsStore: RidgitsStore) {
+        self.ridgitsStore = ridgitsStore
+    }
+
+    /// True when booking spends a call credit the member already has, so no payment is needed now.
+    var bookingUsesExistingCredit: Bool {
+        service.chargesCallCredits && callCredits > 0
+    }
+
+    /// The App Store's own price for a call, falling back to the list price before products load.
+    var priceLabel: String {
+        ridgitsStore?.supportCallProduct?.displayPrice ?? SupportSession.priceLabel
     }
 
     var upcomingBookings: [SupportBooking] {
@@ -31,16 +50,16 @@ final class SupportStore: ObservableObject {
         loadFailed = false
         defer { isLoading = false }
         do {
-            let loaded = try await service.fetchCoaches()
-            var slots: [String: [SupportSlot]] = [:]
-            for coach in loaded {
-                slots[coach.id] = try await service.fetchAvailability(coachId: coach.id)
-            }
-            coaches = loaded
-            slotsByCoach = slots
+            let catalog = try await service.fetchCatalog()
+            let loadedBookings = try await service.fetchBookings(coaches: catalog.coaches)
+            coaches = catalog.coaches
+            slotsByCoach = catalog.slotsByCoach
+            callCredits = catalog.callCredits
+            // Sample data has no server copy of bookings, so keep what was booked this session.
+            if service.chargesCallCredits { bookings = loadedBookings }
             hasLoaded = true
         } catch {
-            loadFailed = true
+            loadFailed = coaches.isEmpty
         }
     }
 
@@ -54,25 +73,70 @@ final class SupportStore: ObservableObject {
         }
     }
 
+    /// Books a call, buying one through the App Store first when the member has no credit.
+    /// If the time is gone after paying, the credit stays on the account for another time.
     func book(_ slot: SupportSlot, with coach: SupportCoach) async throws -> SupportBooking {
-        let id = try await service.book(slot: slot)
-        let booking = SupportBooking(id: id, coach: coach, slot: slot)
+        if service.chargesCallCredits, callCredits < 1 {
+            try await purchaseCall()
+        }
+
+        let booking: SupportBooking
+        do {
+            booking = try await service.book(slot: slot, coach: coach)
+        } catch SupportError.creditRequired {
+            // The balance we had was stale. Buy a call and try once more.
+            try await purchaseCall()
+            booking = try await service.book(slot: slot, coach: coach)
+        } catch {
+            await load()
+            throw error
+        }
+
+        bookings.removeAll { $0.id == booking.id }
         bookings.append(booking)
         slotsByCoach[coach.id]?.removeAll { $0.id == slot.id }
+        if service.chargesCallCredits { callCredits = max(0, callCredits - 1) }
         return booking
     }
 
     /// Moves a booking to a new slot with the same coach and frees the old time.
     func reschedule(_ booking: SupportBooking, to slot: SupportSlot) async throws -> SupportBooking {
-        try await service.reschedule(bookingId: booking.id, to: slot)
-        let moved = SupportBooking(id: booking.id, coach: booking.coach, slot: slot)
+        let moved: SupportBooking
+        do {
+            moved = try await service.reschedule(booking, to: slot)
+        } catch {
+            await load()
+            throw error
+        }
         if let index = bookings.firstIndex(where: { $0.id == booking.id }) {
             bookings[index] = moved
         } else {
             bookings.append(moved)
         }
         slotsByCoach[booking.coach.id]?.removeAll { $0.id == slot.id }
-        slotsByCoach[booking.coach.id]?.append(booking.slot)
+        if booking.status == .confirmed {
+            slotsByCoach[booking.coach.id]?.append(booking.slot)
+        }
         return moved
+    }
+
+    private func purchaseCall() async throws {
+        guard let ridgitsStore else {
+            throw SupportError.purchaseFailed("Purchases aren't available right now. Try again shortly.")
+        }
+        if ridgitsStore.supportCallProduct == nil {
+            await ridgitsStore.loadProducts()
+        }
+        guard let product = ridgitsStore.supportCallProduct else {
+            throw SupportError.purchaseFailed("Calls can't be purchased right now. Try again shortly.")
+        }
+        let purchased = await ridgitsStore.purchase(product: product)
+        guard purchased else {
+            if let message = ridgitsStore.purchaseError, !message.isEmpty {
+                throw SupportError.purchaseFailed(message)
+            }
+            throw SupportError.purchaseCancelled
+        }
+        callCredits += 1
     }
 }
