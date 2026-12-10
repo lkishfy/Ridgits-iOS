@@ -13,7 +13,7 @@ struct SupportCoach: Identifiable, Hashable {
     let id: String
     let firstName: String
     /// Short bio shown on the card. Empty hides it.
-    let bio: String
+    var bio: String
     let avatarBackgroundHex: UInt32
     let avatarForegroundHex: UInt32
     /// The coach's own photo, set by the coach in the app. Nil shows their initial.
@@ -153,6 +153,8 @@ protocol SupportService {
     func fetchCoachSchedule() async throws -> SupportCoachSchedule?
     /// Sets the signed-in coach's photo from JPEG data and returns its address.
     func uploadCoachPhoto(jpeg: Data) async throws -> String
+    /// Saves the signed-in consultant's bio and returns it as stored.
+    func updateCoachBio(_ bio: String) async throws -> String
     /// The signed-in consultant's document inbox.
     func fetchDocuments() async throws -> [SupportDocumentItem]
     /// Signs a document with the consultant's typed full name and returns the refreshed inbox.
@@ -227,7 +229,7 @@ struct LiveSupportService: SupportService {
         let coach = SupportCoach(
             id: coachId,
             firstName: json["firstName"] as? String ?? "Coach",
-            bio: "",
+            bio: json["bio"] as? String ?? "",
             avatarBackgroundHex: Self.hex(json["avatarBackgroundHex"]) ?? 0xE5E5E5,
             avatarForegroundHex: Self.hex(json["avatarForegroundHex"]) ?? 0x0A0A0A,
             photoURL: json["photoUrl"] as? String
@@ -239,6 +241,11 @@ struct LiveSupportService: SupportService {
         let json = try await RidgitsAPIClient.shared.uploadSupportCoachPhoto(imageBase64: jpeg.base64EncodedString())
         guard let url = json["photoUrl"] as? String else { throw RidgitsError.decoding }
         return url
+    }
+
+    func updateCoachBio(_ bio: String) async throws -> String {
+        let json = try await RidgitsAPIClient.shared.updateSupportCoachBio(bio)
+        return json["bio"] as? String ?? bio
     }
 
     func fetchDocuments() async throws -> [SupportDocumentItem] {
@@ -343,6 +350,8 @@ struct MockSupportService: SupportService {
     }
 
     func fetchCoachSchedule() async throws -> SupportCoachSchedule? { nil }
+
+    func updateCoachBio(_ bio: String) async throws -> String { bio }
 
     func fetchDocuments() async throws -> [SupportDocumentItem] { [] }
 

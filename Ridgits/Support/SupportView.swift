@@ -249,6 +249,7 @@ struct SupportCoachScheduleCard: View {
     @State private var pickedPhoto: PhotosPickerItem?
     @State private var isUploadingPhoto = false
     @State private var photoError: String?
+    @State private var showBioEditor = false
 
     private var calls: [SupportCoachCall] { schedule.calls }
 
@@ -262,6 +263,10 @@ struct SupportCoachScheduleCard: View {
                         .font(RidgitsTypography.caption(12))
                         .foregroundStyle(RidgitsColors.destructive)
                 }
+
+                RidgitsSectionDivider()
+
+                bioRow
 
                 RidgitsSectionDivider()
 
@@ -322,9 +327,43 @@ struct SupportCoachScheduleCard: View {
         .onChange(of: pickedPhoto) { _, item in
             Task { await upload(item) }
         }
+        .sheet(isPresented: $showBioEditor) {
+            SupportBioEditor(initialBio: schedule.coach.bio)
+                .environmentObject(store)
+        }
     }
 
     private var mustSign: Bool { store.documentsToSign > 0 }
+
+    /// The consultant's bio as members see it, with a way to edit it.
+    private var bioRow: some View {
+        Button {
+            showBioEditor = true
+        } label: {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "text.alignleft")
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(RidgitsColors.textSecondary)
+                    .frame(width: 28)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Your bio")
+                        .font(RidgitsTypography.label(15))
+                        .foregroundStyle(RidgitsColors.textHeadline)
+                    Text(schedule.coach.bio.isEmpty ? "Add a short bio so members know who they're booking." : schedule.coach.bio)
+                        .font(RidgitsTypography.caption(12))
+                        .foregroundStyle(RidgitsColors.textSecondary)
+                        .lineLimit(3)
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+                Text("Edit")
+                    .font(RidgitsTypography.label(13))
+                    .foregroundStyle(RidgitsColors.primaryBlue)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(RidgitsHapticPlainButtonStyle())
+    }
 
     /// Opens the document inbox, and flags anything still to sign.
     private var documentsRow: some View {
@@ -404,6 +443,87 @@ struct SupportCoachScheduleCard: View {
         } catch {
             RidgitsHaptics.play(.error)
             photoError = (error as? LocalizedError)?.errorDescription ?? "Your photo wasn't saved. Try again."
+        }
+    }
+}
+
+/// Lets a consultant write the bio members see on their card.
+struct SupportBioEditor: View {
+    let initialBio: String
+
+    @EnvironmentObject private var store: SupportStore
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var bio = ""
+    @State private var isSaving = false
+    @State private var errorMessage: String?
+
+    private static let limit = 600
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Members read this on your card before they book. Say who you are and what you're good to talk to about.")
+                    .font(RidgitsTypography.body(14))
+                    .foregroundStyle(RidgitsColors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                RidgitsMultilineTextEditor(text: $bio, placeholder: "Your bio", minHeight: 180)
+
+                HStack {
+                    if let errorMessage {
+                        Text(errorMessage)
+                            .font(RidgitsTypography.caption(12))
+                            .foregroundStyle(RidgitsColors.destructive)
+                    }
+                    Spacer()
+                    Text("\(bio.count)/\(Self.limit)")
+                        .font(RidgitsTypography.caption(12))
+                        .monospacedDigit()
+                        .foregroundStyle(bio.count > Self.limit ? RidgitsColors.destructive : RidgitsColors.textMuted)
+                }
+
+                RidgitsPrimaryButton(title: "Save", isLoading: isSaving, isDisabled: bio.count > Self.limit) {
+                    save()
+                }
+
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 16)
+            .background(RidgitsColors.feedBackground)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text("Your bio")
+                        .font(RidgitsTypography.navLabel(15))
+                        .foregroundStyle(RidgitsColors.textHeadline)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Close") { dismiss() }
+                        .font(RidgitsTypography.label(14))
+                        .foregroundStyle(RidgitsColors.textHeadline)
+                        .disabled(isSaving)
+                }
+            }
+        }
+        .onAppear { bio = initialBio }
+    }
+
+    private func save() {
+        guard !isSaving else { return }
+        isSaving = true
+        errorMessage = nil
+        Task {
+            do {
+                try await store.setCoachBio(bio)
+                RidgitsHaptics.play(.success)
+                dismiss()
+            } catch {
+                RidgitsHaptics.play(.error)
+                errorMessage = (error as? LocalizedError)?.errorDescription ?? "Your bio wasn't saved. Try again."
+            }
+            isSaving = false
         }
     }
 }

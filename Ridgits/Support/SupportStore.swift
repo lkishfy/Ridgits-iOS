@@ -128,6 +128,15 @@ final class SupportStore: ObservableObject {
         return moved
     }
 
+    /// A consultant saves the bio members see on their card.
+    func setCoachBio(_ bio: String) async throws {
+        let saved = try await service.updateCoachBio(bio.trimmingCharacters(in: .whitespacesAndNewlines))
+        coachSchedule?.coach.bio = saved
+        if let coachId = coachSchedule?.coach.id, let index = coaches.firstIndex(where: { $0.id == coachId }) {
+            coaches[index].bio = saved
+        }
+    }
+
     /// Required documents the consultant has not signed. They cannot take calls until this is zero.
     var documentsToSign: Int {
         documents.filter(\.needsSignature).count
