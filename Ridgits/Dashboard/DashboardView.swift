@@ -17,6 +17,7 @@ struct DashboardView: View {
     @State private var profileCode: String?
     @State private var showAllArchetypes = false
     @State private var selectedTab = 0
+    @StateObject private var supportStore = SupportStore()
     @State private var showMessageAnalysis = false
     @State private var showCompatibilityReadout = false
     @State private var showModifyQuiz = false
@@ -329,6 +330,11 @@ struct DashboardView: View {
                 }
             } else {
                 homeTab
+            }
+        case .support:
+            NavigationStack {
+                SupportView()
+                    .environmentObject(supportStore)
             }
         case .profile:
             NavigationStack { ProfileView() }

@@ -6,6 +6,7 @@ enum RidgitsTab: Int, CaseIterable, Identifiable {
     case matches = 2
     case ridgit = 3
     case messages = 4
+    case support = 6
     case profile = 5
 
     var id: Int { rawValue }
@@ -17,6 +18,7 @@ enum RidgitsTab: Int, CaseIterable, Identifiable {
         case .matches: return "matches"
         case .ridgit: return "ridgit"
         case .messages: return "messages"
+        case .support: return "support"
         case .profile: return "profile"
         }
     }
@@ -35,6 +37,7 @@ enum RidgitsTab: Int, CaseIterable, Identifiable {
         case .matches: return "heart"
         case .ridgit: return ""
         case .messages: return "paperplane"
+        case .support: return "phone"
         case .profile: return "person.circle"
         }
     }
@@ -46,6 +49,7 @@ enum RidgitsTab: Int, CaseIterable, Identifiable {
         case .matches: return "heart.fill"
         case .ridgit: return ""
         case .messages: return "paperplane.fill"
+        case .support: return "phone.fill"
         case .profile: return "person.circle.fill"
         }
     }
