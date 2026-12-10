@@ -8,6 +8,7 @@ struct SupportView: View {
     @State private var bookingRequest: SupportBookingRequest?
     @State private var activeCall: SupportCallTarget?
     @State private var showDocuments = false
+    @State private var openTranscript: SupportPastCall?
     /// Consultants can flip between taking calls and using Ridgits as a member.
     @AppStorage("ridgits_support_consultant_mode") private var consultantMode = true
 
@@ -61,6 +62,10 @@ struct SupportView: View {
             SupportDocumentsView()
                 .environmentObject(store)
         }
+        .sheet(item: $openTranscript) { call in
+            SupportTranscriptView(call: call)
+                .environmentObject(store)
+        }
         .fullScreenCover(item: $activeCall) { target in
             SupportCallView(target: target)
         }
@@ -99,7 +104,13 @@ struct SupportView: View {
                         )
                     }
 
-                    Text("You talk live with a real person, not an AI. This is peer support, not therapy. Calls are private, audio only, and happen here in the app. They are recorded and transcribed. You pay when you book; calls can be rescheduled for free but not refunded.")
+                    if !store.pastCalls.isEmpty {
+                        SupportPastCallsSection(calls: store.pastCalls) { call in
+                            openTranscript = call
+                        }
+                    }
+
+                    Text("You talk live with a real person, not an AI. This is peer support, not therapy. Calls are private, audio only, and happen here in the app. They are recorded and transcribed, and you can read your transcript here afterwards. You pay when you book; calls can be rescheduled for free but not refunded.")
                         .font(RidgitsTypography.caption(12))
                         .foregroundStyle(RidgitsColors.textMuted)
                         .frame(maxWidth: .infinity, alignment: .leading)

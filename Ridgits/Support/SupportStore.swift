@@ -11,6 +11,8 @@ final class SupportStore: ObservableObject {
     @Published private(set) var callCredits = 0
     /// Set when the signed-in person is a coach: their own card details and upcoming calls.
     @Published private(set) var coachSchedule: SupportCoachSchedule?
+    /// The member's finished calls, newest first.
+    @Published private(set) var pastCalls: [SupportPastCall] = []
     /// The consultant's document inbox. Empty for members.
     @Published private(set) var documents: [SupportDocumentItem] = []
 
@@ -63,6 +65,7 @@ final class SupportStore: ObservableObject {
             // Sample data has no server copy of bookings, so keep what was booked this session.
             if service.chargesCallCredits { bookings = loadedBookings }
             hasLoaded = true
+            pastCalls = (try? await service.fetchPastCalls()) ?? pastCalls
             // The coach schedule is extra; a failure here must not hide the rest of the tab.
             coachSchedule = (try? await service.fetchCoachSchedule()) ?? coachSchedule
             if coachSchedule != nil { await loadDocuments() }
@@ -126,6 +129,10 @@ final class SupportStore: ObservableObject {
             slotsByCoach[booking.coach.id]?.append(booking.slot)
         }
         return moved
+    }
+
+    func transcript(for call: SupportPastCall) async throws -> SupportTranscript {
+        try await service.fetchTranscript(bookingId: call.id)
     }
 
     /// A consultant saves the bio members see on their card.

@@ -153,6 +153,10 @@ protocol SupportService {
     func fetchCoachSchedule() async throws -> SupportCoachSchedule?
     /// Sets the signed-in coach's photo from JPEG data and returns its address.
     func uploadCoachPhoto(jpeg: Data) async throws -> String
+    /// The member's finished calls, newest first.
+    func fetchPastCalls() async throws -> [SupportPastCall]
+    /// The transcript of one of the member's own calls.
+    func fetchTranscript(bookingId: String) async throws -> SupportTranscript
     /// Saves the signed-in consultant's bio and returns it as stored.
     func updateCoachBio(_ bio: String) async throws -> String
     /// The signed-in consultant's document inbox.
@@ -241,6 +245,27 @@ struct LiveSupportService: SupportService {
         let json = try await RidgitsAPIClient.shared.uploadSupportCoachPhoto(imageBase64: jpeg.base64EncodedString())
         guard let url = json["photoUrl"] as? String else { throw RidgitsError.decoding }
         return url
+    }
+
+    func fetchPastCalls() async throws -> [SupportPastCall] {
+        let json = try await RidgitsAPIClient.shared.fetchSupportBookings()
+        return (json["past"] as? [[String: Any]] ?? []).compactMap { item in
+            guard let id = item["id"] as? String, let start = Self.date(item["startTime"] as? String ?? "") else { return nil }
+            return SupportPastCall(
+                id: id,
+                coachFirstName: item["coachFirstName"] as? String ?? "your consultant",
+                start: start,
+                transcript: SupportPastCall.TranscriptState(rawValue: item["transcript"] as? String ?? "") ?? .unavailable
+            )
+        }
+    }
+
+    func fetchTranscript(bookingId: String) async throws -> SupportTranscript {
+        let json = try await RidgitsAPIClient.shared.fetchSupportTranscript(bookingId: bookingId)
+        let lines = (json["lines"] as? [[String: Any]] ?? []).enumerated().map { index, item in
+            SupportTranscript.Line(id: index, speaker: item["speaker"] as? Int ?? 0, text: item["text"] as? String ?? "")
+        }
+        return SupportTranscript(lines: lines, fullText: json["text"] as? String ?? "")
     }
 
     func updateCoachBio(_ bio: String) async throws -> String {
@@ -357,6 +382,12 @@ struct MockSupportService: SupportService {
     func fetchCoachSchedule() async throws -> SupportCoachSchedule? { nil }
 
     func updateCoachBio(_ bio: String) async throws -> String { bio }
+
+    func fetchPastCalls() async throws -> [SupportPastCall] { [] }
+
+    func fetchTranscript(bookingId: String) async throws -> SupportTranscript {
+        SupportTranscript(lines: [], fullText: "")
+    }
 
     func fetchDocuments() async throws -> [SupportDocumentItem] { [] }
 
