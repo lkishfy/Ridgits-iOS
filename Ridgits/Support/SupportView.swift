@@ -381,15 +381,9 @@ struct SupportCoachScheduleCard: View {
                 get: { schedule.shownToMembers },
                 set: { newValue in setTakingBookings(newValue) }
             )) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Take bookings")
-                        .font(RidgitsTypography.label(15))
-                        .foregroundStyle(RidgitsColors.textHeadline)
-                    Text(bookingsLine)
-                        .font(RidgitsTypography.caption(12))
-                        .foregroundStyle(RidgitsColors.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+                Text("Take bookings")
+                    .font(RidgitsTypography.label(15))
+                    .foregroundStyle(RidgitsColors.textHeadline)
             }
             .tint(RidgitsColors.forestGreen)
             .disabled(isSavingBookings)
@@ -400,15 +394,6 @@ struct SupportCoachScheduleCard: View {
                     .foregroundStyle(RidgitsColors.destructive)
             }
         }
-    }
-
-    private var bookingsLine: String {
-        if !schedule.shownToMembers {
-            return "Off. Members can't see or book you. Calls already booked still happen."
-        }
-        return schedule.calendar.connected
-            ? "On. Members can see your card and book your open times."
-            : "On, but members won't see you until your calendar is connected."
     }
 
     private func setTakingBookings(_ takingBookings: Bool) {
