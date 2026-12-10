@@ -1,23 +1,32 @@
 import SwiftUI
 
-/// Pick a day and time with one coach, review the charge, and book.
+/// Pick a day and time with one coach. Books and charges a new call, or, when
+/// `rescheduling` is set, moves that existing call to the new time at no charge.
 struct SupportBookingSheet: View {
     let coach: SupportCoach
     let initialSlot: SupportSlot?
+    var rescheduling: SupportBooking?
 
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var store: SupportStore
 
     @State private var selectedDayID: Date?
     @State private var selectedSlot: SupportSlot?
-    @State private var isPaying = false
+    @State private var isSubmitting = false
     @State private var errorMessage: String?
     @State private var confirmed: SupportBooking?
+
+    private var isRescheduling: Bool { rescheduling != nil }
 
     private var days: [SupportDay] { store.days(for: coach) }
 
     private var selectedDay: SupportDay? {
         days.first { $0.id == selectedDayID } ?? days.first
+    }
+
+    private var title: String {
+        if confirmed != nil { return isRescheduling ? "Rescheduled" : "Booked" }
+        return isRescheduling ? "Reschedule call" : "Book a call"
     }
 
     var body: some View {
@@ -33,7 +42,7 @@ struct SupportBookingSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    Text(confirmed == nil ? "Book a call" : "Booked")
+                    Text(title)
                         .font(RidgitsTypography.navLabel(15))
                         .foregroundStyle(RidgitsColors.textHeadline)
                 }
@@ -41,11 +50,11 @@ struct SupportBookingSheet: View {
                     Button("Close") { dismiss() }
                         .font(RidgitsTypography.label(14))
                         .foregroundStyle(RidgitsColors.textHeadline)
-                        .disabled(isPaying)
+                        .disabled(isSubmitting)
                 }
             }
         }
-        .interactiveDismissDisabled(isPaying)
+        .interactiveDismissDisabled(isSubmitting)
         .onAppear {
             guard selectedSlot == nil, let initialSlot else { return }
             selectedSlot = initialSlot
@@ -71,9 +80,13 @@ struct SupportBookingSheet: View {
                         }
                     }
 
+                    if let rescheduling {
+                        currentTimeNotice(rescheduling)
+                    }
+
                     if let selectedDay {
                         VStack(alignment: .leading, spacing: 10) {
-                            Text("Day")
+                            Text(isRescheduling ? "New day" : "Day")
                                 .font(RidgitsTypography.label(13))
                                 .foregroundStyle(RidgitsColors.textHeadline)
                             SupportDayStrip(days: days, selectedDayID: selectedDay.id) { day in
@@ -87,7 +100,7 @@ struct SupportBookingSheet: View {
 
                         VStack(alignment: .leading, spacing: 10) {
                             HStack {
-                                Text("Time")
+                                Text(isRescheduling ? "New time" : "Time")
                                     .font(RidgitsTypography.label(13))
                                     .foregroundStyle(RidgitsColors.textHeadline)
                                 Spacer()
@@ -118,22 +131,51 @@ struct SupportBookingSheet: View {
                 .padding(.bottom, 24)
             }
 
-            payBar
+            submitBar
         }
+    }
+
+    private func currentTimeNotice(_ booking: SupportBooking) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: "calendar")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(RidgitsColors.textSecondary)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Currently booked")
+                    .font(RidgitsTypography.caption(12))
+                    .foregroundStyle(RidgitsColors.textSecondary)
+                Text("\(booking.slot.dayLabel) at \(booking.slot.timeLabel)")
+                    .font(RidgitsTypography.label(14))
+                    .foregroundStyle(RidgitsColors.textHeadline)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .background(RidgitsColors.contextBar)
+        .overlay(
+            RoundedRectangle(cornerRadius: RidgitsRadius.md)
+                .stroke(RidgitsColors.border, lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
     }
 
     private func summary(for slot: SupportSlot) -> some View {
         RidgitsCard {
             VStack(spacing: 10) {
                 summaryRow("Call with", coach.firstName)
-                summaryRow("When", "\(slot.dayLabel), \(slot.timeLabel)")
+                if let rescheduling {
+                    summaryRow("Was", "\(rescheduling.slot.dayLabel), \(rescheduling.slot.timeLabel)")
+                    summaryRow("Moves to", "\(slot.dayLabel), \(slot.timeLabel)")
+                } else {
+                    summaryRow("When", "\(slot.dayLabel), \(slot.timeLabel)")
+                }
                 summaryRow("Length", "\(SupportSession.durationMinutes) minutes, audio only")
                 RidgitsSectionDivider()
                 HStack {
-                    Text("Total")
+                    Text(isRescheduling ? "Due now" : "Total")
                         .font(RidgitsTypography.headline(15))
                     Spacer()
-                    Text(SupportSession.priceLabel)
+                    Text(isRescheduling ? "Nothing, already paid" : SupportSession.priceLabel)
                         .font(RidgitsTypography.headline(15))
                         .monospacedDigit()
                 }
@@ -155,7 +197,20 @@ struct SupportBookingSheet: View {
         }
     }
 
-    private var payBar: some View {
+    private var submitTitle: String {
+        if isRescheduling {
+            return selectedSlot == nil ? "Pick a new time" : "Move my call"
+        }
+        return selectedSlot == nil ? "Pick a time" : "Pay \(SupportSession.priceLabel) and book"
+    }
+
+    private var policyNote: String {
+        isRescheduling
+            ? "Rescheduling is free. Calls can't be refunded."
+            : "No refunds. If something comes up, you can reschedule for free."
+    }
+
+    private var submitBar: some View {
         VStack(spacing: 8) {
             if let errorMessage {
                 Text(errorMessage)
@@ -164,15 +219,16 @@ struct SupportBookingSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             RidgitsPrimaryButton(
-                title: selectedSlot == nil ? "Pick a time" : "Pay \(SupportSession.priceLabel) and book",
-                isLoading: isPaying,
+                title: submitTitle,
+                isLoading: isSubmitting,
                 isDisabled: selectedSlot == nil
             ) {
-                pay()
+                submit()
             }
-            Text("You're charged when you book.")
-                .font(RidgitsTypography.caption(11))
-                .foregroundStyle(RidgitsColors.textMuted)
+            Text(policyNote)
+                .font(RidgitsTypography.caption(12))
+                .foregroundStyle(RidgitsColors.textSecondary)
+                .multilineTextAlignment(.center)
         }
         .padding(.horizontal, 20)
         .padding(.top, 12)
@@ -181,20 +237,27 @@ struct SupportBookingSheet: View {
         .overlay(alignment: .top) { RidgitsFullWidthDivider() }
     }
 
-    private func pay() {
-        guard let slot = selectedSlot, !isPaying else { return }
-        isPaying = true
+    private func submit() {
+        guard let slot = selectedSlot, !isSubmitting else { return }
+        isSubmitting = true
         errorMessage = nil
         Task {
             do {
-                let booking = try await store.book(slot, with: coach)
+                if let rescheduling {
+                    confirmed = try await store.reschedule(rescheduling, to: slot)
+                } else {
+                    confirmed = try await store.book(slot, with: coach)
+                }
                 RidgitsHaptics.play(.success)
-                confirmed = booking
             } catch {
                 RidgitsHaptics.play(.error)
-                errorMessage = "Your call wasn't booked and you weren't charged. Try again."
+                if let rescheduling {
+                    errorMessage = "Your call wasn't moved. It's still on \(rescheduling.slot.dayLabel) at \(rescheduling.slot.timeLabel). Try again."
+                } else {
+                    errorMessage = "Your call wasn't booked and you weren't charged. Try again."
+                }
             }
-            isPaying = false
+            isSubmitting = false
         }
     }
 
@@ -215,7 +278,9 @@ struct SupportBookingSheet: View {
                 }
 
                 VStack(spacing: 6) {
-                    Text("You're booked with \(booking.coach.firstName)")
+                    Text(isRescheduling
+                        ? "Your call with \(booking.coach.firstName) is moved"
+                        : "You're booked with \(booking.coach.firstName)")
                         .font(RidgitsTypography.headline(22))
                         .foregroundStyle(RidgitsColors.textHeadline)
                         .multilineTextAlignment(.center)
@@ -224,7 +289,7 @@ struct SupportBookingSheet: View {
                         .foregroundStyle(RidgitsColors.textSecondary)
                 }
 
-                Text("Open the Support tab at your call time and tap Join call. The call is audio only and runs for \(SupportSession.durationMinutes) minutes.")
+                Text("Open the Support tab at your call time and tap Join call. If you need a different time, tap Reschedule there. Calls can't be refunded.")
                     .font(RidgitsTypography.body(14))
                     .foregroundStyle(RidgitsColors.textSecondary)
                     .multilineTextAlignment(.center)

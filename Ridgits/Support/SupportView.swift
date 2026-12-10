@@ -12,9 +12,17 @@ struct SupportView: View {
                 header
 
                 ForEach(store.upcomingBookings) { booking in
-                    SupportUpcomingCallCard(booking: booking) {
-                        activeCall = booking
-                    }
+                    SupportUpcomingCallCard(
+                        booking: booking,
+                        onJoin: { activeCall = booking },
+                        onReschedule: {
+                            bookingRequest = SupportBookingRequest(
+                                coach: booking.coach,
+                                slot: nil,
+                                rescheduling: booking
+                            )
+                        }
+                    )
                 }
 
                 if store.coaches.isEmpty {
@@ -33,7 +41,7 @@ struct SupportView: View {
                         )
                     }
 
-                    Text("Calls are private and audio only. You pay when you book, and the call happens here in the app.")
+                    Text("Calls are private and audio only. You pay when you book, and the call happens here in the app. Calls can be rescheduled for free but not refunded.")
                         .font(RidgitsTypography.caption(12))
                         .foregroundStyle(RidgitsColors.textMuted)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -56,7 +64,11 @@ struct SupportView: View {
         }
         .task { await store.loadIfNeeded() }
         .sheet(item: $bookingRequest) { request in
-            SupportBookingSheet(coach: request.coach, initialSlot: request.slot)
+            SupportBookingSheet(
+                coach: request.coach,
+                initialSlot: request.slot,
+                rescheduling: request.rescheduling
+            )
                 .environmentObject(store)
         }
         .fullScreenCover(item: $activeCall) { booking in
@@ -193,6 +205,7 @@ struct SupportCoachCard: View {
 struct SupportUpcomingCallCard: View {
     let booking: SupportBooking
     let onJoin: () -> Void
+    let onReschedule: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -223,6 +236,20 @@ struct SupportUpcomingCallCard: View {
                 .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
             }
             .buttonStyle(RidgitsHapticPrimaryButtonStyle())
+
+            Button(action: onReschedule) {
+                Text("Reschedule")
+                    .font(RidgitsTypography.label(14))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 40)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: RidgitsRadius.md)
+                            .stroke(Color.white.opacity(0.28), lineWidth: 1)
+                    )
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(RidgitsHapticPlainButtonStyle())
         }
         .padding(16)
         .background(RidgitsColors.charcoal)

@@ -61,4 +61,18 @@ final class SupportStore: ObservableObject {
         slotsByCoach[coach.id]?.removeAll { $0.id == slot.id }
         return booking
     }
+
+    /// Moves a booking to a new slot with the same coach and frees the old time.
+    func reschedule(_ booking: SupportBooking, to slot: SupportSlot) async throws -> SupportBooking {
+        try await service.reschedule(bookingId: booking.id, to: slot)
+        let moved = SupportBooking(id: booking.id, coach: booking.coach, slot: slot)
+        if let index = bookings.firstIndex(where: { $0.id == booking.id }) {
+            bookings[index] = moved
+        } else {
+            bookings.append(moved)
+        }
+        slotsByCoach[booking.coach.id]?.removeAll { $0.id == slot.id }
+        slotsByCoach[booking.coach.id]?.append(booking.slot)
+        return moved
+    }
 }

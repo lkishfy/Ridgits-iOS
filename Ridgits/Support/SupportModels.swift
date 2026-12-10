@@ -52,8 +52,13 @@ struct SupportBooking: Identifiable, Hashable {
 struct SupportBookingRequest: Identifiable {
     let coach: SupportCoach
     let slot: SupportSlot?
+    /// Set when moving an existing call instead of booking a new one.
+    var rescheduling: SupportBooking?
 
-    var id: String { slot?.id ?? coach.id }
+    var id: String {
+        if let rescheduling { return "reschedule-\(rescheduling.id)" }
+        return slot?.id ?? coach.id
+    }
 }
 
 // MARK: - Service seam
@@ -64,6 +69,8 @@ protocol SupportService {
     func fetchAvailability(coachId: String) async throws -> [SupportSlot]
     /// Takes payment and reserves the slot. Returns the booking id.
     func book(slot: SupportSlot) async throws -> String
+    /// Moves a paid booking to another open slot. No charge and no refund.
+    func reschedule(bookingId: String, to slot: SupportSlot) async throws
 }
 
 /// Placeholder data so the UI can be built and reviewed before a backend exists.
@@ -73,14 +80,14 @@ struct MockSupportService: SupportService {
             SupportCoach(
                 id: "tanya",
                 firstName: "Tanya",
-                bio: "Tanya has been married for 6 years and specializes in serious relationships.",
+                bio: "Tanya has been married for six years and specializes in serious relationships. Book a call when you want something that lasts: working out whether this person is ready to commit, how to ask for more without pushing them away, and what a healthy long-term relationship looks like day to day.",
                 avatarBackgroundHex: 0xD8EDDF,
                 avatarForegroundHex: 0x1B4332
             ),
             SupportCoach(
                 id: "jillian",
                 firstName: "Jillian",
-                bio: "",
+                bio: "Jillian is the call to book when you're in the in-between: you're seeing someone, it isn't defined, and you can't tell where you stand. Bring the texts, the mixed signals and the questions you can't ask your friends, and leave with a clear next step.",
                 avatarBackgroundHex: 0xFDE8D8,
                 avatarForegroundHex: 0x9A3412
             ),
@@ -127,5 +134,9 @@ struct MockSupportService: SupportService {
     func book(slot: SupportSlot) async throws -> String {
         try await Task.sleep(for: .seconds(1.2))
         return UUID().uuidString
+    }
+
+    func reschedule(bookingId: String, to slot: SupportSlot) async throws {
+        try await Task.sleep(for: .seconds(0.9))
     }
 }
