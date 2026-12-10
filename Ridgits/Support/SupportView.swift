@@ -9,8 +9,6 @@ struct SupportView: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 20) {
-                header
-
                 ForEach(store.upcomingBookings) { booking in
                     SupportUpcomingCallCard(
                         booking: booking,
@@ -49,19 +47,13 @@ struct SupportView: View {
             }
             .ridgitsTabBarScrollTracking()
             .padding(.horizontal, 16)
-            .padding(.top, 12)
+            .padding(.top, 8)
             .ridgitsFloatingTabBarPadding()
         }
         .coordinateSpace(name: "ridgitsTabScroll")
         .background(RidgitsColors.feedBackground)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                Text("Support")
-                    .font(RidgitsTypography.navLabel(15))
-                    .foregroundStyle(RidgitsColors.textHeadline)
-            }
-        }
+        .toolbar(.hidden, for: .navigationBar)
+        .safeAreaInset(edge: .top, spacing: 0) { header }
         .task { await store.loadIfNeeded() }
         .sheet(item: $bookingRequest) { request in
             SupportBookingSheet(
@@ -76,10 +68,17 @@ struct SupportView: View {
         }
     }
 
+    /// Pinned title in the navigation bar's place, left aligned.
     private var header: some View {
         Text("Situationship Support")
-            .font(RidgitsTypography.headline(24))
+            .font(RidgitsTypography.headline(22))
             .foregroundStyle(RidgitsColors.textHeadline)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 10)
+            .background(RidgitsColors.feedBackground)
+            .accessibilityAddTraits(.isHeader)
     }
 
     @ViewBuilder
