@@ -137,6 +137,9 @@ struct DashboardView: View {
             case .pack(let id):
                 selectedTab = RidgitsTab.home.rawValue
                 openPackFromDeepLink(packId: id)
+            case .support:
+                selectedTab = RidgitsTab.support.rawValue
+                Task { await supportStore.load() }
             }
             deepLinkRouter.clearPendingRoute()
         }
