@@ -12,8 +12,8 @@ enum SupportSession {
 struct SupportCoach: Identifiable, Hashable {
     let id: String
     let firstName: String
-    let tagline: String
-    let helpsWith: [String]
+    /// Short bio shown on the card. Empty hides it.
+    let bio: String
     let avatarBackgroundHex: UInt32
     let avatarForegroundHex: UInt32
 
@@ -73,24 +73,14 @@ struct MockSupportService: SupportService {
             SupportCoach(
                 id: "tanya",
                 firstName: "Tanya",
-                tagline: "For when you can't tell what this is, or what you want it to be.",
-                helpsWith: [
-                    "Reading mixed signals and hot-and-cold behavior",
-                    "Deciding whether to define it, stay, or walk away",
-                    "Planning the \"what are we\" conversation",
-                ],
+                bio: "Tanya has been married for 6 years and specializes in serious relationships.",
                 avatarBackgroundHex: 0xD8EDDF,
                 avatarForegroundHex: 0x1B4332
             ),
             SupportCoach(
                 id: "jillian",
                 firstName: "Jillian",
-                tagline: "For when you know how you feel but can't find the words.",
-                helpsWith: [
-                    "Drafting the text or talk you've been putting off",
-                    "Setting boundaries without starting a fight",
-                    "Moving on after a situationship ends",
-                ],
+                bio: "",
                 avatarBackgroundHex: 0xFDE8D8,
                 avatarForegroundHex: 0x9A3412
             ),

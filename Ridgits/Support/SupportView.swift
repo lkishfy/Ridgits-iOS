@@ -134,26 +134,11 @@ struct SupportCoachCard: View {
                     }
                 }
 
-                Text(coach.tagline)
-                    .font(RidgitsTypography.body(15))
-                    .foregroundStyle(RidgitsColors.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("How \(coach.firstName) can help")
-                        .font(RidgitsTypography.label(13))
-                        .foregroundStyle(RidgitsColors.textHeadline)
-                    ForEach(coach.helpsWith, id: \.self) { item in
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Image(systemName: "checkmark")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(RidgitsColors.forestGreen)
-                            Text(item)
-                                .font(RidgitsTypography.body(14))
-                                .foregroundStyle(RidgitsColors.textSecondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                    }
+                if !coach.bio.isEmpty {
+                    Text(coach.bio)
+                        .font(RidgitsTypography.body(15))
+                        .foregroundStyle(RidgitsColors.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
 
                 RidgitsSectionDivider()
