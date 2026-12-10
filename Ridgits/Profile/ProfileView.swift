@@ -135,7 +135,7 @@ struct ProfileView: View {
                                 .font(RidgitsTypography.label(14))
                                 .foregroundStyle(RidgitsColors.textHeadline)
                         }
-                        Text("Ridgits+, Premium, and Ultra")
+                        Text("Ridgits+, Premium, Ultra, and Ultimate")
                             .font(RidgitsTypography.caption(12))
                             .foregroundStyle(RidgitsColors.textSecondary)
                     }

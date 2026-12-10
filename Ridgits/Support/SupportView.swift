@@ -95,6 +95,7 @@ struct SupportView: View {
                         SupportCoachCard(
                             coach: coach,
                             days: store.days(for: coach),
+                            hasPaidCall: store.bookingUsesExistingCredit,
                             onPickSlot: { slot in
                                 bookingRequest = SupportBookingRequest(coach: coach, slot: slot)
                             },
@@ -174,6 +175,8 @@ struct SupportView: View {
 struct SupportCoachCard: View {
     let coach: SupportCoach
     let days: [SupportDay]
+    /// True when the member already holds a call, bought earlier or included with Ultimate.
+    var hasPaidCall = false
     let onPickSlot: (SupportSlot) -> Void
     let onSeeAllTimes: () -> Void
 
@@ -198,7 +201,7 @@ struct SupportCoachCard: View {
                         .foregroundStyle(RidgitsColors.textHeadline)
                     Spacer(minLength: 8)
                     VStack(alignment: .trailing, spacing: 2) {
-                        Text(SupportSession.priceLabel)
+                        Text(hasPaidCall ? "Included" : SupportSession.priceLabel)
                             .font(RidgitsTypography.headline(18))
                             .foregroundStyle(RidgitsColors.textHeadline)
                         Text(SupportSession.durationLabel)
