@@ -7,6 +7,8 @@ struct RidgitsAccountAccess: Decodable {
     let subscriptionExpiresAt: String?
     let subscriptionSource: String?
     let subscriptionTier: String?
+    /// `ultimate` for Ridgits Ultimate, which the server stores as the Ultra tier.
+    var subscriptionPlan: String? = nil
     let identityVerificationStatus: String?
     let identityVerifiedAt: String?
     let phoneVerificationStatus: String?
@@ -99,6 +101,7 @@ final class RidgitsAPIClient {
             subscriptionExpiresAt: data["subscriptionExpiresAt"] as? String,
             subscriptionSource: data["subscriptionSource"] as? String,
             subscriptionTier: data["subscriptionTier"] as? String,
+            subscriptionPlan: data["subscriptionPlan"] as? String,
             identityVerificationStatus: data["identityVerificationStatus"] as? String,
             identityVerifiedAt: data["identityVerifiedAt"] as? String,
             phoneVerificationStatus: data["phoneVerificationStatus"] as? String,

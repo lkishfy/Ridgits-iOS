@@ -748,7 +748,10 @@ extension RidgitsMatch {
             sameMetro: dict["sameMetro"] as? Bool ?? false,
             compatibility: parsedCompatibility,
             about: about,
-            subscriptionTier: dict["subscriptionTier"] as? String,
+            subscriptionTier: RidgitsSubscriptionTier.storedValue(
+                tier: dict["subscriptionTier"] as? String,
+                plan: dict["subscriptionPlan"] as? String
+            ),
             profilePhotoVerified: dict["profilePhotoVerified"] as? Bool,
             activeRidgitId: activeRidgitId
         )

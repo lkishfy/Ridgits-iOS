@@ -24,7 +24,7 @@ struct RidgitsNearbySearchAccess: Equatable {
         switch tier {
         case .plus:
             return RidgitsNearbyAccess.plusMinRadiusMiles
-        case .premium, .ultra:
+        case .premium, .ultra, .ultimate:
             return 0
         default:
             return RidgitsNearbyAccess.freeMinRadiusMiles
@@ -47,7 +47,7 @@ struct RidgitsNearbySearchAccess: Equatable {
 
     /// Same-metro search (0 mi preset) requires Premium or Ultra.
     var canAccessMetroSearch: Bool {
-        hasMembership && (tier == .premium || tier == .ultra)
+        hasMembership && tier.rank >= RidgitsSubscriptionTier.premium.rank
     }
 
     /// Subscription tier to upsell when a locked radius preset is tapped.
@@ -176,7 +176,7 @@ enum RidgitsNearbyAccess {
     /// Minimum distance (mi) the user's tier can message.
     static func messageDistanceFloor(for tier: RidgitsSubscriptionTier) -> Int {
         switch tier {
-        case .premium, .ultra:
+        case .premium, .ultra, .ultimate:
             return 0
         case .plus:
             return plusMinRadiusMiles

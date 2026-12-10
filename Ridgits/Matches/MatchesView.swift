@@ -410,7 +410,7 @@ struct MatchesView: View {
                 return RidgitsNearbyAccess.premiumMetroTeaserSubheadline() + " Upgrade to Premium to unlock metro search and messaging."
             }
             return RidgitsNearbyAccess.premiumMetroTeaserSubheadline() + " Upgrade to Premium to unlock metro search."
-        case .ultra:
+        case .ultra, .ultimate:
             return "Ultra includes metro search and the full 0–150 mile range."
         default:
             return "Upgrade to search closer."

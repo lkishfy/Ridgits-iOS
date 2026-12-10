@@ -17,7 +17,7 @@ struct SubscriptionPaywallView: View {
     @State private var showManageSubscriptionSheet = false
     @State private var membershipTierAtOpen: RidgitsSubscriptionTier?
 
-    private let tiers: [RidgitsSubscriptionTier] = [.plus, .premium, .ultra]
+    private let tiers: [RidgitsSubscriptionTier] = [.plus, .premium, .ultra, .ultimate]
     private var billing: RidgitsSubscriptionBilling { .yearly }
 
     private var displayedTiers: [RidgitsSubscriptionTier] {
@@ -249,7 +249,10 @@ struct SubscriptionPaywallView: View {
     }
 
     private func tierCard(_ tier: RidgitsSubscriptionTier) -> some View {
-        let activeBilling = RidgitsSubscriptionCatalog.offersMonthlySubscriptions ? selectedBilling : billing
+        // Ultimate is sold monthly; the other plans follow the paywall's billing choice.
+        let activeBilling: RidgitsSubscriptionBilling = tier == .ultimate
+            ? .monthly
+            : (RidgitsSubscriptionCatalog.offersMonthlySubscriptions ? selectedBilling : billing)
         let isCurrent = ridgitsStore.isMembershipActive && ridgitsStore.membershipTier == tier
         let canPurchase = ridgitsStore.canUpgrade(to: tier)
         let resolvedUltraVariant = tier == .ultra && activeBilling == .yearly ? ultraYearlyVariant : .standard
@@ -425,6 +428,7 @@ struct SubscriptionPaywallView: View {
         case .plus: return "Get Ridgits+"
         case .premium: return "Get Premium"
         case .ultra: return "Get Ultra"
+        case .ultimate: return "Get Ultimate"
         default: return "Subscribe"
         }
     }

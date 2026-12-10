@@ -10,6 +10,8 @@ enum RidgitsProductID {
     static let plusYearly = "Plus"
     static let premiumYearly = "Premium"
     static let ultraYearly = "Ultra"
+    /// Ridgits Ultimate — $79.99/month. Everything in Ultra plus one Situationship Support call a month.
+    static let ultimateMonthly = "Ultimate"
 
     // MARK: - Legacy auto-renewable subscriptions (grandfather existing subscribers)
     static let plusMonthly = "RidgitsPlusMonthly999"

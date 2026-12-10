@@ -19,7 +19,8 @@ final class SupportStore: ObservableObject {
     @Published private var slotsByCoach: [String: [SupportSlot]] = [:]
 
     private let service: SupportService
-    private var hasLoaded = false
+    /// True once a load has finished, so an empty list can be told apart from one still loading.
+    @Published private(set) var hasLoaded = false
     /// Used to buy a call through the App Store when the member has no credit.
     private weak var ridgitsStore: RidgitsStore?
 

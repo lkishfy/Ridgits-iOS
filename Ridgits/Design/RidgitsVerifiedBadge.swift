@@ -15,7 +15,15 @@ struct RidgitsVerifiedBadge: View {
     }
 
     var body: some View {
-        if tier.showsVerifiedBadge, let assetName = tier.badgeAssetName {
+        if tier == .ultimate {
+            // Ultimate's own look: a black seal with a gold check, where the other tiers use coloured seals.
+            Image(systemName: "checkmark.seal.fill")
+                .symbolRenderingMode(.palette)
+                .foregroundStyle(Color(hex: 0xE8C875), Color(hex: 0x0A0A0A))
+                .font(.system(size: size * 0.98, weight: .semibold))
+                .frame(width: size, height: size)
+                .accessibilityLabel("\(tier.displayName) subscriber")
+        } else if tier.showsVerifiedBadge, let assetName = tier.badgeAssetName {
             Image(assetName)
                 .resizable()
                 .scaledToFit()
@@ -28,7 +36,7 @@ struct RidgitsVerifiedBadge: View {
 extension RidgitsSubscriptionTier {
     var showsVerifiedBadge: Bool {
         switch self {
-        case .plus, .premium, .ultra: return true
+        case .plus, .premium, .ultra, .ultimate: return true
         case .free: return false
         }
     }
@@ -38,7 +46,7 @@ extension RidgitsSubscriptionTier {
         case .plus: return "VerifiedBadgePlus"
         case .premium: return "VerifiedBadgePremium"
         case .ultra: return "VerifiedBadgeUltra"
-        case .free: return nil
+        case .ultimate, .free: return nil
         }
     }
 
@@ -48,6 +56,7 @@ extension RidgitsSubscriptionTier {
         case .plus: return "Ridgits+"
         case .premium: return "Premium"
         case .ultra: return "Ultra"
+        case .ultimate: return "Ultimate"
         }
     }
 
@@ -57,6 +66,7 @@ extension RidgitsSubscriptionTier {
         case .plus: return Color(hex: 0x737373)
         case .premium: return RidgitsColors.primaryBlue
         case .ultra: return Color(hex: 0xC09F6D)
+        case .ultimate: return Color(hex: 0x0A0A0A)
         }
     }
 
@@ -66,6 +76,7 @@ extension RidgitsSubscriptionTier {
         case .plus: return Color(hex: 0x525252)
         case .premium: return Color(hex: 0x0052CC)
         case .ultra: return Color(hex: 0x8A7349)
+        case .ultimate: return Color(hex: 0x000000)
         }
     }
 
@@ -75,6 +86,7 @@ extension RidgitsSubscriptionTier {
         case .plus: return Color(hex: 0xF5F5F5)
         case .premium: return Color(hex: 0xE6F0FF)
         case .ultra: return Color(hex: 0xF5EFE4)
+        case .ultimate: return Color(hex: 0xF3EEDF)
         }
     }
 

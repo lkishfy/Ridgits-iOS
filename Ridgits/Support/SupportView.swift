@@ -147,6 +147,19 @@ struct SupportView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
+        } else if store.hasLoaded {
+            RidgitsCard {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("No one is taking calls right now")
+                        .font(RidgitsTypography.headline(16))
+                        .foregroundStyle(RidgitsColors.textHeadline)
+                    Text("Consultants will show up here as soon as they have open times. Pull down to check again.")
+                        .font(RidgitsTypography.body(14))
+                        .foregroundStyle(RidgitsColors.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
         } else {
             ProgressView()
                 .tint(RidgitsColors.textSecondary)

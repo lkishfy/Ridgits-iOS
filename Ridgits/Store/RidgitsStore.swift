@@ -222,7 +222,7 @@ final class RidgitsStore: ObservableObject {
         billing: RidgitsSubscriptionBilling,
         ultraYearlyVariant: RidgitsSubscriptionCatalog.UltraYearlyVariant = .standard
     ) async -> Bool {
-        guard RidgitsSubscriptionCatalog.offersMonthlySubscriptions || billing == .yearly else {
+        guard RidgitsSubscriptionCatalog.offersMonthlySubscriptions || billing == .yearly || tier == .ultimate else {
             purchaseError = "Only yearly plans are available in the app right now."
             return false
         }
@@ -679,7 +679,10 @@ final class RidgitsStore: ObservableObject {
                 access.subscriptionSource = source
             }
 
-            let serverTier = RidgitsSubscriptionTier.from(stored: account.subscriptionTier)
+            // The server reports Ultimate as the Ultra tier with an ultimate plan.
+            let serverTier = RidgitsSubscriptionTier.from(
+                stored: RidgitsSubscriptionTier.storedValue(tier: account.subscriptionTier, plan: account.subscriptionPlan)
+            )
             let mergedTier: RidgitsSubscriptionTier
             if account.hasNearbyAccess || storeKitSubscribed {
                 mergedTier = storeKitTier.rank >= serverTier.rank ? storeKitTier : serverTier

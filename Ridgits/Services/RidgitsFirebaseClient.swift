@@ -796,7 +796,7 @@ final class RidgitsFirebaseClient {
               let data = doc.data() else { return false }
         if data["subscriptionStatus"] as? String == "active" { return true }
         let tier = data["subscriptionTier"] as? String ?? "free"
-        return tier == "premium" || tier == "ultra" || tier == "plus"
+        return tier == "premium" || tier == "ultra" || tier == "ultimate" || tier == "plus"
     }
 
     func findMatches(

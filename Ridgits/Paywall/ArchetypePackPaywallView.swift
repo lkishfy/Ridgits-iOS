@@ -82,7 +82,7 @@ struct ArchetypePackPaywallView: View {
 
     private var showsSubscriptionOption: Bool {
         if pack.ultraOnly {
-            return ridgitsStore.membershipTier != .ultra
+            return !ridgitsStore.membershipTier.includesUltra
         }
         return ridgitsStore.membershipTier.rank < RidgitsSubscriptionTier.premium.rank
     }

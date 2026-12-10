@@ -158,7 +158,7 @@ struct MakeRidgitView: View {
     }
 
     private func handleRidgitLimitReached() {
-        if ridgitsStore.membershipTier == .ultra && ridgitsStore.isMembershipActive {
+        if ridgitsStore.membershipTier.includesUltra && ridgitsStore.isMembershipActive {
             showRidgitLimitAlert = true
         } else {
             showRidgitLimitPaywall = true
