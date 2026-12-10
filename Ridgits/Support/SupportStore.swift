@@ -8,6 +8,8 @@ final class SupportStore: ObservableObject {
     @Published private(set) var loadFailed = false
     /// Calls the member has paid for and not yet booked.
     @Published private(set) var callCredits = 0
+    /// Set when the signed-in person is a coach: their upcoming calls, soonest first.
+    @Published private(set) var coachCalls: [SupportCoachCall]?
 
     @Published private var slotsByCoach: [String: [SupportSlot]] = [:]
 
@@ -58,6 +60,8 @@ final class SupportStore: ObservableObject {
             // Sample data has no server copy of bookings, so keep what was booked this session.
             if service.chargesCallCredits { bookings = loadedBookings }
             hasLoaded = true
+            // The coach schedule is extra; a failure here must not hide the rest of the tab.
+            coachCalls = (try? await service.fetchCoachSchedule()) ?? coachCalls
         } catch {
             loadFailed = coaches.isEmpty
         }

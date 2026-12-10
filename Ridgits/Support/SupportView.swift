@@ -5,15 +5,21 @@ struct SupportView: View {
     @EnvironmentObject private var ridgitsStore: RidgitsStore
 
     @State private var bookingRequest: SupportBookingRequest?
-    @State private var activeCall: SupportBooking?
+    @State private var activeCall: SupportCallTarget?
 
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 20) {
+                if let coachCalls = store.coachCalls {
+                    SupportCoachScheduleCard(calls: coachCalls) { call in
+                        activeCall = call.callTarget
+                    }
+                }
+
                 ForEach(store.upcomingBookings) { booking in
                     SupportUpcomingCallCard(
                         booking: booking,
-                        onJoin: { activeCall = booking },
+                        onJoin: { activeCall = booking.callTarget },
                         onReschedule: {
                             bookingRequest = SupportBookingRequest(
                                 coach: booking.coach,
@@ -40,7 +46,7 @@ struct SupportView: View {
                         )
                     }
 
-                    Text("Calls are private and audio only. You pay when you book, and the call happens here in the app. Calls can be rescheduled for free but not refunded.")
+                    Text("You talk live with a real person, not an AI. Calls are private, audio only, and happen here in the app. They are recorded and transcribed. You pay when you book; calls can be rescheduled for free but not refunded.")
                         .font(RidgitsTypography.caption(12))
                         .foregroundStyle(RidgitsColors.textMuted)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -68,8 +74,8 @@ struct SupportView: View {
             )
                 .environmentObject(store)
         }
-        .fullScreenCover(item: $activeCall) { booking in
-            SupportCallView(booking: booking)
+        .fullScreenCover(item: $activeCall) { target in
+            SupportCallView(target: target)
         }
     }
 
@@ -200,6 +206,62 @@ struct SupportCoachCard: View {
             Text("\(coach.firstName) has no open times in the next two weeks.")
                 .font(RidgitsTypography.body(14))
                 .foregroundStyle(RidgitsColors.textSecondary)
+        }
+    }
+}
+
+// MARK: - Coach schedule
+
+/// Shown only to a coach: the calls members have booked with them.
+struct SupportCoachScheduleCard: View {
+    let calls: [SupportCoachCall]
+    let onStart: (SupportCoachCall) -> Void
+
+    var body: some View {
+        RidgitsCard {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Your calls")
+                    .font(RidgitsTypography.headline(18))
+                    .foregroundStyle(RidgitsColors.textHeadline)
+
+                if calls.isEmpty {
+                    Text("No calls are booked with you yet. New bookings show up here.")
+                        .font(RidgitsTypography.body(14))
+                        .foregroundStyle(RidgitsColors.textSecondary)
+                } else {
+                    ForEach(Array(calls.enumerated()), id: \.element.id) { index, call in
+                        if index > 0 { RidgitsSectionDivider() }
+                        HStack(spacing: 12) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(call.memberName)
+                                    .font(RidgitsTypography.label(15))
+                                    .foregroundStyle(RidgitsColors.textHeadline)
+                                Text("\(call.dayLabel) at \(call.timeLabel)")
+                                    .font(RidgitsTypography.body(13))
+                                    .foregroundStyle(RidgitsColors.textSecondary)
+                            }
+                            Spacer(minLength: 8)
+                            Button {
+                                onStart(call)
+                            } label: {
+                                HStack(spacing: 6) {
+                                    Image(systemName: "phone.fill")
+                                        .font(.system(size: 11, weight: .semibold))
+                                    Text("Start call")
+                                        .font(RidgitsTypography.label(13))
+                                }
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 14)
+                                .frame(height: 36)
+                                .background(RidgitsColors.ctaBlack)
+                                .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
+                            }
+                            .buttonStyle(RidgitsHapticPrimaryButtonStyle())
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

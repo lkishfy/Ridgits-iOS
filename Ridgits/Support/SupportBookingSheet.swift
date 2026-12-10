@@ -209,7 +209,7 @@ struct SupportBookingSheet: View {
     private var policyNote: String {
         isRescheduling
             ? "Rescheduling is free. Calls can't be refunded."
-            : "No refunds. If something comes up, you can reschedule for free."
+            : "You'll talk live with \(coach.firstName), a real person. Calls are recorded and transcribed. No refunds; if something comes up, you can reschedule for free."
     }
 
     private var submitBar: some View {

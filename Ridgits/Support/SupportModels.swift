@@ -56,6 +56,43 @@ struct SupportBooking: Identifiable, Hashable {
     var status: SupportBookingStatus = .confirmed
 }
 
+/// A call on a coach's schedule, as the coach sees it.
+struct SupportCoachCall: Identifiable, Hashable {
+    let id: String
+    let memberName: String
+    let start: Date
+    let end: Date
+
+    var timeLabel: String { start.formatted(date: .omitted, time: .shortened) }
+    var dayLabel: String {
+        Calendar.current.isDateInToday(start)
+            ? "Today"
+            : start.formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
+    }
+
+    var callTarget: SupportCallTarget {
+        SupportCallTarget(
+            bookingId: id,
+            name: memberName,
+            avatarBackgroundHex: 0xE5E5E5,
+            avatarForegroundHex: 0x0A0A0A,
+            scheduledEnd: end
+        )
+    }
+}
+
+extension SupportBooking {
+    var callTarget: SupportCallTarget {
+        SupportCallTarget(
+            bookingId: id,
+            name: coach.firstName,
+            avatarBackgroundHex: coach.avatarBackgroundHex,
+            avatarForegroundHex: coach.avatarForegroundHex,
+            scheduledEnd: slot.end
+        )
+    }
+}
+
 /// What the booking sheet opens with: a coach, and optionally a time already picked on the card.
 struct SupportBookingRequest: Identifiable {
     let coach: SupportCoach
@@ -103,6 +140,8 @@ protocol SupportService {
     func book(slot: SupportSlot, coach: SupportCoach) async throws -> SupportBooking
     /// Moves a paid booking to another open slot. No charge and no refund.
     func reschedule(_ booking: SupportBooking, to slot: SupportSlot) async throws -> SupportBooking
+    /// The signed-in coach's upcoming calls, or nil when the person is not a coach.
+    func fetchCoachSchedule() async throws -> [SupportCoachCall]?
 }
 
 // MARK: - Live service (ridgits-api, Calendly-backed)
@@ -158,6 +197,17 @@ struct LiveSupportService: SupportService {
         guard let item = json["booking"] as? [String: Any],
               let moved = Self.booking(item, coaches: [booking.coach]) else { throw RidgitsError.decoding }
         return moved
+    }
+
+    func fetchCoachSchedule() async throws -> [SupportCoachCall]? {
+        let json = try await RidgitsAPIClient.shared.fetchSupportCoachSchedule()
+        guard json["isCoach"] as? Bool == true else { return nil }
+        return (json["calls"] as? [[String: Any]] ?? []).compactMap { item in
+            guard let id = item["id"] as? String,
+                  let start = Self.date(item["startTime"] as? String ?? ""),
+                  let end = Self.date(item["endTime"] as? String ?? "") else { return nil }
+            return SupportCoachCall(id: id, memberName: item["memberName"] as? String ?? "Member", start: start, end: end)
+        }
     }
 
     private static func booking(_ item: [String: Any], coaches: [SupportCoach]) -> SupportBooking? {
@@ -235,6 +285,8 @@ struct MockSupportService: SupportService {
         try await Task.sleep(for: .seconds(0.9))
         return SupportBooking(id: booking.id, coach: booking.coach, slot: slot)
     }
+
+    func fetchCoachSchedule() async throws -> [SupportCoachCall]? { nil }
 
     private static func availability(coachId: String) -> [SupportSlot] {
         let calendar = Calendar.current

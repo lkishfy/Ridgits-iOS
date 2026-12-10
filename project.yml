@@ -14,6 +14,9 @@ packages:
   PostHog:
     url: https://github.com/PostHog/posthog-ios
     from: 3.28.0
+  LiveKit:
+    url: https://github.com/livekit/client-sdk-swift
+    from: 2.21.0
 targets:
   Ridgits:
     type: application
@@ -55,6 +58,8 @@ targets:
         product: GoogleSignIn
       - package: PostHog
         product: PostHog
+      - package: LiveKit
+        product: LiveKit
 schemes:
   Ridgits:
     build:

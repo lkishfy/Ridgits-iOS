@@ -1,25 +1,19 @@
 import SwiftUI
 
-/// Audio-only call screen. The connection is simulated until a voice backend is wired in;
-/// the mute, speaker and end controls only change this screen's state.
+/// Audio-only call screen for a member or a coach. With live booking on it joins the real
+/// call; in sample mode it only acts like one.
 struct SupportCallView: View {
-    let booking: SupportBooking
+    let target: SupportCallTarget
 
     @Environment(\.dismiss) private var dismiss
+    @StateObject private var session = SupportCallSession()
 
-    private enum Phase {
-        case connecting
-        case connected
-        case ended
-    }
-
-    @State private var phase: Phase = .connecting
-    @State private var secondsLeft = SupportSession.durationMinutes * 60
-    @State private var isMuted = false
-    @State private var isSpeakerOn = false
+    @State private var now = Date()
+    @State private var simulatedSecondsLeft = SupportSession.durationMinutes * 60
     @State private var isPulsing = false
 
     private let ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+    private var isLive: Bool { RidgitsFeatureFlags.supportLiveBookingEnabled }
 
     var body: some View {
         ZStack {
@@ -40,54 +34,94 @@ struct SupportCallView: View {
                 avatar
 
                 VStack(spacing: 8) {
-                    Text(booking.coach.firstName)
+                    Text(target.name)
                         .font(RidgitsTypography.heroTitle(34))
                         .foregroundStyle(.white)
                     Text(statusText)
                         .font(RidgitsTypography.body(16))
                         .monospacedDigit()
                         .foregroundStyle(.white.opacity(0.65))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                         .contentTransition(.numericText())
                 }
                 .padding(.top, 28)
 
                 Spacer()
 
-                controls
+                if case .failed = session.phase {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Text("Close")
+                            .font(RidgitsTypography.label(15))
+                            .foregroundStyle(RidgitsColors.textHeadline)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 48)
+                            .background(Color.white)
+                            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
+                    }
+                    .buttonStyle(RidgitsHapticPlainButtonStyle())
                     .padding(.bottom, 28)
+                } else {
+                    controls
+                        .padding(.bottom, 28)
+                }
             }
             .padding(.horizontal, 24)
         }
         .preferredColorScheme(.dark)
         .task {
             isPulsing = true
-            try? await Task.sleep(for: .seconds(2))
-            if phase == .connecting {
-                RidgitsHaptics.play(.success)
-                withAnimation(.easeInOut(duration: 0.3)) { phase = .connected }
+            if isLive {
+                await session.start(bookingId: target.bookingId)
+            } else {
+                await session.startSimulated()
             }
         }
-        .onReceive(ticker) { _ in
-            guard phase == .connected else { return }
-            if secondsLeft > 0 {
-                secondsLeft -= 1
+        .onChange(of: session.phase) { _, phase in
+            switch phase {
+            case .connected: RidgitsHaptics.play(.success)
+            case .failed: RidgitsHaptics.play(.error)
+            default: break
+            }
+        }
+        .onReceive(ticker) { date in
+            now = date
+            guard !isLive, session.phase == .connected else { return }
+            if simulatedSecondsLeft > 0 {
+                simulatedSecondsLeft -= 1
             } else {
                 endCall()
             }
         }
+        .onDisappear {
+            Task { await session.end() }
+        }
+    }
+
+    private var secondsLeft: Int {
+        isLive ? max(0, Int(target.scheduledEnd.timeIntervalSince(now))) : simulatedSecondsLeft
     }
 
     private var statusText: String {
-        switch phase {
+        switch session.phase {
         case .connecting: return "Connecting…"
-        case .connected: return "\(Self.clock(secondsLeft)) left"
+        case .waiting: return "Waiting for \(target.name) to join…"
+        case .connected:
+            return secondsLeft > 0 ? "\(Self.clock(secondsLeft)) left" : "Time's up. Wrap up when you're ready."
         case .ended: return "Call ended"
+        case .failed(let message): return message
         }
+    }
+
+    private var isActive: Bool {
+        session.phase == .connected || session.phase == .waiting
     }
 
     private var avatar: some View {
         ZStack {
-            if phase != .ended {
+            if session.phase == .connecting || isActive {
                 ForEach(0..<2, id: \.self) { ring in
                     Circle()
                         .stroke(Color.white.opacity(0.14), lineWidth: 1)
@@ -102,7 +136,15 @@ struct SupportCallView: View {
                         )
                 }
             }
-            SupportCoachAvatar(coach: booking.coach, size: 132)
+            Circle()
+                .fill(Color(hex: target.avatarBackgroundHex))
+                .frame(width: 132, height: 132)
+                .overlay(
+                    Text(target.initial)
+                        .font(.system(size: 56, weight: .semibold))
+                        .foregroundStyle(Color(hex: target.avatarForegroundHex))
+                )
+                .accessibilityHidden(true)
         }
         .frame(width: 240, height: 240)
     }
@@ -110,14 +152,14 @@ struct SupportCallView: View {
     private var controls: some View {
         HStack(spacing: 28) {
             callControl(
-                icon: isMuted ? "mic.slash.fill" : "mic.fill",
-                label: isMuted ? "Unmute" : "Mute",
-                isOn: isMuted
+                icon: session.isMuted ? "mic.slash.fill" : "mic.fill",
+                label: session.isMuted ? "Unmute" : "Mute",
+                isOn: session.isMuted
             ) {
-                isMuted.toggle()
+                session.toggleMute()
             }
-            .disabled(phase != .connected)
-            .opacity(phase == .connected ? 1 : 0.4)
+            .disabled(!isActive)
+            .opacity(isActive ? 1 : 0.4)
 
             Button(action: endCall) {
                 VStack(spacing: 8) {
@@ -138,14 +180,14 @@ struct SupportCallView: View {
             .accessibilityLabel("End call")
 
             callControl(
-                icon: isSpeakerOn ? "speaker.wave.3.fill" : "speaker.wave.1.fill",
+                icon: session.isSpeakerOn ? "speaker.wave.3.fill" : "speaker.wave.1.fill",
                 label: "Speaker",
-                isOn: isSpeakerOn
+                isOn: session.isSpeakerOn
             ) {
-                isSpeakerOn.toggle()
+                session.toggleSpeaker()
             }
-            .disabled(phase != .connected)
-            .opacity(phase == .connected ? 1 : 0.4)
+            .disabled(!isActive)
+            .opacity(isActive ? 1 : 0.4)
         }
     }
 
@@ -176,10 +218,9 @@ struct SupportCallView: View {
     }
 
     private func endCall() {
-        guard phase != .ended else { return }
-        withAnimation(.easeInOut(duration: 0.2)) { phase = .ended }
         Task {
-            try? await Task.sleep(for: .seconds(0.7))
+            await session.end()
+            try? await Task.sleep(for: .seconds(0.6))
             dismiss()
         }
     }

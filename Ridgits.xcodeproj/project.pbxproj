@@ -55,6 +55,7 @@
 		36AF3C47A8E4DF2AD152D948 /* IdentityVerificationRequiredSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 755C4B10093580AFAD4D6954 /* IdentityVerificationRequiredSheet.swift */; };
 		36C17DB5A978ECAF31A1BCF0 /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = 1D9574D7FAB4F09CB3C43CBC /* GoogleService-Info.plist */; };
 		36E835BE75F0953C8718EEC3 /* PostHog in Frameworks */ = {isa = PBXBuildFile; productRef = B4D8796FEF8F7A3E63736804 /* PostHog */; };
+		5A77C0DE00000000000000C2 /* LiveKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5A77C0DE00000000000000C1 /* LiveKit */; };
 		38207640E4E758A0978451DA /* FirebaseFunctions in Frameworks */ = {isa = PBXBuildFile; productRef = F4AA2E4257AAD42FCFE0CF42 /* FirebaseFunctions */; };
 		3AE13341B6595DCB7B7172D3 /* quiz_spicy_questions.json in Resources */ = {isa = PBXBuildFile; fileRef = 5FF3830EA99B85BB983761B6 /* quiz_spicy_questions.json */; };
 		3BE3E1C1C4375DFAB5BA2DB4 /* RidgitsDeepLinkRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8744E35D4A4D4590449F3F5 /* RidgitsDeepLinkRouter.swift */; };
@@ -158,6 +159,7 @@
 		5A77C0DE00000000000000B2 /* SupportModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A77C0DE00000000000000A2 /* SupportModels.swift */; };
 		5A77C0DE00000000000000B3 /* SupportStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A77C0DE00000000000000A3 /* SupportStore.swift */; };
 		5A77C0DE00000000000000B4 /* SupportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A77C0DE00000000000000A4 /* SupportView.swift */; };
+		5A77C0DE00000000000000B5 /* SupportCallSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A77C0DE00000000000000A5 /* SupportCallSession.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -306,6 +308,7 @@
 		5A77C0DE00000000000000A2 /* SupportModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportModels.swift; sourceTree = "<group>"; };
 		5A77C0DE00000000000000A3 /* SupportStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportStore.swift; sourceTree = "<group>"; };
 		5A77C0DE00000000000000A4 /* SupportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportView.swift; sourceTree = "<group>"; };
+		5A77C0DE00000000000000A5 /* SupportCallSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportCallSession.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -322,6 +325,7 @@
 				85FB925181885C6E39052B3F /* FirebaseStorage in Frameworks */,
 				E962CA4909B9DA85B9B57FAD /* GoogleSignIn in Frameworks */,
 				36E835BE75F0953C8718EEC3 /* PostHog in Frameworks */,
+				5A77C0DE00000000000000C2 /* LiveKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -672,6 +676,7 @@
 			children = (
 				5A77C0DE00000000000000A0 /* SupportBookingSheet.swift */,
 				5A77C0DE00000000000000A1 /* SupportCallView.swift */,
+				5A77C0DE00000000000000A5 /* SupportCallSession.swift */,
 				5A77C0DE00000000000000A2 /* SupportModels.swift */,
 				5A77C0DE00000000000000A3 /* SupportStore.swift */,
 				5A77C0DE00000000000000A4 /* SupportView.swift */,
@@ -705,6 +710,7 @@
 				826ECC07B38FF72BE29ED9F4 /* FirebaseStorage */,
 				EBA8CCEACD72FE9C8F1DD07E /* GoogleSignIn */,
 				B4D8796FEF8F7A3E63736804 /* PostHog */,
+				5A77C0DE00000000000000C1 /* LiveKit */,
 			);
 			productName = Ridgits;
 			productReference = 07DF792BAD9B3D9AD4656B0B /* Ridgits.app */;
@@ -734,6 +740,7 @@
 				6C932E4D857DF6F9D9550B9A /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 				6F7F33E89237648C796C959A /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
 				7664859C305C6CF1602543B8 /* XCRemoteSwiftPackageReference "posthog-ios" */,
+				5A77C0DE00000000000000C0 /* XCRemoteSwiftPackageReference "client-sdk-swift" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 1D1C292FB790A7826188E6FF /* Products */;
@@ -885,6 +892,7 @@
 				F8B3520EBD9E1706230A88E2 /* RidgitsQuickToolsService.swift in Sources */,
 				5A77C0DE00000000000000B0 /* SupportBookingSheet.swift in Sources */,
 				5A77C0DE00000000000000B1 /* SupportCallView.swift in Sources */,
+				5A77C0DE00000000000000B5 /* SupportCallSession.swift in Sources */,
 				5A77C0DE00000000000000B2 /* SupportModels.swift in Sources */,
 				5A77C0DE00000000000000B3 /* SupportStore.swift in Sources */,
 				5A77C0DE00000000000000B4 /* SupportView.swift in Sources */,
@@ -1113,6 +1121,14 @@
 				minimumVersion = 3.28.0;
 			};
 		};
+		5A77C0DE00000000000000C0 /* XCRemoteSwiftPackageReference "client-sdk-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/livekit/client-sdk-swift";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.21.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -1160,6 +1176,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 6C932E4D857DF6F9D9550B9A /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
 			productName = FirebaseFirestore;
+		};
+		5A77C0DE00000000000000C1 /* LiveKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5A77C0DE00000000000000C0 /* XCRemoteSwiftPackageReference "client-sdk-swift" */;
+			productName = LiveKit;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

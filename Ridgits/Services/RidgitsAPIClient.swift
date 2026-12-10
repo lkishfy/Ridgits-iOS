@@ -532,6 +532,16 @@ final class RidgitsAPIClient {
         )
     }
 
+    /// A short-lived pass into the booking's private audio room, for the member or their coach.
+    func joinSupportCall(bookingId: String) async throws -> [String: Any] {
+        try await authorizedRequest(path: "/api/support/calls/\(bookingId)/join", method: "POST", body: [:])
+    }
+
+    /// For a coach: their upcoming calls. For everyone else: `isCoach` is false.
+    func fetchSupportCoachSchedule() async throws -> [String: Any] {
+        try await authorizedRequest(path: "/api/support/coach", method: "GET", body: nil)
+    }
+
     private func parseMatches(_ value: Any?) -> [RidgitsMatch] {
         guard let matches = value as? [[String: Any]] else { return [] }
         return matches.compactMap(RidgitsMatch.fromDictionary)
