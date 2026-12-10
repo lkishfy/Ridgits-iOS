@@ -166,6 +166,8 @@ protocol SupportService {
     func fetchPastCalls() async throws -> [SupportPastCall]
     /// The transcript of one of the member's own calls.
     func fetchTranscript(bookingId: String) async throws -> SupportTranscript
+    /// Switches the signed-in consultant's bookings on or off and returns the saved state.
+    func setTakingBookings(_ takingBookings: Bool) async throws -> Bool
     /// Saves the signed-in consultant's bio and returns it as stored.
     func updateCoachBio(_ bio: String) async throws -> String
     /// The signed-in consultant's document inbox.
@@ -292,6 +294,11 @@ struct LiveSupportService: SupportService {
         let json = try await RidgitsAPIClient.shared.uploadSupportCoachPhoto(imageBase64: jpeg.base64EncodedString())
         guard let url = json["photoUrl"] as? String else { throw RidgitsError.decoding }
         return url
+    }
+
+    func setTakingBookings(_ takingBookings: Bool) async throws -> Bool {
+        let json = try await RidgitsAPIClient.shared.setSupportCoachTakingBookings(takingBookings)
+        return json["shownToMembers"] as? Bool ?? takingBookings
     }
 
     func fetchPastCalls() async throws -> [SupportPastCall] {
@@ -437,6 +444,8 @@ struct MockSupportService: SupportService {
     func connectCalendly(token: String, eventTypeURI: String) async throws -> SupportCalendarStatus { SupportCalendarStatus() }
 
     func disconnectCalendly() async throws -> SupportCalendarStatus { SupportCalendarStatus() }
+
+    func setTakingBookings(_ takingBookings: Bool) async throws -> Bool { takingBookings }
 
     func fetchPastCalls() async throws -> [SupportPastCall] { [] }
 

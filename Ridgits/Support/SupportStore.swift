@@ -155,6 +155,12 @@ final class SupportStore: ObservableObject {
         await load()
     }
 
+    /// A consultant switches their own bookings on or off, then reloads so the member side matches.
+    func setTakingBookings(_ takingBookings: Bool) async throws {
+        coachSchedule?.shownToMembers = try await service.setTakingBookings(takingBookings)
+        await load()
+    }
+
     /// A consultant saves the bio members see on their card.
     func setCoachBio(_ bio: String) async throws {
         let saved = try await service.updateCoachBio(bio.trimmingCharacters(in: .whitespacesAndNewlines))

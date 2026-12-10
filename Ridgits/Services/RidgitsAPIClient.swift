@@ -551,6 +551,11 @@ final class RidgitsAPIClient {
         try await authorizedRequest(path: "/api/support/coach/photo", method: "POST", body: ["imageBase64": imageBase64])
     }
 
+    /// A consultant switches their own bookings on or off.
+    func setSupportCoachTakingBookings(_ takingBookings: Bool) async throws -> [String: Any] {
+        try await authorizedRequest(path: "/api/support/coach", method: "PATCH", body: ["takingBookings": takingBookings])
+    }
+
     /// The transcript of one of the member's own finished calls.
     func fetchSupportTranscript(bookingId: String) async throws -> [String: Any] {
         try await authorizedRequest(path: "/api/support/bookings/\(bookingId)/transcript", method: "GET", body: nil)

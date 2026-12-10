@@ -275,6 +275,8 @@ struct SupportCoachScheduleCard: View {
     @State private var photoError: String?
     @State private var showBioEditor = false
     @State private var showCalendar = false
+    @State private var isSavingBookings = false
+    @State private var bookingsError: String?
 
     private var calls: [SupportCoachCall] { schedule.calls }
 
@@ -288,6 +290,10 @@ struct SupportCoachScheduleCard: View {
                         .font(RidgitsTypography.caption(12))
                         .foregroundStyle(RidgitsColors.destructive)
                 }
+
+                RidgitsSectionDivider()
+
+                bookingsRow
 
                 RidgitsSectionDivider()
 
@@ -368,6 +374,59 @@ struct SupportCoachScheduleCard: View {
 
     private var mustSign: Bool { store.documentsToSign > 0 }
 
+    /// The consultant's own switch for whether members can see and book them.
+    private var bookingsRow: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Toggle(isOn: Binding(
+                get: { schedule.shownToMembers },
+                set: { newValue in setTakingBookings(newValue) }
+            )) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Take bookings")
+                        .font(RidgitsTypography.label(15))
+                        .foregroundStyle(RidgitsColors.textHeadline)
+                    Text(bookingsLine)
+                        .font(RidgitsTypography.caption(12))
+                        .foregroundStyle(RidgitsColors.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .tint(RidgitsColors.forestGreen)
+            .disabled(isSavingBookings)
+
+            if let bookingsError {
+                Text(bookingsError)
+                    .font(RidgitsTypography.caption(12))
+                    .foregroundStyle(RidgitsColors.destructive)
+            }
+        }
+    }
+
+    private var bookingsLine: String {
+        if !schedule.shownToMembers {
+            return "Off. Members can't see or book you. Calls already booked still happen."
+        }
+        return schedule.calendar.connected
+            ? "On. Members can see your card and book your open times."
+            : "On, but members won't see you until your calendar is connected."
+    }
+
+    private func setTakingBookings(_ takingBookings: Bool) {
+        guard !isSavingBookings else { return }
+        isSavingBookings = true
+        bookingsError = nil
+        RidgitsHaptics.play(.selection)
+        Task {
+            do {
+                try await store.setTakingBookings(takingBookings)
+            } catch {
+                RidgitsHaptics.play(.error)
+                bookingsError = (error as? LocalizedError)?.errorDescription ?? "That didn't save. Try again."
+            }
+            isSavingBookings = false
+        }
+    }
+
     /// Whether the consultant's calendar is connected, with a way to connect it.
     private var calendarRow: some View {
         let connected = schedule.calendar.connected
@@ -405,7 +464,7 @@ struct SupportCoachScheduleCard: View {
         let name = schedule.calendar.eventTypeName ?? "Calendly"
         return schedule.shownToMembers
             ? "Connected: \(name). Members can book you."
-            : "Connected: \(name). Ridgits hasn't switched your card on for members yet."
+            : "Connected: \(name). Turn on Take bookings so members can book you."
     }
 
     /// The consultant's bio as members see it, with a way to edit it.
