@@ -139,7 +139,7 @@ private struct RidgitsMarqueeBanner: View {
     private let items = [
         "INDEPENDENT & COMMUNITY-FUNDED",
         "MEMBERS SET THE DIRECTION",
-        "OPEN-SOURCE APPROACH",
+        "REAL DATING EXPERTS ON CALL",
     ]
 
     private let scrollDuration: TimeInterval = 40
