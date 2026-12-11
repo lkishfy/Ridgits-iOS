@@ -110,7 +110,7 @@ struct ProfileQuizBadgeChip: View {
                 .fill(Color(hex: badge.gradientStart))
                 .frame(width: 22, height: 22)
                 .overlay(
-                    Image(systemName: badge.icon)
+                    Image(systemName: RidgitsIconName.withoutStars(badge.icon))
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(.white)
                 )
@@ -167,5 +167,14 @@ private struct FlowLayout: Layout {
             rowHeight = max(rowHeight, size.height)
             x += size.width + spacing
         }
+    }
+}
+
+/// The app never shows star or sparkle icons. Icon names can arrive from saved data, so anything
+/// star-like is swapped for a bolt before it is drawn.
+enum RidgitsIconName {
+    static func withoutStars(_ name: String) -> String {
+        let lowered = name.lowercased()
+        return (lowered.contains("star") || lowered.contains("sparkle")) ? "bolt.fill" : name
     }
 }

@@ -190,7 +190,7 @@ struct RidgitsArchetypePack: Identifiable, Equatable {
             title: "First Spark",
             description: "How you feel chemistry on early dates — and what actually pulls you in.",
             resultKey: "referralFirstSparkResult",
-            icon: "sparkles",
+            icon: "bolt.fill",
             gradientStart: 0xF97316,
             gradientEnd: 0xEA580C,
             isReferralOnly: true,

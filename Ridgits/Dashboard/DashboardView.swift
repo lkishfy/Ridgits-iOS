@@ -545,7 +545,7 @@ struct DashboardView: View {
             .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 1) {
-                Text(homeFirstName.isEmpty ? "welcome back" : homeFirstName.lowercased())
+                Text(homeFirstName.isEmpty ? "Welcome back" : homeFirstName)
                     .font(.system(size: 22, weight: .medium))
                     .foregroundStyle(RidgitsTile.ink)
                     .lineLimit(1)
@@ -583,7 +583,7 @@ struct DashboardView: View {
             }
         } label: {
             HStack(spacing: 5) {
-                Text(didCopyProfileCode ? "copied" : code)
+                Text(didCopyProfileCode ? "Copied" : code)
                     .font(.system(size: 14, weight: .regular))
                     .monospacedDigit()
                 Image(systemName: didCopyProfileCode ? "checkmark" : "doc.on.doc")
@@ -646,11 +646,11 @@ struct DashboardView: View {
     /// Community as a grid of colour tiles: the total, your share, the breakdown, then the top questions on images.
     private var communityBento: some View {
         VStack(alignment: .leading, spacing: 10) {
-            homeSectionTitle("community")
+            homeSectionTitle("Community")
                 .padding(.bottom, 6)
 
             HStack(spacing: 10) {
-                homeTile("quizzes completed", color: RidgitsTile.lime, minHeight: 150) {
+                homeTile("Quizzes completed", color: RidgitsTile.lime, minHeight: 150) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(communityStats.stats.totalCompleted.formatted())
                             .font(.system(size: 52, weight: .regular))
@@ -665,7 +665,7 @@ struct DashboardView: View {
                 .accessibilityElement(children: .combine)
 
                 if let share = communityShare {
-                    homeTile("share your archetype", color: RidgitsTile.orange, minHeight: 150) {
+                    homeTile("Share your archetype", color: RidgitsTile.orange, minHeight: 150) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(share.percent)%")
                                 .font(.system(size: 52, weight: .regular))
@@ -680,7 +680,7 @@ struct DashboardView: View {
             }
 
             if !communityStats.archetypeDistribution.isEmpty {
-                homeTile("archetypes", color: RidgitsTile.card) {
+                homeTile("Archetypes", color: RidgitsTile.card) {
                     VStack(spacing: 6) {
                         ForEach(Array(visibleCommunityArchetypes.enumerated()), id: \.element.id) { index, entry in
                             communityArchetypeRow(entry, index: index)
@@ -692,8 +692,8 @@ struct DashboardView: View {
                                 }
                             } label: {
                                 Text(showsAllCommunityArchetypes
-                                     ? "show fewer"
-                                     : "show all \(communityStats.archetypeDistribution.count)")
+                                     ? "Show fewer"
+                                     : "Show all \(communityStats.archetypeDistribution.count)")
                                     .font(.system(size: 15, weight: .medium))
                                     .foregroundStyle(RidgitsTile.ink)
                                     .frame(maxWidth: .infinity)
@@ -707,10 +707,10 @@ struct DashboardView: View {
             }
 
             if let question = communityStats.popularCommunityQuestion, question.upCount > 0 {
-                homeImageCard(image: "AmbientDusk", label: "top community question", text: question.questionText)
+                homeImageCard(image: "AmbientDusk", label: "Top community question", text: question.questionText)
             }
             if let question = communityStats.popularOriginalQuestion, question.upCount > 0 {
-                homeImageCard(image: "AmbientCopper", label: "top original question", text: question.questionText)
+                homeImageCard(image: "AmbientCopper", label: "Top original question", text: question.questionText)
             }
         }
     }
@@ -720,12 +720,12 @@ struct DashboardView: View {
         let percent = Int((Double(entry.count) / Double(total) * 100).rounded())
         let isMine = entry.name == archetypeName
         return HStack(spacing: 8) {
-            Text(entry.name.lowercased())
+            Text(entry.name)
                 .font(.system(size: 17, weight: isMine ? .semibold : .regular))
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             if isMine {
-                Text("you")
+                Text("You")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(.white)
                     .padding(.horizontal, 8)
@@ -752,7 +752,7 @@ struct DashboardView: View {
                 .font(.system(size: 15, weight: .regular))
                 .foregroundStyle(.white.opacity(0.85))
             Spacer(minLength: 40)
-            Text(text.lowercased())
+            Text(text)
                 .font(.system(size: 28, weight: .regular))
                 .foregroundStyle(.white)
                 .lineSpacing(2)
@@ -773,14 +773,14 @@ struct DashboardView: View {
     /// Your archetype over an ambient photograph, with its three actions as pills.
     private var archetypeHero: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("your archetype")
+            Text("Your archetype")
                 .font(.system(size: 15, weight: .regular))
                 .foregroundStyle(.white.opacity(0.85))
 
             // Leaves the upper part of the photograph clear so its subject shows above the text.
             Spacer(minLength: 220)
 
-            Text(archetypeName.lowercased())
+            Text(archetypeName)
                 .font(.system(size: 44, weight: .regular))
                 .foregroundStyle(.white)
                 .lineLimit(2)
@@ -797,13 +797,13 @@ struct DashboardView: View {
             }
 
             HStack(spacing: 8) {
-                archetypeHeroAction("results", primary: true) {
+                archetypeHeroAction("Results", primary: true) {
                     Task { await openFullResults() }
                 }
-                archetypeHeroAction("compare", primary: false) {
+                archetypeHeroAction("Compare", primary: false) {
                     showCompareProfiles = true
                 }
-                archetypeHeroAction("edit", primary: false) {
+                archetypeHeroAction("Edit", primary: false) {
                     showModifyQuiz = true
                 }
             }
@@ -835,10 +835,10 @@ struct DashboardView: View {
 
     private var quizzesSection: some View {
         VStack(alignment: .leading, spacing: 22) {
-            homeSectionTitle("quizzes")
-            quizCarousel("unlock with friends", packs: RidgitsArchetypePack.referralCatalog, startIndex: 0)
+            homeSectionTitle("Quizzes")
+            quizCarousel("Unlock with friends", packs: RidgitsArchetypePack.referralCatalog, startIndex: 0)
             quizCarousel(
-                "more archetypes",
+                "More archetypes",
                 packs: RidgitsArchetypePack.catalog,
                 startIndex: RidgitsArchetypePack.referralCatalog.count
             )
@@ -878,29 +878,31 @@ struct DashboardView: View {
         }
     }
 
-    /// Every other card is a photograph, the rest are colour tiles, so a row mixes both.
+    /// Photographs alternate with colour tiles. No photograph appears twice on Home: the hero,
+    /// the question cards and the suggest card have their own, and each of these is used for one
+    /// quiz card. Once they run out, the remaining cards are colour tiles.
     private func quizCardBackdrop(_ index: Int) -> QuizCardBackdrop {
         let images = [
             "AmbientStreet", "AmbientEmber", "AmbientMeadow", "AmbientGlow",
             "AmbientSky", "AmbientBloom", "AmbientHaze",
         ]
         let colors = [RidgitsTile.lilac, RidgitsTile.lime, RidgitsTile.orange, RidgitsTile.sky, RidgitsTile.peach]
-        if index % 2 == 0 {
-            return .image(images[(index / 2) % images.count])
+        if index % 2 == 0, index / 2 < images.count {
+            return .image(images[index / 2])
         }
-        return .color(colors[(index / 2) % colors.count])
+        return .color(colors[index % colors.count])
     }
 
     private func quizCard(_ pack: RidgitsArchetypePack, backdrop: QuizCardBackdrop) -> some View {
         let hasAccess = hasPackAccess(pack)
         let result = hasAccess ? packProfile.result(for: pack) : nil
         let status: (icon: String, label: String)? = {
-            if result != nil { return ("checkmark", "done") }
+            if result != nil { return ("checkmark", "Done") }
             if hasAccess { return nil }
             if pack.isReferralOnly, let slot = pack.referralSlot {
                 return ("lock.fill", RidgitsReferralLimits.referralsRequiredLabel(for: slot))
             }
-            return ("lock.fill", "locked")
+            return ("lock.fill", "Locked")
         }()
 
         return Button {
@@ -912,7 +914,7 @@ struct DashboardView: View {
         } label: {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top) {
-                    Image(systemName: pack.icon)
+                    Image(systemName: RidgitsIconName.withoutStars(pack.icon))
                         .font(.system(size: 22, weight: .regular))
                     Spacer(minLength: 4)
                     if let status {
@@ -928,7 +930,7 @@ struct DashboardView: View {
                     }
                 }
                 Spacer(minLength: 12)
-                Text((result?.name ?? pack.title).lowercased())
+                Text(result?.name ?? pack.title)
                     .font(.system(size: 22, weight: .regular))
                     .lineSpacing(1)
                     .multilineTextAlignment(.leading)
@@ -960,13 +962,13 @@ struct DashboardView: View {
     /// so it gets a white veil where the others get a dark one.
     private var suggestTile: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("what should we ask next?")
+            Text("What should we ask next?")
                 .font(.system(size: 28, weight: .regular))
                 .foregroundStyle(RidgitsTile.ink)
                 .fixedSize(horizontal: false, vertical: true)
 
             if communityStats.questionSubmitStatus == .success {
-                Label("thanks, we got it", systemImage: "checkmark.circle.fill")
+                Label("Thanks, we got it", systemImage: "checkmark.circle.fill")
                     .font(.system(size: 17, weight: .medium))
                     .foregroundStyle(RidgitsTile.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -977,7 +979,7 @@ struct DashboardView: View {
                 TextField(
                     "",
                     text: $communityStats.questionDraft,
-                    prompt: Text("your question").foregroundStyle(RidgitsTile.dim),
+                    prompt: Text("Your question").foregroundStyle(RidgitsTile.dim),
                     axis: .vertical
                 )
                 .lineLimit(2...5)
@@ -994,7 +996,7 @@ struct DashboardView: View {
                 }
 
                 if communityStats.questionSubmitStatus == .error {
-                    Text("that didn't send. try again.")
+                    Text("That didn't send. Try again.")
                         .font(.system(size: 15))
                         .foregroundStyle(RidgitsColors.destructive)
                 }
@@ -1003,7 +1005,7 @@ struct DashboardView: View {
                 Button {
                     Task { await communityStats.submitQuestionIdea() }
                 } label: {
-                    Text(communityStats.isSubmittingQuestion ? "sending…" : "send")
+                    Text(communityStats.isSubmittingQuestion ? "Sending…" : "Send")
                         .font(.system(size: 16, weight: .medium))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)

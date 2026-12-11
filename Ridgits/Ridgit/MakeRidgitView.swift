@@ -501,7 +501,7 @@ private struct RidgitEditorView: View {
                     Button {
                         questions[index].correctAnswer = optionIndex
                     } label: {
-                        Image(systemName: questions[index].correctAnswer == optionIndex ? "star.fill" : "star")
+                        Image(systemName: questions[index].correctAnswer == optionIndex ? "checkmark.circle.fill" : "circle")
                             .foregroundStyle(questions[index].correctAnswer == optionIndex ? RidgitsColors.textHeadline : RidgitsColors.textMuted)
                     }
                     .buttonStyle(RidgitsHapticPlainButtonStyle())

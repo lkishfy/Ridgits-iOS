@@ -42,7 +42,7 @@ struct ArchetypePackPaywallView: View {
                     .fill(Color(hex: pack.gradientStart))
                     .frame(width: 40, height: 40)
                     .overlay(
-                        Image(systemName: pack.icon)
+                        Image(systemName: RidgitsIconName.withoutStars(pack.icon))
                             .font(.system(size: 16, weight: .medium))
                             .foregroundStyle(.white)
                     )

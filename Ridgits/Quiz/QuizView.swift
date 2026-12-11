@@ -275,7 +275,7 @@ struct QuizView: View {
 
     private func quizCommunityBadge(compact: Bool) -> some View {
         HStack(spacing: 4) {
-            Image(systemName: "star.fill")
+            Image(systemName: "person.2.fill")
                 .font(.system(size: compact ? 9 : 10, weight: .semibold))
             Text("Community")
                 .font(RidgitsTypography.caption(compact ? 9 : 10))
