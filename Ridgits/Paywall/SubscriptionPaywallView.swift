@@ -45,7 +45,7 @@ struct SubscriptionPaywallView: View {
             }
 
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 14) {
                     header
                     communityFundedNote
                     if RidgitsSubscriptionCatalog.offersMonthlySubscriptions {
@@ -79,14 +79,15 @@ struct SubscriptionPaywallView: View {
                             Text(ridgitsStore.isRestoring ? "Restoring…" : "Restore purchases")
                         }
                     }
-                    .font(RidgitsTypography.body(13))
-                    .foregroundStyle(RidgitsColors.textSecondary)
+                    .font(RidgitsTypography.label(15))
+                    .foregroundStyle(RidgitsColors.textHeadline)
                     .frame(maxWidth: .infinity)
+                    .frame(height: 44)
                     .disabled(ridgitsStore.isRestoring)
 
                     subscriptionLegalLinks
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, 16)
                 .padding(.top, showsDragIndicator ? 0 : 12)
                 .padding(.bottom, showsDragIndicator ? 32 : 16)
                 .modifier(EmbeddedTabBarBottomPadding(enabled: !showsDragIndicator))
@@ -124,83 +125,56 @@ struct SubscriptionPaywallView: View {
             .frame(maxWidth: .infinity)
     }
 
+    /// What you get, in white over a photograph.
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
+            Spacer(minLength: 70)
             Text(headline ?? "Choose your plan")
-                .font(RidgitsTypography.headline(24))
-                .foregroundStyle(RidgitsColors.textHeadline)
+                .font(RidgitsFont.font(34, .regular))
+                .foregroundStyle(.white)
+                .fixedSize(horizontal: false, vertical: true)
             if let subheadline, !subheadline.isEmpty {
                 Text(subheadline)
-                    .font(RidgitsTypography.body(14))
-                    .foregroundStyle(RidgitsColors.textSecondary)
+                    .font(RidgitsFont.font(16, .regular))
+                    .foregroundStyle(.white.opacity(0.92))
+                    .fixedSize(horizontal: false, vertical: true)
             } else if !RidgitsSubscriptionCatalog.offersMonthlySubscriptions {
                 Text(displayedTiers == [.ultimate] ? "Ridgits Ultimate is billed monthly." : "Plus, Premium and Ultra are billed yearly. Ultimate is billed monthly.")
-                    .font(RidgitsTypography.body(14))
-                    .foregroundStyle(RidgitsColors.textSecondary)
-            }
-        }
-    }
-
-    private var communityFundedNote: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text("COMMUNITY FUNDED")
-                .font(RidgitsTypography.banner(10))
-                .fontWeight(.bold)
-                .tracking(0.8)
-                .foregroundStyle(.white)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(Self.communityFundedAccentGreen)
-                .clipShape(Capsule())
-
-            VStack(alignment: .leading, spacing: 6) {
-                Text("You're keeping\nRidgits independent")
-                    .font(RidgitsTypography.headline(20))
-                    .foregroundStyle(.white)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Text("No ads. No investors. Your subscription directly supports:")
-                    .font(RidgitsTypography.caption(12))
-                    .foregroundStyle(Color.white.opacity(0.82))
+                    .font(RidgitsFont.font(16, .regular))
+                    .foregroundStyle(.white.opacity(0.92))
                     .fixedSize(horizontal: false, vertical: true)
             }
-
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(Self.communityFundingItems, id: \.self) { item in
-                    HStack(alignment: .top, spacing: 8) {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 10, weight: .bold))
-                            .foregroundStyle(.white)
-                            .frame(width: 14, height: 14)
-                            .padding(.top, 1)
-                        Text(item)
-                            .font(RidgitsTypography.caption(12))
-                            .foregroundStyle(Color.white.opacity(0.88))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-            }
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 18)
+        .shadow(color: .black.opacity(0.35), radius: 6, y: 1)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Self.communityFundedBackground)
-        .padding(.horizontal, -20)
+        .padding(18)
+        .background {
+            Image("AmbientTennis")
+                .resizable()
+                .scaledToFill()
+                .overlay(Color.black.opacity(0.25))
+        }
+        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
     }
 
-    private static let communityFundedBackground = Color(hex: 0x1A1A1A)
-    private static let communityFundedAccentGreen = Color(hex: 0x2F5540)
-
-    private static var communityFundingItems: [String] {
-        var items = [
-            "API costs",
-            "Hosting & infrastructure",
-            "Development costs",
-        ]
-        if RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
-            items.insert("Identity verification & safety", at: 2)
+    /// Why Ridgits charges, in one line.
+    private var communityFundedNote: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "heart.fill")
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(.white)
+                .frame(width: 36, height: 36)
+                .background(RidgitsTile.ink, in: Circle())
+                .accessibilityHidden(true)
+            Text("No ads, no investors. Members keep Ridgits running.")
+                .font(RidgitsTypography.body(15))
+                .foregroundStyle(RidgitsColors.textHeadline)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
         }
-        return items
+        .padding(16)
+        .ridgitsHomeCard()
+        .accessibilityElement(children: .combine)
     }
 
     private var billingToggle: some View {
@@ -212,12 +186,11 @@ struct SubscriptionPaywallView: View {
                     Color.clear
                         .frame(maxWidth: .infinity)
                     Text(yearlyBadge)
-                        .font(RidgitsTypography.caption(9))
-                        .fontWeight(.semibold)
-                        .foregroundStyle(Color(hex: 0x15803D))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 3)
-                        .background(Color(hex: 0xDCFCE7))
+                        .font(RidgitsTypography.label(12))
+                        .foregroundStyle(RidgitsTile.ink)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(RidgitsTile.stone)
                         .clipShape(Capsule())
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
@@ -280,52 +253,42 @@ struct SubscriptionPaywallView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         if let yearlyDiscount {
                             Text(yearlyDiscount)
-                                .font(RidgitsTypography.caption(9))
-                                .fontWeight(.semibold)
-                                .foregroundStyle(Color(hex: 0x15803D))
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 3)
-                                .background(Color(hex: 0xDCFCE7))
+                                .font(RidgitsTypography.label(12))
+                                .foregroundStyle(RidgitsTile.ink)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(RidgitsTile.stone)
                                 .clipShape(Capsule())
                         }
                         HStack(spacing: 8) {
-                            RidgitsVerifiedBadge(tier: tier, size: 18)
+                            RidgitsVerifiedBadge(tier: tier, size: 20)
                             Text(tier.displayName)
-                                .font(RidgitsTypography.headline(18))
+                                .font(RidgitsTypography.label(17))
                                 .foregroundStyle(RidgitsColors.textHeadline)
                         }
+                        .padding(.bottom, 6)
+                        // The amount actually charged is the largest thing on the card.
                         if activeBilling == .yearly, let yearlyTotal, usesYearlyMonthlyEquivalent {
-                            HStack(alignment: .firstTextBaseline, spacing: 2) {
-                                Text(displayPrice)
-                                    .font(RidgitsTypography.caption(12))
-                                    .foregroundStyle(RidgitsColors.textSecondary)
-                                Text("/month")
-                                    .font(RidgitsTypography.caption(11))
-                                    .foregroundStyle(RidgitsColors.textMuted)
-                            }
-                            Text("Billed \(yearlyTotal)/year")
-                                .font(RidgitsTypography.headline(22))
+                            Text("\(yearlyTotal) a year")
+                                .font(RidgitsFont.font(30, .regular))
                                 .foregroundStyle(RidgitsColors.textHeadline)
+                            Text("That's \(displayPrice) a month")
+                                .font(RidgitsTypography.body(15))
+                                .foregroundStyle(RidgitsColors.textSecondary)
                         } else {
-                            HStack(alignment: .firstTextBaseline, spacing: 2) {
-                                Text(displayPrice)
-                                    .font(RidgitsTypography.headline(22))
-                                Text(priceSuffix)
-                                    .font(RidgitsTypography.caption(12))
-                                    .foregroundStyle(RidgitsColors.textSecondary)
-                            }
+                            Text("\(displayPrice) a \(priceSuffix == "/year" ? "year" : "month")")
+                                .font(RidgitsFont.font(30, .regular))
+                                .foregroundStyle(RidgitsColors.textHeadline)
                         }
                     }
                     Spacer()
                     if isCurrent {
-                        Text("CURRENT")
-                            .font(RidgitsTypography.caption(9))
-                            .fontWeight(.bold)
+                        Text("Your plan")
+                            .font(RidgitsTypography.label(13))
                             .foregroundStyle(.white)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(RidgitsColors.ctaBlack)
-                            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.sm))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(RidgitsTile.ink, in: Capsule())
                     }
                 }
 
@@ -333,22 +296,23 @@ struct SubscriptionPaywallView: View {
                     ForEach(RidgitsSubscriptionCatalog.features(for: tier)) { feature in
                         HStack(alignment: .top, spacing: 8) {
                             Image(systemName: "checkmark")
-                                .font(.system(size: 11, weight: .bold))
+                                .font(.system(size: 12, weight: .semibold))
                                 .foregroundStyle(RidgitsColors.textHeadline)
-                                .padding(.top, 2)
+                                .padding(.top, 4)
                             VStack(alignment: .leading, spacing: 2) {
                                 HStack(spacing: 8) {
                                     if let badgeTier = feature.badgeTier {
                                         RidgitsVerifiedBadge(tier: badgeTier, size: 16)
                                     }
                                     Text(feature.title)
-                                        .font(RidgitsTypography.label(13))
+                                        .font(RidgitsTypography.body(16))
                                         .foregroundStyle(RidgitsColors.textHeadline)
                                 }
                                 if let detail = feature.detail {
                                     Text(detail)
-                                        .font(RidgitsTypography.caption(11))
+                                        .font(RidgitsTypography.body(14))
                                         .foregroundStyle(RidgitsColors.textSecondary)
+                                        .fixedSize(horizontal: false, vertical: true)
                                 }
                             }
                         }
@@ -366,19 +330,19 @@ struct SubscriptionPaywallView: View {
                 }
 
                 if isCurrent {
-                    RidgitsSquareButton(title: "Current Plan", style: .ghost) {}
-                        .disabled(true)
-                    Button("Manage Plan") {
+                    Button {
                         showManageSubscriptionSheet = true
+                    } label: {
+                        Text("Manage plan")
+                            .font(RidgitsFont.font(16, .medium))
+                            .foregroundStyle(RidgitsColors.textHeadline)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 52)
+                            .background(RidgitsTile.stone, in: Capsule())
                     }
-                    .font(RidgitsTypography.label(12))
-                    .foregroundStyle(RidgitsColors.textSecondary)
-                    .frame(maxWidth: .infinity)
+                    .buttonStyle(RidgitsHapticPlainButtonStyle())
                 } else if canPurchase {
-                    RidgitsSquareButton(
-                        title: buttonTitle(for: tier),
-                        style: .filled
-                    ) {
+                    Button {
                         Task {
                             let success = await ridgitsStore.purchaseSubscription(
                                 tier: tier,
@@ -392,23 +356,28 @@ struct SubscriptionPaywallView: View {
                             guard subscriptionActive else { return }
                             dismiss()
                         }
+                    } label: {
+                        Text(buttonTitle(for: tier))
+                            .font(RidgitsFont.font(16, .medium))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 52)
+                            .background(RidgitsTile.ink, in: Capsule())
                     }
+                    .buttonStyle(RidgitsHapticPlainButtonStyle())
                     .disabled(ridgitsStore.isPurchasing)
+                    .opacity(ridgitsStore.isPurchasing ? 0.5 : 1)
                 }
             }
-            .padding(16)
-            .overlay(
-                RoundedRectangle(cornerRadius: RidgitsRadius.lg)
-                    .stroke(isCurrent ? RidgitsColors.ctaBlack : RidgitsColors.dashboardBorder, lineWidth: isCurrent ? 2 : 1)
-            )
+            .padding(18)
         }
     }
 
     private var subscriptionLegalLinks: some View {
         VStack(spacing: 8) {
             Text("Subscriptions auto-renew unless canceled at least 24 hours before the end of the current period. Manage or cancel in your Apple ID subscription settings.")
-                .font(RidgitsTypography.caption(11))
-                .foregroundStyle(RidgitsColors.textMuted)
+                .font(RidgitsTypography.caption(13))
+                .foregroundStyle(RidgitsColors.textSecondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -416,8 +385,8 @@ struct SubscriptionPaywallView: View {
                 Link("Terms of Use (EULA)", destination: RidgitsAppLinks.terms)
                 Link("Privacy Policy", destination: RidgitsAppLinks.privacy)
             }
-            .font(RidgitsTypography.caption(12))
-            .foregroundStyle(RidgitsColors.textSecondary)
+            .font(RidgitsTypography.label(14))
+            .foregroundStyle(RidgitsColors.textHeadline)
             .frame(maxWidth: .infinity)
         }
         .padding(.top, 4)

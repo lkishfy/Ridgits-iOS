@@ -29,6 +29,9 @@ struct MatchesView: View {
     @State private var activeQuizRidgitId: String?
     @State private var quizLoadingMatch: RidgitsMatch?
     @State private var noQuizMatch: RidgitsMatch?
+    /// Lets the filled segment slide between radii instead of jumping.
+    @Namespace private var radiusSelection
+    @State private var radiusTrackWidth: CGFloat = 0
 
     private var nearbyAccess: RidgitsNearbySearchAccess {
         RidgitsNearbySearchAccess.from(store: ridgitsStore)
@@ -348,7 +351,9 @@ struct MatchesView: View {
         let snapped = RidgitsNearbyAccess.snapToPresetMiles(requested, access: nearbyAccess)
         let clamped = RidgitsNearbyAccess.clampRadius(snapped, access: nearbyAccess)
         guard clamped != viewModel.maxDistance else { return }
-        viewModel.maxDistance = clamped
+        withAnimation(.snappy(duration: 0.28)) {
+            viewModel.maxDistance = clamped
+        }
     }
 
     private func presentRadiusPaywall(for preset: Int) {
@@ -753,6 +758,7 @@ struct MatchesView: View {
                 Text(distanceSliderSubtitle)
                     .font(RidgitsTypography.label(15))
                     .foregroundStyle(RidgitsColors.textHeadline)
+                    .contentTransition(.numericText())
                     .lineLimit(2)
                     .minimumScaleFactor(0.85)
 
@@ -804,8 +810,21 @@ struct MatchesView: View {
                     radiusPresetChip(preset)
                 }
             }
+            .background {
+                GeometryReader { geometry in
+                    Color.clear
+                        .onAppear { radiusTrackWidth = geometry.size.width }
+                        .onChange(of: geometry.size.width) { _, width in radiusTrackWidth = width }
+                }
+            }
+            // Drag along the track to scrub through the radii you have; locked ones are skipped.
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 6)
+                    .onChanged { value in scrubRadius(toX: value.location.x) }
+            )
             .padding(4)
             .background(RidgitsTile.stone, in: Capsule())
+            .ridgitsSelectionHaptic(trigger: viewModel.maxDistance)
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Search radius in miles")
         }
@@ -840,13 +859,30 @@ struct MatchesView: View {
             .padding(.horizontal, 2)
             .frame(maxWidth: .infinity)
             .frame(height: 40)
-            .background(isSelected ? RidgitsTile.ink : Color.clear, in: Capsule())
+            .background {
+                if isSelected {
+                    Capsule()
+                        .fill(RidgitsTile.ink)
+                        .matchedGeometryEffect(id: "radius", in: radiusSelection)
+                }
+            }
             .contentShape(Rectangle())
         }
-        .buttonStyle(RidgitsHapticPlainButtonStyle())
+        .buttonStyle(.plain)
         .disabled(viewModel.isLoadingNearby)
         .accessibilityLabel(isMetro ? "Metro area" : "\(preset) miles")
         .accessibilityHint(isLocked ? "Requires upgrade" : "")
+    }
+
+    /// Moves the selection to the segment under the finger, if that radius is unlocked.
+    private func scrubRadius(toX x: CGFloat) {
+        guard radiusTrackWidth > 0, !viewModel.isLoadingNearby else { return }
+        let count = radiusPresets.count
+        let index = min(max(Int(x / (radiusTrackWidth / CGFloat(count))), 0), count - 1)
+        let preset = radiusPresets[index]
+        guard !RidgitsNearbyAccess.isLockedPreset(preset, access: nearbyAccess),
+              preset != viewModel.maxDistance else { return }
+        attemptRadiusChange(to: Double(preset))
     }
 
     private var sortMenu: some View {
