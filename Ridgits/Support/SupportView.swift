@@ -114,35 +114,20 @@ struct SupportView: View {
                 }
     }
 
-    /// The page's title and its one line of explanation, in white over a dark ambient photograph.
-    /// It is the only place the name appears, so nothing is repeated.
+    /// Plain page title, the same as the Ridgits page, with one line saying what this is.
     private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Spacer(minLength: 80)
-            // The peer-support mark, plain white, sitting directly above the title.
-            Image(systemName: "person.2.wave.2.fill")
-                .font(.system(size: 26, weight: .regular))
-                .foregroundStyle(.white)
-                .padding(.bottom, 4)
-                .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 4) {
             Text("Peer support")
-                .font(RidgitsFont.font(36, .regular))
-                .foregroundStyle(.white)
+                .font(RidgitsTypography.display(34))
+                .foregroundStyle(RidgitsColors.textHeadline)
                 .accessibilityAddTraits(.isHeader)
             Text("Talk live with a real person about dating and relationships.")
-                .font(RidgitsFont.font(17, .regular))
-                .foregroundStyle(.white.opacity(0.9))
+                .font(RidgitsTypography.body(15))
+                .foregroundStyle(RidgitsColors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(18)
-        .background {
-            Image("AmbientAurora")
-                .resizable()
-                .scaledToFill()
-        }
-        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
-        .accessibilityElement(children: .combine)
+        .padding(.bottom, 2)
     }
 
     @ViewBuilder
