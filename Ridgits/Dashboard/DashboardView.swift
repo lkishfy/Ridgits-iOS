@@ -733,14 +733,9 @@ struct DashboardView: View {
     private var archetypeChart: some View {
         let largest = max(chartArchetypes.map(\.count).max() ?? 1, 1)
         return VStack(alignment: .leading, spacing: 18) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text("How everyone splits")
-                    .font(RidgitsFont.font(22, .regular))
-                    .foregroundStyle(RidgitsTile.ink)
-                Text("Share of people with each archetype")
-                    .font(RidgitsFont.font(15, .regular))
-                    .foregroundStyle(RidgitsTile.dim)
-            }
+            Text("Archetypes")
+                .font(RidgitsFont.font(22, .regular))
+                .foregroundStyle(RidgitsTile.ink)
 
             VStack(spacing: 16) {
                 ForEach(visibleChartArchetypes) { entry in
