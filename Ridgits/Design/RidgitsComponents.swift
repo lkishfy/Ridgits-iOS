@@ -127,6 +127,32 @@ struct RidgitsCard<Content: View>: View {
     }
 }
 
+/// Small bold label that names the block of the page below it.
+struct RidgitsSectionLabel: View {
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .font(.system(size: 15, weight: .semibold))
+            .foregroundStyle(RidgitsColors.textHeadline)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+extension View {
+    /// White rounded card used for each block on Home.
+    func ridgitsHomeCard() -> some View {
+        self
+            .background(RidgitsColors.surface)
+            .overlay(
+                RoundedRectangle(cornerRadius: 20)
+                    .stroke(RidgitsColors.dashboardBorder, lineWidth: 1)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: 20))
+    }
+}
+
 /// A person's own words, set large under a small label ("About Heidi" / their bio).
 /// Short text is set biggest; longer text steps down so a full bio still reads comfortably.
 struct RidgitsStatementCard: View {

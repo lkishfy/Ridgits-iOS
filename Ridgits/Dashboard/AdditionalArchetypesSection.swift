@@ -221,33 +221,30 @@ struct CommunitySection: View {
     @StateObject private var statsViewModel = CommunityStatsViewModel()
 
     var body: some View {
-        RidgitsDashboardCard(edgeToEdge: true) {
-            VStack(alignment: .leading, spacing: 0) {
-                headerRow
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 14)
+        VStack(alignment: .leading, spacing: 28) {
+            VStack(alignment: .leading, spacing: 12) {
+                RidgitsSectionLabel(title: "Friends")
+                inviteCard
+            }
 
-                RidgitsFullWidthDivider()
-
+            VStack(alignment: .leading, spacing: 12) {
+                RidgitsSectionLabel(title: "Community")
                 if statsViewModel.isLoading {
                     Text("Loading community stats…")
-                        .font(RidgitsTypography.caption(12))
+                        .font(RidgitsTypography.caption(13))
                         .foregroundStyle(RidgitsColors.textSecondary)
                         .frame(maxWidth: .infinity, alignment: .center)
-                        .padding(.vertical, 32)
+                        .padding(.vertical, 40)
+                        .ridgitsHomeCard()
                 } else {
                     VStack(alignment: .leading, spacing: 0) {
                         quizStatsBlock
-                            .padding(16)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 24)
 
                         RidgitsFullWidthDivider()
 
                         popularQuestionsBlock
-                            .padding(16)
-
-                        RidgitsFullWidthDivider()
-
-                        suggestQuestionBlock
                             .padding(16)
 
                         if !statsViewModel.archetypeDistribution.isEmpty {
@@ -257,37 +254,61 @@ struct CommunitySection: View {
                                 .padding(16)
                         }
                     }
+                    .ridgitsHomeCard()
                 }
+            }
+
+            VStack(alignment: .leading, spacing: 12) {
+                RidgitsSectionLabel(title: "Suggest a question")
+                suggestQuestionBlock
+                    .padding(16)
+                    .ridgitsHomeCard()
             }
         }
         .onAppear { statsViewModel.startListening() }
         .onDisappear { statsViewModel.stopListening() }
     }
 
-    private var headerRow: some View {
-        HStack(alignment: .center) {
-            Text("Community")
-                .font(RidgitsTypography.label(15))
-                .foregroundStyle(RidgitsColors.textHeadline)
-            Spacer()
+    /// The one dark block on Home, so the invite stands apart from everything informational.
+    private var inviteCard: some View {
+        VStack(spacing: 14) {
+            Image(systemName: "person.2.fill")
+                .font(.system(size: 20, weight: .medium))
+                .foregroundStyle(RidgitsColors.charcoal)
+                .frame(width: 52, height: 52)
+                .background(RidgitsColors.trieAccent, in: Circle())
+                .accessibilityHidden(true)
+
+            VStack(spacing: 6) {
+                Text("Invite your friends")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(.white)
+                Text("See how you compare with people you already know.")
+                    .font(RidgitsTypography.body(15))
+                    .foregroundStyle(.white.opacity(0.75))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
             ShareLink(
                 item: RidgitsAppLinks.appStoreURL,
                 subject: Text("Ridgits"),
                 message: Text("Take personality quizzes and find compatible people nearby — only on Ridgits.")
             ) {
-                HStack(spacing: 6) {
-                    Image(systemName: "square.and.arrow.up")
-                        .font(.system(size: 11, weight: .medium))
-                    Text("Invite your friends")
-                        .font(RidgitsTypography.label(11))
-                }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(RidgitsColors.ctaBlack)
-                .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
+                Text("Invite someone")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(RidgitsColors.charcoal)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 50)
+                    .background(.white, in: Capsule())
             }
+            .padding(.top, 6)
         }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 26)
+        .background(RidgitsColors.charcoal)
+        .clipShape(RoundedRectangle(cornerRadius: 20))
     }
 
     private var quizStatsBlock: some View {
@@ -402,11 +423,6 @@ struct CommunitySection: View {
 
     private var suggestQuestionBlock: some View {
         VStack(spacing: 12) {
-            Text("Suggest a Question")
-                .font(RidgitsTypography.caption(12))
-                .foregroundStyle(RidgitsColors.textSecondary)
-                .frame(maxWidth: .infinity)
-
             HStack(spacing: 8) {
                 Image(systemName: "person.3")
                     .font(.system(size: 12, weight: .medium))

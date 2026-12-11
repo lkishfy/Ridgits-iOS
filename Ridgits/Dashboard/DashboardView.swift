@@ -359,12 +359,19 @@ struct DashboardView: View {
     private var homeTab: some View {
         NavigationStack {
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 20) {
-                    CommunitySection(userArchetypeName: archetypeName)
+                // You first, then what you can do next, then the community.
+                VStack(alignment: .leading, spacing: 28) {
+                    homeHeader
+                        .padding(.horizontal, 16)
+                    archetypeSection
+                        .padding(.horizontal, 16)
                     if RidgitsFeatureFlags.quickToolsEnabled {
                         quickToolsSection
                     }
-                    archetypesCard
+                    moreQuizzesSection
+                        .padding(.horizontal, 16)
+                    CommunitySection(userArchetypeName: archetypeName)
+                        .padding(.horizontal, 16)
                 }
                 .ridgitsTabBarScrollTracking()
                 .padding(.top, 12)
@@ -513,79 +520,167 @@ struct DashboardView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
-    private var archetypesCard: some View {
-        RidgitsDashboardCard(edgeToEdge: true) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("Your Archetypes")
-                    .font(RidgitsTypography.label(15))
-                    .foregroundStyle(RidgitsColors.textHeadline)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 14)
+    private var homeFirstName: String {
+        let name = (profile?.name ?? authManager.currentUser?.displayName ?? "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.split(separator: " ").first.map(String.init) ?? ""
+    }
 
-                Rectangle()
-                    .fill(RidgitsColors.border)
-                    .frame(height: 1)
-
-                VStack(alignment: .leading, spacing: 14) {
-                    Text(archetypeName)
-                        .font(RidgitsTypography.headline(20))
-                        .foregroundStyle(RidgitsColors.textHeadline)
-
-                    if !archetypeDescription.isEmpty {
-                        Text(archetypeDescription)
-                            .font(RidgitsTypography.body(14))
-                            .foregroundStyle(RidgitsColors.textSecondary)
-                            .lineSpacing(3)
-                    }
-
-                    RidgitsSquareButton(title: "View Full Results", style: .filled) {
-                        Task { await openFullResults() }
-                    }
-                    RidgitsSquareButton(title: "Compare Profiles", style: .outlined) {
-                        showCompareProfiles = true
-                    }
-
-                    VStack(spacing: 4) {
-                        Text("Your Profile Code")
-                            .font(RidgitsTypography.caption(11))
-                            .foregroundStyle(RidgitsColors.textMuted)
-                            .tracking(0.8)
-                        Text(profileCode ?? "Generating code…")
-                            .font(RidgitsTypography.mono(18))
-                            .foregroundStyle(RidgitsColors.textHeadline)
-                        Text("Share this code to compare")
-                            .font(RidgitsTypography.caption(11))
-                            .foregroundStyle(RidgitsColors.textSecondary)
-                    }
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 12)
-                    .background(RidgitsColors.feedBackground)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: RidgitsRadius.md)
-                            .stroke(RidgitsColors.dashboardBorder, lineWidth: 1)
-                    )
-
-                    RidgitsSquareButton(title: "Modify Quiz Answers", style: .ghost) {
-                        showModifyQuiz = true
-                    }
-                }
-                .padding(16)
-
-                ReferralQuizzesSection(
-                    packProfile: packProfile,
-                    onSelectPack: handlePackSelection,
-                    onViewAnalysis: handleViewPackAnalysis
-                )
-
-                AdditionalArchetypesSection(
-                    packProfile: packProfile,
-                    ownsBundle: ownsArchetypeBundle,
-                    showAll: $showAllArchetypes,
-                    onSelectPack: handlePackSelection,
-                    onViewAnalysis: handleViewPackAnalysis
-                )
+    private var homeHeader: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            RidgitsCachedProfileImage(remoteURL: (profile?.image.isEmpty == false) ? profile?.image : nil) {
+                RidgitsColors.hoverSurface
             }
+            .frame(width: 52, height: 52)
+            .clipShape(Circle())
+            .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(homeFirstName.isEmpty ? "Welcome back" : homeFirstName)
+                    .font(.system(size: 30, weight: .semibold))
+                    .foregroundStyle(RidgitsColors.textHeadline)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                Text(archetypeName)
+                    .font(RidgitsTypography.body(16))
+                    .foregroundStyle(RidgitsColors.textSecondary)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var archetypeSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            RidgitsSectionLabel(title: "Your archetype")
+            archetypeStatementCard
+            archetypeActionsCard
+        }
+    }
+
+    /// The archetype in the person's own terms: its description set large, one button to read the rest.
+    private var archetypeStatementCard: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            Text(archetypeDescription.isEmpty ? archetypeName : archetypeDescription)
+                .font(.system(size: 20, weight: .regular))
+                .foregroundStyle(RidgitsColors.textHeadline)
+                .lineSpacing(4)
+                .lineLimit(5)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Button {
+                Task { await openFullResults() }
+            } label: {
+                HStack(spacing: 8) {
+                    Text("Full results")
+                        .font(.system(size: 15, weight: .semibold))
+                    Image(systemName: "arrow.right.circle.fill")
+                        .font(.system(size: 17))
+                }
+                .foregroundStyle(RidgitsColors.textHeadline)
+                .padding(.leading, 16)
+                .padding(.trailing, 12)
+                .padding(.vertical, 11)
+                .background(RidgitsColors.surface, in: Capsule())
+            }
+            .buttonStyle(RidgitsHapticPlainButtonStyle())
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(22)
+        .background(
+            LinearGradient(
+                colors: [RidgitsColors.forestGreenLight, RidgitsColors.pendingYellow],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 20)
+                .stroke(RidgitsColors.forestGreen.opacity(0.18), lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 20))
+    }
+
+    private var archetypeActionsCard: some View {
+        VStack(spacing: 0) {
+            homeActionRow(icon: "person.2", title: "Compare profiles") {
+                showCompareProfiles = true
+            }
+            RidgitsSectionDivider().padding(.leading, 54)
+            homeActionRow(icon: "slider.horizontal.3", title: "Change quiz answers") {
+                showModifyQuiz = true
+            }
+            RidgitsSectionDivider().padding(.leading, 54)
+            HStack(spacing: 14) {
+                Image(systemName: "number")
+                    .font(.system(size: 17))
+                    .foregroundStyle(RidgitsColors.textHeadline)
+                    .frame(width: 24)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Profile code")
+                        .font(RidgitsTypography.label(16))
+                        .foregroundStyle(RidgitsColors.textHeadline)
+                    Text("Share it to compare")
+                        .font(RidgitsTypography.caption(13))
+                        .foregroundStyle(RidgitsColors.textSecondary)
+                }
+                Spacer(minLength: 8)
+                Text(profileCode ?? "…")
+                    .font(RidgitsTypography.mono(16))
+                    .foregroundStyle(RidgitsColors.textHeadline)
+                    .textSelection(.enabled)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+            .accessibilityElement(children: .combine)
+        }
+        .ridgitsHomeCard()
+    }
+
+    private func homeActionRow(icon: String, title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: icon)
+                    .font(.system(size: 17))
+                    .foregroundStyle(RidgitsColors.textHeadline)
+                    .frame(width: 24)
+                Text(title)
+                    .font(RidgitsTypography.label(16))
+                    .foregroundStyle(RidgitsColors.textHeadline)
+                Spacer(minLength: 8)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(RidgitsColors.textMuted)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 16)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(RidgitsHapticPlainButtonStyle())
+    }
+
+    private var moreQuizzesSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            RidgitsSectionLabel(title: "More quizzes")
+            // Each section draws its own top rule; the negative inset tucks it under the card's border.
+            ReferralQuizzesSection(
+                packProfile: packProfile,
+                onSelectPack: handlePackSelection,
+                onViewAnalysis: handleViewPackAnalysis
+            )
+            .padding(.top, -1)
+            .ridgitsHomeCard()
+
+            AdditionalArchetypesSection(
+                packProfile: packProfile,
+                ownsBundle: ownsArchetypeBundle,
+                showAll: $showAllArchetypes,
+                onSelectPack: handlePackSelection,
+                onViewAnalysis: handleViewPackAnalysis
+            )
+            .padding(.top, -1)
+            .ridgitsHomeCard()
         }
     }
 
