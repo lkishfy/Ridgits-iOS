@@ -302,7 +302,7 @@ private extension View {
                         .offset(x: 6, y: -6)
                 case .numbered:
                     Text(count > 99 ? "99+" : "\(count)")
-                        .font(.system(size: 9, weight: .bold))
+                        .font(RidgitsFont.font(9, .bold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, count > 9 ? 3 : 0)
                         .frame(minWidth: 14, minHeight: 14)

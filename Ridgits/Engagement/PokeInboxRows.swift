@@ -47,12 +47,12 @@ struct PokeInboxRow: View {
                             Spacer(minLength: 0)
                             if let timestamp = RidgitsMessageFormatting.relativeTimestamp(poke.createdAt) {
                                 Text(timestamp)
-                                    .font(.system(size: 14))
+                                    .font(RidgitsFont.font(14))
                                     .foregroundStyle(RidgitsColors.textMuted)
                             }
                         }
                         Text(subtitle)
-                            .font(.system(size: 15))
+                            .font(RidgitsFont.font(15))
                             .foregroundStyle(isUnread ? RidgitsColors.textHeadline : RidgitsColors.textSecondary)
                             .lineLimit(2)
                     }
@@ -62,7 +62,7 @@ struct PokeInboxRow: View {
 
             if sentPokeBack {
                 Text("Poked")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(RidgitsFont.font(13, .semibold))
                     .foregroundStyle(RidgitsColors.textMuted)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
@@ -73,7 +73,7 @@ struct PokeInboxRow: View {
             } else {
                 Button(action: onPokeBack) {
                     Text("Poke back")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(RidgitsFont.font(13, .semibold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
@@ -120,7 +120,7 @@ struct SentPokeInboxRow: View {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
                         Text(poke.toName)
-                            .font(.system(size: 16, weight: .regular))
+                            .font(RidgitsFont.font(16, .regular))
                             .foregroundStyle(RidgitsColors.textHeadline)
                             .lineLimit(1)
                         RidgitsProfileTrustBadges(
@@ -132,12 +132,12 @@ struct SentPokeInboxRow: View {
                         Spacer(minLength: 0)
                         if let timestamp = RidgitsMessageFormatting.relativeTimestamp(poke.createdAt) {
                             Text(timestamp)
-                                .font(.system(size: 14))
+                                .font(RidgitsFont.font(14))
                                 .foregroundStyle(RidgitsColors.textMuted)
                         }
                     }
                     Text("You poked")
-                        .font(.system(size: 15))
+                        .font(RidgitsFont.font(15))
                         .foregroundStyle(RidgitsColors.textSecondary)
                         .lineLimit(1)
                 }
@@ -206,12 +206,12 @@ struct RidgitPassInboxRow: View {
                             Spacer(minLength: 0)
                             if let timestamp = RidgitsMessageFormatting.relativeTimestamp(pass.createdAt) {
                                 Text(timestamp)
-                                    .font(.system(size: 14))
+                                    .font(RidgitsFont.font(14))
                                     .foregroundStyle(RidgitsColors.textMuted)
                             }
                         }
                         Text("Passed your Ridgit quiz")
-                            .font(.system(size: 15))
+                            .font(RidgitsFont.font(15))
                             .foregroundStyle(isUnread ? RidgitsColors.textHeadline : RidgitsColors.textSecondary)
                             .lineLimit(2)
                     }
@@ -222,7 +222,7 @@ struct RidgitPassInboxRow: View {
             if passerHasQuiz {
                 Button(action: onTakeQuiz) {
                     Text("Take Quiz")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(RidgitsFont.font(13, .semibold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)

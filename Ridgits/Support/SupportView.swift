@@ -97,6 +97,7 @@ struct SupportView: View {
                 if store.coaches.isEmpty {
                     emptyState
                 } else {
+                    peerSupportNote
                     ForEach(store.coaches) { coach in
                         SupportCoachCard(
                             coach: coach,
@@ -110,12 +111,37 @@ struct SupportView: View {
                             }
                         )
                     }
-
-                    Text("You talk live with a real person, not an AI. This is peer support, not therapy. Calls are private, audio only, and happen here in the app. They are recorded and transcribed. You pay when you book; calls can be rescheduled for free but not refunded.")
-                        .font(RidgitsTypography.caption(12))
-                        .foregroundStyle(RidgitsColors.textMuted)
-                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
+    }
+
+    /// Says what this is before anyone picks a person. The full terms are agreed to at booking.
+    private var peerSupportNote: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "person.2.wave.2.fill")
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(.white)
+                .frame(width: 40, height: 40)
+                .background(RidgitsColors.ctaBlack, in: Circle())
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("Peer support")
+                    .font(RidgitsTypography.headline(17))
+                    .foregroundStyle(RidgitsColors.textHeadline)
+                Text("Talk live with a real person about dating and relationships. Not therapy.")
+                    .font(RidgitsTypography.body(15))
+                    .foregroundStyle(RidgitsColors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(16)
+        .background(RidgitsColors.surface)
+        .overlay(
+            RoundedRectangle(cornerRadius: RidgitsRadius.xl)
+                .stroke(RidgitsColors.dashboardBorder, lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
+        .accessibilityElement(children: .combine)
     }
 
     /// Pinned title in the navigation bar's place, left aligned.
@@ -731,7 +757,7 @@ struct SupportCoachAvatar: View {
             Color(hex: coach.avatarBackgroundHex)
                 .overlay(
                     Text(coach.initial)
-                        .font(.system(size: size * 0.42, weight: .semibold))
+                        .font(RidgitsFont.font(size * 0.42, .semibold))
                         .foregroundStyle(Color(hex: coach.avatarForegroundHex))
                 )
         }

@@ -253,7 +253,7 @@ struct HomeInboxView: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
                 Text("Inbox")
-                    .font(.system(size: 28, weight: .bold))
+                    .font(RidgitsFont.font(28, .bold))
                     .foregroundStyle(RidgitsColors.textHeadline)
 
                 Spacer(minLength: 8)

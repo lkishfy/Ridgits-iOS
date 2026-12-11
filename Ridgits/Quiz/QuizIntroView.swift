@@ -43,7 +43,7 @@ struct QuizIntroView: View {
     private var introHeader: some View {
         HStack {
             Text("Ridgits Archetype Quiz")
-                .font(.system(size: 12, weight: .medium))
+                .font(RidgitsFont.font(12, .medium))
                 .foregroundStyle(Color.black)
                 .textCase(.uppercase)
                 .tracking(1.6)
@@ -84,13 +84,13 @@ struct QuizIntroView: View {
                 .padding(.bottom, 24)
 
             Text("Find Your People")
-                .font(.system(size: 32, weight: .regular))
+                .font(RidgitsFont.font(32, .regular))
                 .foregroundStyle(Color.black)
                 .tracking(-0.64)
                 .padding(.bottom, 24)
 
             Text("Personality-based matching for adults seeking meaningful relationships or friendships")
-                .font(.system(size: 16, weight: .regular))
+                .font(RidgitsFont.font(16, .regular))
                 .foregroundStyle(Color(hex: 0x666666))
                 .lineSpacing(4)
 
@@ -110,7 +110,7 @@ struct QuizIntroView: View {
                 .foregroundStyle(Color(hex: 0xDB2777))
 
             Text("Over 465 quizzes complete this month")
-                .font(.system(size: 13, weight: .medium))
+                .font(RidgitsFont.font(13, .medium))
                 .foregroundStyle(Color(hex: 0x9D174D))
         }
         .padding(.horizontal, 12)
@@ -126,7 +126,7 @@ struct QuizIntroView: View {
     private var beginQuizButton: some View {
         Button(action: onBegin) {
             Text("Begin Quiz")
-                .font(.system(size: 14, weight: .medium))
+                .font(RidgitsFont.font(14, .medium))
                 .foregroundStyle(Color.white)
                 .textCase(.uppercase)
                 .tracking(1.12)
@@ -153,7 +153,7 @@ struct QuizIntroView: View {
     private func expectRow(number: String, text: String) -> some View {
         HStack(alignment: .center, spacing: 12) {
             Text(number)
-                .font(.system(size: 12, weight: .medium))
+                .font(RidgitsFont.font(12, .medium))
                 .foregroundStyle(Color(hex: 0x999999))
                 .frame(width: 24, height: 24)
                 .overlay(
@@ -162,7 +162,7 @@ struct QuizIntroView: View {
                 )
 
             Text(text)
-                .font(.system(size: 15, weight: .regular))
+                .font(RidgitsFont.font(15, .regular))
                 .foregroundStyle(Color(hex: 0x666666))
                 .lineSpacing(3)
         }
@@ -186,11 +186,11 @@ struct QuizIntroView: View {
     private func statItem(value: String, label: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(value)
-                .font(.system(size: 24, weight: .regular))
+                .font(RidgitsFont.font(24, .regular))
                 .foregroundStyle(Color.black)
 
             Text(label)
-                .font(.system(size: 11, weight: .regular))
+                .font(RidgitsFont.font(11, .regular))
                 .foregroundStyle(Color(hex: 0x999999))
                 .textCase(.uppercase)
                 .tracking(1.1)
@@ -200,13 +200,13 @@ struct QuizIntroView: View {
     private var aboutSection: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("About Our Quiz")
-                .font(.system(size: 24, weight: .regular))
+                .font(RidgitsFont.font(24, .regular))
                 .foregroundStyle(Color.black)
                 .tracking(-0.24)
                 .padding(.bottom, 16)
 
             Text("Based on validated frameworks in connection and relationship psychology:")
-                .font(.system(size: 15, weight: .regular))
+                .font(RidgitsFont.font(15, .regular))
                 .foregroundStyle(Color(hex: 0x666666))
                 .lineSpacing(4)
                 .padding(.bottom, 32)
@@ -234,11 +234,11 @@ struct QuizIntroView: View {
     private func frameworkRow(title: String, description: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
-                .font(.system(size: 15, weight: .medium))
+                .font(RidgitsFont.font(15, .medium))
                 .foregroundStyle(Color.black)
 
             Text(description)
-                .font(.system(size: 14, weight: .regular))
+                .font(RidgitsFont.font(14, .regular))
                 .foregroundStyle(Color(hex: 0x666666))
                 .lineSpacing(3)
         }
@@ -254,14 +254,14 @@ struct QuizIntroView: View {
     private var structureSection: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Quiz Structure")
-                .font(.system(size: 24, weight: .regular))
+                .font(RidgitsFont.font(24, .regular))
                 .foregroundStyle(Color.black)
                 .tracking(-0.24)
                 .padding(.top, 32)
                 .padding(.bottom, 16)
 
             Text("Start with demographics, then five dimensions exploring how you connect with others—whether for friendship or romance. Your archetype is created after answering at least 50 questions.")
-                .font(.system(size: 15, weight: .regular))
+                .font(RidgitsFont.font(15, .regular))
                 .foregroundStyle(Color(hex: 0x666666))
                 .lineSpacing(4)
                 .padding(.bottom, 32)
@@ -309,21 +309,21 @@ struct QuizIntroView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 16) {
                 Text(number)
-                    .font(.system(size: 12, weight: .regular))
+                    .font(RidgitsFont.font(12, .regular))
                     .foregroundStyle(Color(hex: 0x999999))
 
                 Text(title)
-                    .font(.system(size: 15, weight: .medium))
+                    .font(RidgitsFont.font(15, .medium))
                     .foregroundStyle(Color.black)
             }
 
             Text(description)
-                .font(.system(size: 14, weight: .regular))
+                .font(RidgitsFont.font(14, .regular))
                 .foregroundStyle(Color(hex: 0x666666))
                 .lineSpacing(3)
 
             Text(questionCount)
-                .font(.system(size: 12, weight: .regular))
+                .font(RidgitsFont.font(12, .regular))
                 .foregroundStyle(Color(hex: 0x999999))
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -343,7 +343,7 @@ struct QuizIntroView: View {
                 .padding(.bottom, 24)
 
             Text(disclaimerMarkdown)
-                .font(.system(size: 12, weight: .regular))
+                .font(RidgitsFont.font(12, .regular))
                 .foregroundStyle(Color(hex: 0x999999))
                 .tint(Color(hex: 0x666666))
                 .multilineTextAlignment(.center)

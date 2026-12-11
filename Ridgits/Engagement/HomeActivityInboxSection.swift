@@ -91,7 +91,7 @@ struct HomeActivityInboxSection: View {
 
                 if inboxBadgeCount > 0 {
                     Text(inboxBadgeCount > 99 ? "99+" : "\(inboxBadgeCount)")
-                        .font(.system(size: 10, weight: .bold))
+                        .font(RidgitsFont.font(10, .bold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, inboxBadgeCount > 9 ? 4 : 0)
                         .frame(minWidth: 16, minHeight: 16)

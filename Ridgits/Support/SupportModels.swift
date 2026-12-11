@@ -12,7 +12,7 @@ enum SupportSession {
     static var durationLabel: String { "\(durationMinutes) min" }
 }
 
-struct SupportCoach: Identifiable, Hashable {
+struct SupportCoach: Identifiable, Hashable, Codable {
     let id: String
     let firstName: String
     /// Short bio shown on the card. Empty hides it.
@@ -35,7 +35,7 @@ struct SupportCoachSchedule {
     var shownToMembers = true
 }
 
-struct SupportSlot: Identifiable, Hashable {
+struct SupportSlot: Identifiable, Hashable, Codable {
     let coachId: String
     let start: Date
 
@@ -57,14 +57,14 @@ struct SupportDay: Identifiable, Hashable {
     var isToday: Bool { Calendar.current.isDateInToday(date) }
 }
 
-enum SupportBookingStatus: Hashable {
+enum SupportBookingStatus: String, Hashable, Codable {
     /// On the coach's calendar.
     case confirmed
     /// Paid, but the time fell through (for example the coach canceled). The member picks a new time for free.
     case needsReschedule
 }
 
-struct SupportBooking: Identifiable, Hashable {
+struct SupportBooking: Identifiable, Hashable, Codable {
     let id: String
     let coach: SupportCoach
     let slot: SupportSlot

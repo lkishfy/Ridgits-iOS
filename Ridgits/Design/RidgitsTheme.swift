@@ -1,4 +1,6 @@
 import SwiftUI
+import UIKit
+import CoreText
 
 // MARK: - Ridgits monochromatic palette (matches ridgits web + LinearDesign)
 
@@ -65,54 +67,64 @@ enum RidgitsColors {
     static let dashboardBorder = Color(hex: 0xE0E0E0)
 }
 
+/// IBM Plex Sans, the app's typeface. The font files live in the asset catalog as data sets and
+/// are registered once at launch (see `RidgitsFont.registerAll`), so nothing needs listing in Info.plist.
+enum RidgitsFont {
+    private static let files = [
+        "IBMPlexSans-Light", "IBMPlexSans-Regular", "IBMPlexSans-Medium", "IBMPlexSans-SemiBold",
+    ]
+
+    /// Call once before any view is drawn.
+    static func registerAll() {
+        for file in files {
+            guard let asset = NSDataAsset(name: file),
+                  let provider = CGDataProvider(data: asset.data as CFData),
+                  let font = CGFont(provider) else { continue }
+            CTFontManagerRegisterGraphicsFont(font, nil)
+        }
+    }
+
+    /// Plex ships four weights here; heavier requests use SemiBold and lighter ones use Light.
+    private static func name(for weight: Font.Weight) -> String {
+        switch weight {
+        case .ultraLight, .thin, .light: return "IBMPlexSans-Light"
+        case .medium: return "IBMPlexSans-Medm"
+        case .semibold, .bold, .heavy, .black: return "IBMPlexSans-SmBld"
+        default: return "IBMPlexSans"
+        }
+    }
+
+    /// Fixed-size text in the app's typeface. Sizes are fixed because the layouts were built around them.
+    static func font(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        .custom(name(for: weight), fixedSize: size)
+    }
+}
+
 enum RidgitsTypography {
-    // One family (the system sans) at a few weights. Titles are semibold; labels are medium.
+    static func display(_ size: CGFloat = 32) -> Font { RidgitsFont.font(size, .semibold) }
 
-    static func display(_ size: CGFloat = 32) -> Font {
-        .system(size: size, weight: .semibold, design: .default)
-    }
+    static func heroTitle(_ size: CGFloat = 44) -> Font { RidgitsFont.font(size, .regular) }
 
-    static func heroTitle(_ size: CGFloat = 44) -> Font {
-        .system(size: size, weight: .regular, design: .default)
-    }
-
-    static func headline(_ size: CGFloat = 18) -> Font {
-        .system(size: size, weight: .semibold, design: .default)
-    }
+    static func headline(_ size: CGFloat = 18) -> Font { RidgitsFont.font(size, .semibold) }
 
     /// Small secondary label above or beside content.
-    static func eyebrow(_ size: CGFloat = 11) -> Font {
-        .system(size: size + 2, weight: .medium, design: .default)
-    }
+    static func eyebrow(_ size: CGFloat = 11) -> Font { RidgitsFont.font(size + 2, .medium) }
 
-    static func body(_ size: CGFloat = 15) -> Font {
-        .system(size: size, weight: .regular, design: .default)
-    }
+    static func body(_ size: CGFloat = 15) -> Font { RidgitsFont.font(size, .regular) }
 
-    static func caption(_ size: CGFloat = 12) -> Font {
-        .system(size: size, weight: .regular, design: .default)
-    }
+    static func caption(_ size: CGFloat = 12) -> Font { RidgitsFont.font(size, .regular) }
 
-    static func label(_ size: CGFloat = 13) -> Font {
-        .system(size: size, weight: .medium, design: .default)
-    }
+    static func label(_ size: CGFloat = 13) -> Font { RidgitsFont.font(size, .medium) }
 
-    static func navLabel(_ size: CGFloat = 13) -> Font {
-        .system(size: size, weight: .medium, design: .default)
-    }
+    static func navLabel(_ size: CGFloat = 13) -> Font { RidgitsFont.font(size, .medium) }
 
-    static func banner(_ size: CGFloat = 10) -> Font {
-        .system(size: size, weight: .medium, design: .default)
-    }
+    static func banner(_ size: CGFloat = 10) -> Font { RidgitsFont.font(size, .medium) }
 
-    static func cta(_ size: CGFloat = 15) -> Font {
-        .system(size: size, weight: .medium, design: .default)
-    }
+    static func cta(_ size: CGFloat = 15) -> Font { RidgitsFont.font(size, .medium) }
 
-    static func sectionLabel(_ size: CGFloat = 13) -> Font {
-        .system(size: size, weight: .medium, design: .default)
-    }
+    static func sectionLabel(_ size: CGFloat = 13) -> Font { RidgitsFont.font(size, .medium) }
 
+    /// Codes and other fixed-width text stay in the system monospaced face.
     static func mono(_ size: CGFloat = 18) -> Font {
         .system(size: size, weight: .bold, design: .monospaced)
     }

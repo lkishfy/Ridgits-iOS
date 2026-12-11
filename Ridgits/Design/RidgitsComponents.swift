@@ -256,7 +256,7 @@ struct RidgitsStatusPill: View {
                     .font(.system(size: 10, weight: .semibold))
             }
             Text(text)
-                .font(.system(size: 13, weight: .semibold))
+                .font(RidgitsFont.font(13, .semibold))
         }
         .foregroundStyle(tone.foreground)
         .padding(.horizontal, 10)
@@ -527,7 +527,7 @@ struct GoogleSignInButton: View {
                     .scaledToFit()
                     .frame(width: 20, height: 20)
                 Text("Continue with Google")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(RidgitsFont.font(16, .semibold))
                     .foregroundStyle(.white)
             }
             .frame(maxWidth: .infinity)

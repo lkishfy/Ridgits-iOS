@@ -520,7 +520,7 @@ struct QuizView: View {
 
         return VStack(spacing: 8) {
             Text("GETTING STARTED")
-                .font(.system(size: 9, weight: .semibold))
+                .font(RidgitsFont.font(9, .semibold))
                 .foregroundStyle(RidgitsColors.textHeadline)
                 .tracking(0.35)
                 .frame(maxWidth: .infinity)
@@ -558,7 +558,7 @@ struct QuizView: View {
             HStack(spacing: 2) {
                 ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
                     Text(index == activeIndex ? segment.category.uppercased() : " ")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(RidgitsFont.font(9, .semibold))
                         .foregroundStyle(RidgitsColors.textHeadline)
                         .tracking(0.35)
                         .lineLimit(1)

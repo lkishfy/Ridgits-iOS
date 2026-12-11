@@ -114,6 +114,11 @@ struct DashboardView: View {
             // Start fetching matches now so the Matches tab is already current when it's opened.
             await matchesViewModel.load(access: RidgitsNearbySearchAccess.from(store: ridgitsStore))
         }
+        .task {
+            // Same for Support: availability is slow to fetch, so it starts before the tab is opened.
+            supportStore.attach(ridgitsStore)
+            await supportStore.loadIfNeeded()
+        }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             Task { await refreshAfterReturningToForeground() }
@@ -364,7 +369,6 @@ struct DashboardView: View {
             ScrollView(showsIndicators: false) {
                 // Community first, then you, then what you can do next.
                 VStack(alignment: .leading, spacing: 36) {
-                    homeHeader
                     communityBento
                     archetypeHero
                     if RidgitsFeatureFlags.quickToolsEnabled {
@@ -382,17 +386,15 @@ struct DashboardView: View {
             }
             .coordinateSpace(name: "ridgitsTabScroll")
             .background(RidgitsTile.page)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(RidgitsTile.page, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
-
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    RidgitsNavLogoView(
-                        membershipTier: ridgitsStore.membershipTier,
-                        isMembershipActive: ridgitsStore.isMembershipActive
-                    )
-                }
+            // Home's own bar takes the navigation bar's place: your photo, name and code on the left
+            // and the invite button on the right, pinned while the page scrolls under it.
+            .toolbar(.hidden, for: .navigationBar)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                homeHeader
+                    .padding(.horizontal, 16)
+                    .padding(.top, 6)
+                    .padding(.bottom, 10)
+                    .background(RidgitsTile.page)
             }
             .sheet(isPresented: $showSubscriptionPaywall) {
                 SubscriptionPaywallView(
@@ -540,13 +542,13 @@ struct DashboardView: View {
             RidgitsCachedProfileImage(remoteURL: (profile?.image.isEmpty == false) ? profile?.image : nil) {
                 RidgitsTile.card
             }
-            .frame(width: 44, height: 44)
+            .frame(width: 40, height: 40)
             .clipShape(Circle())
             .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 1) {
+            VStack(alignment: .leading, spacing: 0) {
                 Text(homeFirstName.isEmpty ? "Welcome back" : homeFirstName)
-                    .font(.system(size: 22, weight: .medium))
+                    .font(RidgitsFont.font(19, .semibold))
                     .foregroundStyle(RidgitsTile.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -584,7 +586,7 @@ struct DashboardView: View {
         } label: {
             HStack(spacing: 5) {
                 Text(didCopyProfileCode ? "Copied" : code)
-                    .font(.system(size: 14, weight: .regular))
+                    .font(RidgitsFont.font(14, .regular))
                     .monospacedDigit()
                 Image(systemName: didCopyProfileCode ? "checkmark" : "doc.on.doc")
                     .font(.system(size: 11, weight: .regular))
@@ -600,7 +602,7 @@ struct DashboardView: View {
 
     private func homeSectionTitle(_ title: String) -> some View {
         Text(title)
-            .font(.system(size: 34, weight: .regular))
+            .font(RidgitsFont.font(34, .regular))
             .foregroundStyle(RidgitsTile.ink)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
@@ -616,7 +618,7 @@ struct DashboardView: View {
     ) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(label)
-                .font(.system(size: 15, weight: .regular))
+                .font(RidgitsFont.font(15, .regular))
                 .foregroundStyle(foreground.opacity(0.8))
             Spacer(minLength: 12)
             content()
@@ -654,12 +656,12 @@ struct DashboardView: View {
                 homeTile("Quizzes completed", color: RidgitsTile.ink, foreground: .white, minHeight: 150) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(communityStats.stats.totalCompleted.formatted())
-                            .font(.system(size: 52, weight: .regular))
+                            .font(RidgitsFont.font(52, .regular))
                             .monospacedDigit()
                             .minimumScaleFactor(0.6)
                             .lineLimit(1)
                         Text("+\(communityStats.stats.displayedCompletedThisMonth.formatted()) this month")
-                            .font(.system(size: 15, weight: .medium))
+                            .font(RidgitsFont.font(15, .medium))
                     }
                     .foregroundStyle(.white)
                 }
@@ -669,10 +671,10 @@ struct DashboardView: View {
                     homeTile("Share your archetype", color: RidgitsTile.forest, foreground: .white, minHeight: 150) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(share.percent)%")
-                                .font(.system(size: 52, weight: .regular))
+                                .font(RidgitsFont.font(52, .regular))
                                 .monospacedDigit()
                             Text("\(share.count.formatted()) people")
-                                .font(.system(size: 15, weight: .medium))
+                                .font(RidgitsFont.font(15, .medium))
                         }
                         .foregroundStyle(.white)
                     }
@@ -695,7 +697,7 @@ struct DashboardView: View {
                                 Text(showsAllCommunityArchetypes
                                      ? "Show fewer"
                                      : "Show all \(communityStats.archetypeDistribution.count)")
-                                    .font(.system(size: 15, weight: .medium))
+                                    .font(RidgitsFont.font(15, .medium))
                                     .foregroundStyle(RidgitsTile.ink)
                                     .frame(maxWidth: .infinity)
                                     .frame(height: 44)
@@ -727,7 +729,7 @@ struct DashboardView: View {
                 .minimumScaleFactor(0.8)
             if isMine {
                 Text("You")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(RidgitsFont.font(13, .semibold))
                     .foregroundStyle(RidgitsTile.ink)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 2)
@@ -751,11 +753,11 @@ struct DashboardView: View {
     private func homeImageCard(image: String, label: String, text: String) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(label)
-                .font(.system(size: 15, weight: .regular))
+                .font(RidgitsFont.font(15, .regular))
                 .foregroundStyle(.white.opacity(0.85))
             Spacer(minLength: 40)
             Text(text)
-                .font(.system(size: 28, weight: .regular))
+                .font(RidgitsFont.font(28, .regular))
                 .foregroundStyle(.white)
                 .lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
@@ -776,14 +778,14 @@ struct DashboardView: View {
     private var archetypeHero: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Your archetype")
-                .font(.system(size: 15, weight: .regular))
+                .font(RidgitsFont.font(15, .regular))
                 .foregroundStyle(.white.opacity(0.85))
 
             // Leaves the upper part of the photograph clear so its subject shows above the text.
             Spacer(minLength: 220)
 
             Text(archetypeName)
-                .font(.system(size: 44, weight: .regular))
+                .font(RidgitsFont.font(44, .regular))
                 .foregroundStyle(.white)
                 .lineLimit(2)
                 .minimumScaleFactor(0.7)
@@ -791,7 +793,7 @@ struct DashboardView: View {
 
             if !archetypeDescription.isEmpty {
                 Text(archetypeDescription)
-                    .font(.system(size: 17, weight: .regular))
+                    .font(RidgitsFont.font(17, .regular))
                     .foregroundStyle(.white.opacity(0.92))
                     .lineSpacing(3)
                     .fixedSize(horizontal: false, vertical: true)
@@ -825,7 +827,7 @@ struct DashboardView: View {
     private func archetypeHeroAction(_ title: String, primary: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 16, weight: .medium))
+                .font(RidgitsFont.font(16, .medium))
                 .foregroundStyle(primary ? RidgitsTile.ink : .white)
                 .frame(maxWidth: .infinity)
                 .frame(height: 48)
@@ -852,7 +854,7 @@ struct DashboardView: View {
     private func quizCarousel(_ title: String, packs: [RidgitsArchetypePack], startIndex: Int) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(title)
-                .font(.system(size: 17, weight: .regular))
+                .font(RidgitsFont.font(17, .regular))
                 .foregroundStyle(RidgitsTile.dim)
 
             ScrollView(.horizontal, showsIndicators: false) {
@@ -920,7 +922,7 @@ struct DashboardView: View {
                             Image(systemName: status.icon)
                                 .font(.system(size: 10, weight: .semibold))
                             Text(status.label)
-                                .font(.system(size: 13, weight: .medium))
+                                .font(RidgitsFont.font(13, .medium))
                         }
                         .padding(.horizontal, 9)
                         .padding(.vertical, 5)
@@ -929,7 +931,7 @@ struct DashboardView: View {
                 }
                 Spacer(minLength: 12)
                 Text(result?.name ?? pack.title)
-                    .font(.system(size: 22, weight: .regular))
+                    .font(RidgitsFont.font(22, .regular))
                     .lineSpacing(1)
                     .multilineTextAlignment(.leading)
                     .lineLimit(3)
@@ -960,13 +962,13 @@ struct DashboardView: View {
     private var suggestTile: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("What should we ask next?")
-                .font(.system(size: 28, weight: .regular))
+                .font(RidgitsFont.font(28, .regular))
                 .foregroundStyle(RidgitsTile.ink)
                 .fixedSize(horizontal: false, vertical: true)
 
             if communityStats.questionSubmitStatus == .success {
                 Label("Thanks, we got it", systemImage: "checkmark.circle.fill")
-                    .font(.system(size: 17, weight: .medium))
+                    .font(RidgitsFont.font(17, .medium))
                     .foregroundStyle(RidgitsTile.ink)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 14)
@@ -980,7 +982,7 @@ struct DashboardView: View {
                     axis: .vertical
                 )
                 .lineLimit(2...5)
-                .font(.system(size: 17))
+                .font(RidgitsFont.font(17))
                 .foregroundStyle(RidgitsTile.ink)
                 .tint(RidgitsTile.ink)
                 .padding(14)
@@ -994,7 +996,7 @@ struct DashboardView: View {
 
                 if communityStats.questionSubmitStatus == .error {
                     Text("That didn't send. Try again.")
-                        .font(.system(size: 15))
+                        .font(RidgitsFont.font(15))
                         .foregroundStyle(RidgitsColors.destructive)
                 }
 
@@ -1003,7 +1005,7 @@ struct DashboardView: View {
                     Task { await communityStats.submitQuestionIdea() }
                 } label: {
                     Text(communityStats.isSubmittingQuestion ? "Sending…" : "Send")
-                        .font(.system(size: 16, weight: .medium))
+                        .font(RidgitsFont.font(16, .medium))
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .frame(height: 50)
@@ -1142,6 +1144,7 @@ struct DashboardView: View {
             await ridgitsStore.refreshAccessInBackground()
         }
         await matchesViewModel.load(access: RidgitsNearbySearchAccess.from(store: ridgitsStore))
+        await supportStore.loadIfNeeded()
     }
 
     /// Each piece is independent, so they load together and Home fills in as fast as its slowest

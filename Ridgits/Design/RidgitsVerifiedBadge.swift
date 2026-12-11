@@ -20,7 +20,7 @@ struct RidgitsVerifiedBadge: View {
             Image(systemName: "checkmark.seal.fill")
                 .symbolRenderingMode(.palette)
                 .foregroundStyle(Color.white, Color(hex: 0x0A0A0A))
-                .font(.system(size: size * 0.98, weight: .semibold))
+                .font(RidgitsFont.font(size * 0.98, .semibold))
                 .frame(width: size, height: size)
                 .accessibilityLabel("\(tier.displayName) subscriber")
         } else if tier.showsVerifiedBadge, let assetName = tier.badgeAssetName {

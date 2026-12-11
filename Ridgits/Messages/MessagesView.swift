@@ -732,7 +732,7 @@ struct MessagesView: View {
         VStack(spacing: 0) {
             HStack(alignment: .center) {
                 Text("Inbox")
-                    .font(.system(size: 24, weight: .bold))
+                    .font(RidgitsFont.font(24, .bold))
                     .foregroundStyle(RidgitsColors.textHeadline)
 
                 Spacer()
@@ -748,7 +748,7 @@ struct MessagesView: View {
 
                         if inactiveRequestCount > 0 {
                             Text(inactiveRequestCount > 99 ? "99+" : "\(inactiveRequestCount)")
-                                .font(.system(size: 10, weight: .bold))
+                                .font(RidgitsFont.font(10, .bold))
                                 .foregroundStyle(.white)
                                 .padding(.horizontal, inactiveRequestCount > 9 ? 4 : 0)
                                 .frame(minWidth: 16, minHeight: 16)
@@ -962,7 +962,7 @@ struct MessagesView: View {
 
     private func pokeSectionHeader(_ title: String) -> some View {
         Text(title)
-            .font(.system(size: 13, weight: .semibold))
+            .font(RidgitsFont.font(13, .semibold))
             .foregroundStyle(RidgitsColors.textSecondary)
             .textCase(nil)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1348,7 +1348,7 @@ private struct MessageRequestsView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Done") { dismiss() }
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(RidgitsFont.font(16, .semibold))
                 }
             }
         }
@@ -1398,7 +1398,7 @@ private struct MessageRequestsView: View {
 
     private func requestsSectionHeader(_ title: String) -> some View {
         Text(title)
-            .font(.system(size: 13, weight: .semibold))
+            .font(RidgitsFont.font(13, .semibold))
             .foregroundStyle(RidgitsColors.textSecondary)
             .textCase(nil)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1435,7 +1435,7 @@ struct DMConversationRow: View {
             if showsApprove, let onApprove {
                 Button(action: onApprove) {
                     Text("Approve")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(RidgitsFont.font(13, .semibold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 8)
@@ -1448,7 +1448,7 @@ struct DMConversationRow: View {
             if showsDecline, let onDecline {
                 Button(action: onDecline) {
                     Text("Decline")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(RidgitsFont.font(13, .semibold))
                         .foregroundStyle(RidgitsColors.textSecondary)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
@@ -1459,7 +1459,7 @@ struct DMConversationRow: View {
             if showsWithdraw, let onWithdraw {
                 Button(action: onWithdraw) {
                     Text("Withdraw")
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(RidgitsFont.font(13, .semibold))
                         .foregroundStyle(RidgitsColors.destructive)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 8)
@@ -1490,7 +1490,7 @@ struct DMConversationRow: View {
 
                 if let timestamp = RidgitsMessageFormatting.relativeTimestamp(conversation.lastMessageAt) {
                     Text(timestamp)
-                        .font(.system(size: 14))
+                        .font(RidgitsFont.font(14))
                         .foregroundStyle(RidgitsColors.textMuted)
                 }
             }
@@ -1503,7 +1503,7 @@ struct DMConversationRow: View {
 
                 if let statusLabel {
                     Text("· \(statusLabel)")
-                        .font(.system(size: 15))
+                        .font(RidgitsFont.font(15))
                         .foregroundStyle(RidgitsColors.textMuted)
                         .lineLimit(1)
                 }
@@ -1640,7 +1640,7 @@ struct ConversationDetailView: View {
                     Button("Decline") {
                         Task { await viewModel.decline(conversation) }
                     }
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(RidgitsFont.font(15, .semibold))
                     .foregroundStyle(RidgitsColors.textSecondary)
                 }
                 .padding()
@@ -1658,7 +1658,7 @@ struct ConversationDetailView: View {
                     Button("Withdraw request") {
                         Task { await viewModel.withdraw(conversation) }
                     }
-                    .font(.system(size: 15, weight: .semibold))
+                    .font(RidgitsFont.font(15, .semibold))
                     .foregroundStyle(RidgitsColors.destructive)
                 }
                 .padding()
@@ -1685,7 +1685,7 @@ struct ConversationDetailView: View {
                     )
                     HStack(spacing: 6) {
                         Text(conversation.otherUserName)
-                            .font(.system(size: 17, weight: .semibold))
+                            .font(RidgitsFont.font(17, .semibold))
                             .foregroundStyle(RidgitsColors.textHeadline)
                             .lineLimit(1)
                         RidgitsProfileTrustBadges(
@@ -1901,7 +1901,7 @@ struct ChatAvatar: View {
             .fill(RidgitsColors.contextBar)
             .overlay {
                 Text(initial.isEmpty ? "?" : initial)
-                    .font(.system(size: size * 0.38, weight: .semibold))
+                    .font(RidgitsFont.font(size * 0.38, .semibold))
                     .foregroundStyle(RidgitsColors.textSecondary)
             }
     }
