@@ -147,4 +147,21 @@ extension RidgitsArchetypePack {
     var iconColor: Color {
         Color(hex: gradientStart)
     }
+
+    /// Each quiz has its own photograph, used on its card on Home and at the top of its sheets, so a
+    /// quiz always looks the same wherever it appears. They follow the order the quizzes are listed
+    /// in, and the first few are matched to their quiz by theme. Nil when there are more quizzes
+    /// than photographs.
+    var ambientImageName: String? {
+        let images = [
+            // Unlock with friends: First Spark, Slow Burn vs Fast Flame, Trust Timeline
+            "AmbientPrism", "AmbientEmber", "AmbientStreet",
+            // More archetypes
+            "AmbientPortrait", "AmbientIris", "AmbientCity", "AmbientSilhouette", "AmbientGlow",
+            "AmbientMotion", "AmbientMeadow", "AmbientSky", "AmbientBloom", "AmbientHaze",
+        ]
+        let all = RidgitsArchetypePack.referralCatalog + RidgitsArchetypePack.catalog
+        guard let index = all.firstIndex(where: { $0.id == id }), index < images.count else { return nil }
+        return images[index]
+    }
 }

@@ -107,6 +107,7 @@ struct RidgitsSecondaryButton: View {
                     RoundedRectangle(cornerRadius: RidgitsRadius.md)
                         .stroke(RidgitsColors.border, lineWidth: 1)
                 )
+                .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
         }
         .buttonStyle(RidgitsHapticPlainButtonStyle())
     }
@@ -145,7 +146,7 @@ extension View {
     func ridgitsHomeCard() -> some View {
         self
             .background(RidgitsColors.surface)
-            .clipShape(RoundedRectangle(cornerRadius: 20))
+            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
             .shadow(color: .black.opacity(0.05), radius: 10, y: 2)
     }
 }
@@ -485,6 +486,7 @@ struct RidgitsTextField: View {
             RoundedRectangle(cornerRadius: RidgitsRadius.md)
                 .stroke(RidgitsColors.border, lineWidth: 1)
         )
+        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
     }
 }
 
@@ -572,6 +574,7 @@ struct RidgitsBlockingLoaderOverlay: View {
                 RoundedRectangle(cornerRadius: RidgitsRadius.lg)
                     .stroke(RidgitsColors.border, lineWidth: 1)
             )
+            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.lg))
         }
     }
 }

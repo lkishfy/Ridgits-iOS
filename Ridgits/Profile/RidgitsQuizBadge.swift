@@ -80,21 +80,15 @@ enum RidgitsQuizBadgeBuilder {
     }
 }
 
+/// The quizzes someone has finished, as plain chips. The card around it supplies the title.
 struct ProfileQuizBadgesSection: View {
     let badges: [RidgitsQuizBadge]
 
     var body: some View {
         if !badges.isEmpty {
-            VStack(alignment: .leading, spacing: 10) {
-                Text("QUIZZES COMPLETED")
-                    .font(RidgitsTypography.sectionLabel(11))
-                    .foregroundStyle(RidgitsColors.textSecondary)
-                    .tracking(0.8)
-
-                FlowLayout(spacing: 8) {
-                    ForEach(badges) { badge in
-                        ProfileQuizBadgeChip(badge: badge)
-                    }
+            FlowLayout(spacing: 8) {
+                ForEach(badges) { badge in
+                    ProfileQuizBadgeChip(badge: badge)
                 }
             }
         }
@@ -105,29 +99,17 @@ struct ProfileQuizBadgeChip: View {
     let badge: RidgitsQuizBadge
 
     var body: some View {
-        HStack(spacing: 6) {
-            RoundedRectangle(cornerRadius: 6)
-                .fill(Color(hex: badge.gradientStart))
-                .frame(width: 22, height: 22)
-                .overlay(
-                    Image(systemName: RidgitsIconName.withoutStars(badge.icon))
-                        .font(.system(size: 10, weight: .semibold))
-                        .foregroundStyle(.white)
-                )
-
+        HStack(spacing: 8) {
+            Image(systemName: RidgitsIconName.withoutStars(badge.icon))
+                .font(.system(size: 13, weight: .medium))
             Text(badge.title)
-                .font(RidgitsTypography.caption(11))
-                .foregroundStyle(RidgitsColors.textHeadline)
+                .font(RidgitsTypography.body(15))
                 .lineLimit(1)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 7)
-        .background(RidgitsColors.surface)
-        .overlay(
-            RoundedRectangle(cornerRadius: RidgitsRadius.sm)
-                .stroke(RidgitsColors.optionBorder, lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.sm))
+        .foregroundStyle(RidgitsColors.textHeadline)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 8)
+        .background(RidgitsTile.stone, in: Capsule())
     }
 }
 

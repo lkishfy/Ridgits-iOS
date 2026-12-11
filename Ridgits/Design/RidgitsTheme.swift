@@ -7,7 +7,7 @@ import CoreText
 /// Colours for the tile-based Home: a warm off-white page, white cards, and a few deep, quiet
 /// tile colours. Deep tiles carry white text; stone carries black. Nothing here is bright.
 enum RidgitsTile {
-    static let page = Color(hex: 0xF4F2EE)
+    static let page = Color(hex: 0xF8F7F5)
     static let card = Color.white
     static let ink = Color(hex: 0x0B0B0B)
     static let graphite = Color(hex: 0x2B2B2D)
@@ -15,7 +15,7 @@ enum RidgitsTile {
     static let oxblood = Color(hex: 0x3F1D1D)
     static let navy = Color(hex: 0x1B2738)
     /// Light neutral for rows and quiet fills.
-    static let stone = Color(hex: 0xE9E6E0)
+    static let stone = Color(hex: 0xEDEBE8)
     /// Secondary text on the page.
     static let dim = Color.black.opacity(0.55)
 
@@ -27,11 +27,11 @@ enum RidgitsTile {
 
 enum RidgitsColors {
     // Every page sits on the same warm off-white as Home, with white cards on top.
-    static let feedBackground = Color(hex: 0xF4F2EE)
+    static let feedBackground = Color(hex: 0xF8F7F5)
     static let surface = Color.white
-    static let contextBar = Color(hex: 0xF4F2EE)
-    static let hoverSurface = Color(hex: 0xEFEDE8)
-    static let border = Color(hex: 0xE4E1DB)
+    static let contextBar = Color(hex: 0xF8F7F5)
+    static let hoverSurface = Color(hex: 0xF1F0ED)
+    static let border = Color(hex: 0xE6E4E0)
     static let optionBorder = Color(hex: 0xCCCCCC)
     static let borderLight = Color(hex: 0xECE9E4)
     static let textPrimary = Color(hex: 0x0F1419)
@@ -133,12 +133,13 @@ enum RidgitsTypography {
     }
 }
 
-/// Corner radii. Rounder than before, to match Home's cards and pills.
+/// Corner radii. One step rounder than the app's original set, and shared by every page
+/// including Home, so cards look the same everywhere.
 enum RidgitsRadius {
-    static let sm: CGFloat = 8
-    static let md: CGFloat = 14
-    static let lg: CGFloat = 20
-    static let xl: CGFloat = 26
+    static let sm: CGFloat = 6
+    static let md: CGFloat = 10
+    static let lg: CGFloat = 14
+    static let xl: CGFloat = 18
 }
 
 extension Color {

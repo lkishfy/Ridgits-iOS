@@ -120,6 +120,7 @@ struct ProfileSetupView: View {
                                                 RoundedRectangle(cornerRadius: RidgitsRadius.sm)
                                                     .stroke(RidgitsColors.border, lineWidth: 1)
                                             )
+                                            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.sm))
                                         }
                                     }
                                 }

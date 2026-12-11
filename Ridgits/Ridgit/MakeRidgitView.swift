@@ -201,6 +201,7 @@ struct MakeRidgitView: View {
                 RoundedRectangle(cornerRadius: RidgitsRadius.lg)
                     .stroke(RidgitsColors.border, style: StrokeStyle(lineWidth: 2, dash: [6, 4]))
             )
+            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.lg))
         }
         .buttonStyle(RidgitsHapticPlainButtonStyle())
     }
@@ -527,6 +528,7 @@ private struct RidgitEditorView: View {
             RoundedRectangle(cornerRadius: RidgitsRadius.md)
                 .stroke(RidgitsColors.border, lineWidth: 1)
         )
+        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
     }
 
     @MainActor
@@ -596,6 +598,7 @@ struct RidgitPreviewCard: View {
                                 RoundedRectangle(cornerRadius: RidgitsRadius.sm)
                                     .stroke(RidgitsColors.border, lineWidth: 1)
                             )
+                            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.sm))
                     }
                 }
 

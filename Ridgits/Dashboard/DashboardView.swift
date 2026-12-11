@@ -655,7 +655,7 @@ struct DashboardView: View {
         }
         .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
         .padding(16)
-        .background(color, in: RoundedRectangle(cornerRadius: 26))
+        .background(color, in: RoundedRectangle(cornerRadius: RidgitsRadius.xl))
     }
 
     private var communityShare: (percent: Int, count: Int)? {
@@ -764,7 +764,7 @@ struct DashboardView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(RidgitsTile.card, in: RoundedRectangle(cornerRadius: 26))
+        .background(RidgitsTile.card, in: RoundedRectangle(cornerRadius: RidgitsRadius.xl))
     }
 
     private func archetypeChartRow(_ entry: ArchetypeDistributionEntry, largest: Int) -> some View {
@@ -829,7 +829,7 @@ struct DashboardView: View {
                 .scaledToFill()
                 .overlay(Color.black.opacity(0.28))
         }
-        .clipShape(RoundedRectangle(cornerRadius: 26))
+        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
         .accessibilityElement(children: .combine)
     }
 
@@ -880,7 +880,7 @@ struct DashboardView: View {
                 .scaledToFill()
                 .overlay(Color.black.opacity(0.3))
         }
-        .clipShape(RoundedRectangle(cornerRadius: 26))
+        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
     }
 
     private func archetypeHeroAction(_ title: String, primary: Bool, action: @escaping () -> Void) -> some View {
@@ -919,7 +919,7 @@ struct DashboardView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
                     ForEach(Array(packs.enumerated()), id: \.element.id) { index, pack in
-                        quizCard(pack, backdrop: quizCardBackdrop(startIndex + index))
+                        quizCard(pack, backdrop: quizCardBackdrop(pack, index: startIndex + index))
                     }
                 }
                 .padding(.horizontal, 16)
@@ -936,20 +936,10 @@ struct DashboardView: View {
         var foreground: Color { .white }
     }
 
-    /// Every quiz card has its own photograph, in the order the quizzes are listed, so no image
-    /// appears twice on Home (the hero and the question cards use others). The first few are matched
-    /// to their quiz by theme. If there are ever more quizzes than photographs, the extra cards are
-    /// deep colour tiles.
-    private func quizCardBackdrop(_ index: Int) -> QuizCardBackdrop {
-        let images = [
-            // Unlock with friends: First Spark, Slow Burn vs Fast Flame, Trust Timeline
-            "AmbientPrism", "AmbientEmber", "AmbientStreet",
-            // More archetypes
-            "AmbientPortrait", "AmbientIris", "AmbientCity", "AmbientSilhouette", "AmbientGlow",
-            "AmbientMotion", "AmbientMeadow", "AmbientSky", "AmbientBloom", "AmbientHaze",
-        ]
-        if index < images.count {
-            return .image(images[index])
+    /// A quiz's own photograph, or a deep colour tile if it has none.
+    private func quizCardBackdrop(_ pack: RidgitsArchetypePack, index: Int) -> QuizCardBackdrop {
+        if let image = pack.ambientImageName {
+            return .image(image)
         }
         return .color(RidgitsTile.deep(index))
     }
@@ -1014,8 +1004,8 @@ struct DashboardView: View {
                         .overlay(Color.black.opacity(0.3))
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 26))
-            .contentShape(RoundedRectangle(cornerRadius: 26))
+            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
+            .contentShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
         }
         .buttonStyle(RidgitsHapticPlainButtonStyle())
         .accessibilityLabel("\(pack.title)\(status.map { ", \($0.label)" } ?? "")")
@@ -1080,7 +1070,7 @@ struct DashboardView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(RidgitsTile.card, in: RoundedRectangle(cornerRadius: 26))
+        .background(RidgitsTile.card, in: RoundedRectangle(cornerRadius: RidgitsRadius.xl))
     }
 
     private func hasPackAccess(_ pack: RidgitsArchetypePack) -> Bool {

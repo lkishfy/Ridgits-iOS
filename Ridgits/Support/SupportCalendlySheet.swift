@@ -163,6 +163,7 @@ struct SupportCalendlySheet: View {
                         RoundedRectangle(cornerRadius: RidgitsRadius.md)
                             .stroke(RidgitsColors.border, lineWidth: 1)
                     )
+                    .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
                 Button("Paste") {
                     if let pasted = UIPasteboard.general.string {
                         token = pasted.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -227,6 +228,7 @@ struct SupportCalendlySheet: View {
                         RoundedRectangle(cornerRadius: RidgitsRadius.md)
                             .stroke(isSelected ? RidgitsColors.ctaBlack : RidgitsColors.border, lineWidth: 1)
                     )
+                    .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
                 }
                 .buttonStyle(RidgitsHapticPlainButtonStyle(feedback: .selection))
                 .disabled(!fits)

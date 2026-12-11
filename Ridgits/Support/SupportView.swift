@@ -114,23 +114,23 @@ struct SupportView: View {
                 }
     }
 
-    /// Says what this is before anyone picks a person, over one of the ambient photographs.
-    /// This image is pale, so the text on it is dark. The full terms are agreed to at booking.
+    /// Says what this is before anyone picks a person, in white over a dark ambient photograph.
+    /// The full terms are agreed to at booking.
     private var peerSupportNote: some View {
         VStack(alignment: .leading, spacing: 6) {
             Spacer(minLength: 70)
             Text("Peer support")
                 .font(RidgitsFont.font(34, .regular))
-                .foregroundStyle(RidgitsTile.ink)
+                .foregroundStyle(.white)
             Text("Talk live with a real person about dating and relationships.")
                 .font(RidgitsFont.font(17, .regular))
-                .foregroundStyle(RidgitsTile.ink.opacity(0.8))
+                .foregroundStyle(.white.opacity(0.9))
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
         .background {
-            Image("AmbientDune")
+            Image("AmbientAurora")
                 .resizable()
                 .scaledToFill()
         }

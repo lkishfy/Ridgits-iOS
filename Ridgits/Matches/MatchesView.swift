@@ -743,10 +743,8 @@ struct MatchesView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 12) {
                 Text(distanceSliderSubtitle)
-                    .font(RidgitsTypography.caption(11))
+                    .font(RidgitsTypography.body(15))
                     .foregroundStyle(RidgitsColors.textSecondary)
-                    .textCase(.uppercase)
-                    .tracking(0.6)
                     .lineLimit(2)
                     .minimumScaleFactor(0.85)
 
@@ -794,10 +792,8 @@ struct MatchesView: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("Search radius (miles)")
-                    .font(RidgitsTypography.caption(11))
-                    .foregroundStyle(RidgitsColors.textMuted)
-                    .textCase(.uppercase)
-                    .tracking(0.6)
+                    .font(RidgitsTypography.body(14))
+                    .foregroundStyle(RidgitsColors.textSecondary)
 
                 HStack(spacing: 6) {
                     ForEach(radiusPresets, id: \.self) { preset in
@@ -808,8 +804,7 @@ struct MatchesView: View {
         }
         .padding(16)
         .background(RidgitsColors.surface)
-        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.lg))
-        .overlay(RoundedRectangle(cornerRadius: RidgitsRadius.lg).stroke(RidgitsColors.border, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
     }
 
     private var radiusPresets: [Int] {

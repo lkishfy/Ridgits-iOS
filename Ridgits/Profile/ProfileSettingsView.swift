@@ -300,6 +300,7 @@ struct ProfileSettingsView: View {
                                 RoundedRectangle(cornerRadius: RidgitsRadius.sm)
                                     .stroke(RidgitsColors.border, lineWidth: 1)
                             )
+                            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.sm))
 
                         TextField("Enter code above", text: $userInputCode)
                             .font(.system(size: 18, weight: .medium, design: .monospaced))
@@ -312,6 +313,7 @@ struct ProfileSettingsView: View {
                                 RoundedRectangle(cornerRadius: RidgitsRadius.sm)
                                     .stroke(RidgitsColors.border, lineWidth: 1)
                             )
+                            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.sm))
                             .onChange(of: userInputCode) { _, newValue in
                                 userInputCode = String(newValue.uppercased().prefix(8))
                             }
@@ -333,6 +335,7 @@ struct ProfileSettingsView: View {
                                     RoundedRectangle(cornerRadius: RidgitsRadius.sm)
                                         .stroke(RidgitsColors.border, lineWidth: 1)
                                 )
+                                .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.sm))
                         }
                     }
 
