@@ -102,7 +102,7 @@ struct ContentView: View {
             Text(errorMessage ?? "Something went wrong.")
         }
         .fullScreenCover(isPresented: $showHowRidgitsWorks) {
-            HowRidgitsWorksView()
+            HowRidgitsWorksView(celebrates: true)
         }
         .sheet(isPresented: $showEmailAuthSheet) {
             EmailAuthSheet(
@@ -283,9 +283,13 @@ enum HowRidgitsWorksStorage {
     }
 }
 
-/// Full-screen intro shown once after onboarding, and again any time from Settings.
-/// One photograph, three short points and a single button.
+/// Full-screen screen shown once after onboarding, where it congratulates the person on finishing
+/// their archetype quiz and says what to do next, and again any time from Settings, where it is
+/// titled "How Ridgits works". A photograph on top, three short points and a single button.
 struct HowRidgitsWorksView: View {
+    /// True right after onboarding: leads with congratulations instead of the plain title.
+    var celebrates = false
+
     @Environment(\.dismiss) private var dismiss
 
     private struct Point: Identifiable {
@@ -302,72 +306,77 @@ struct HowRidgitsWorksView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            // Sits at the bottom of the photograph when it fits, and scrolls when it doesn't.
-            ViewThatFits(in: .vertical) {
-                VStack(spacing: 0) {
-                    Spacer(minLength: 0)
-                    text
-                }
-                ScrollView(showsIndicators: false) {
-                    text
-                }
-            }
-
-            Button {
-                dismiss()
-            } label: {
-                Text("Got it")
-                    .font(RidgitsFont.font(17, .medium))
-                    .foregroundStyle(RidgitsTile.ink)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 56)
-                    .background(Color.white, in: Capsule())
-                    .contentShape(Capsule())
-            }
-            .buttonStyle(RidgitsHapticPlainButtonStyle())
-            .padding(.top, 16)
-            .padding(.bottom, 12)
-        }
-        .padding(.horizontal, 24)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background {
-            Color.black
+            // The photograph fills whatever height the text leaves. It is a pale image, so the
+            // words sit below it on the page colour in dark type instead of on top of it.
+            Color.clear
+                .frame(minHeight: 160)
                 .overlay {
-                    Image("AmbientLights")
+                    Image("AmbientDrift")
                         .resizable()
                         .scaledToFill()
                 }
-                .overlay(Color.black.opacity(0.5))
                 .clipped()
-                .ignoresSafeArea()
+                .ignoresSafeArea(edges: .top)
                 .accessibilityHidden(true)
+
+            VStack(spacing: 0) {
+                ViewThatFits(in: .vertical) {
+                    text
+                    ScrollView(showsIndicators: false) { text }
+                }
+
+                Button {
+                    dismiss()
+                } label: {
+                    Text(celebrates ? "Let's go" : "Got it")
+                        .font(RidgitsFont.font(17, .medium))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 56)
+                        .background(RidgitsTile.ink, in: Capsule())
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(RidgitsHapticPlainButtonStyle())
+                .padding(.top, 20)
+                .padding(.bottom, 12)
+            }
+            .padding(.horizontal, 24)
+            .layoutPriority(1)
         }
-        .preferredColorScheme(.dark)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(RidgitsTile.page.ignoresSafeArea())
     }
 
     private var text: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text("How Ridgits works")
-                .font(RidgitsFont.font(40, .regular))
-                .foregroundStyle(.white)
+            Text(celebrates ? "You found your archetype" : "How Ridgits works")
+                .font(RidgitsFont.font(36, .regular))
+                .foregroundStyle(RidgitsTile.ink)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
 
-            VStack(alignment: .leading, spacing: 24) {
+            if celebrates {
+                Text("Nice work. Here's what to do next.")
+                    .font(RidgitsFont.font(17, .regular))
+                    .foregroundStyle(RidgitsTile.dim)
+                    .padding(.top, 6)
+            }
+
+            VStack(alignment: .leading, spacing: 20) {
                 ForEach(points) { point in
                     HStack(alignment: .firstTextBaseline, spacing: 16) {
                         Text("\(point.id)")
-                            .font(RidgitsFont.font(22, .regular))
-                            .foregroundStyle(.white.opacity(0.7))
+                            .font(RidgitsFont.font(20, .regular))
+                            .foregroundStyle(RidgitsTile.dim)
                             .frame(width: 18, alignment: .leading)
 
-                        VStack(alignment: .leading, spacing: 4) {
+                        VStack(alignment: .leading, spacing: 3) {
                             Text(point.title)
-                                .font(RidgitsFont.font(22, .regular))
-                                .foregroundStyle(.white)
+                                .font(RidgitsFont.font(20, .medium))
+                                .foregroundStyle(RidgitsTile.ink)
                             Text(point.detail)
-                                .font(RidgitsFont.font(17, .regular))
-                                .foregroundStyle(.white.opacity(0.9))
+                                .font(RidgitsFont.font(16, .regular))
+                                .foregroundStyle(RidgitsTile.dim)
                                 .lineSpacing(3)
                         }
                         .fixedSize(horizontal: false, vertical: true)
@@ -376,7 +385,7 @@ struct HowRidgitsWorksView: View {
                     .accessibilityLabel("\(point.id). \(point.title). \(point.detail)")
                 }
             }
-            .padding(.top, 28)
+            .padding(.top, 24)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 24)
