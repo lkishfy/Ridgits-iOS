@@ -674,26 +674,28 @@ struct MatchesView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(title)
                             .font(RidgitsFont.font(19, .medium))
-                            .foregroundStyle(RidgitsColors.textHeadline)
+                            .foregroundStyle(.white)
                             .fixedSize(horizontal: false, vertical: true)
                         Text(subtitle)
                             .font(RidgitsFont.font(15, .regular))
-                            .foregroundStyle(RidgitsColors.textSecondary)
+                            .foregroundStyle(.white.opacity(0.88))
                     }
                     .multilineTextAlignment(.leading)
                     Spacer(minLength: 8)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(RidgitsColors.textMuted)
+                        .foregroundStyle(.white.opacity(0.8))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
-            .background(RidgitsColors.surface)
-            .overlay(alignment: .bottom) {
-                // A hairline where the radius controls attach beneath.
-                RidgitsSectionDivider()
+            // The thumbnails and text sit on the dark purple photograph.
+            .background {
+                Image("AmbientAurora")
+                    .resizable()
+                    .scaledToFill()
             }
+            .clipped()
             .contentShape(Rectangle())
         }
         .buttonStyle(RidgitsHapticPlainButtonStyle())
@@ -720,9 +722,9 @@ struct MatchesView: View {
                 if extra > 0 {
                     Text("+\(extra)")
                         .font(RidgitsFont.font(16, .medium))
-                        .foregroundStyle(RidgitsColors.textHeadline)
+                        .foregroundStyle(.white)
                         .frame(width: 56, height: 68)
-                        .background(RidgitsTile.stone, in: RoundedRectangle(cornerRadius: RidgitsRadius.md))
+                        .background(.white.opacity(0.18), in: RoundedRectangle(cornerRadius: RidgitsRadius.md))
                 }
                 Spacer(minLength: 0)
             }
@@ -1341,11 +1343,32 @@ private struct MatchCard: View {
                         )
                     }
                 }
-                if !locked, let factsSubtitle {
-                    Text(factsSubtitle)
-                        .font(RidgitsTypography.eyebrow(12))
-                        .foregroundStyle(RidgitsColors.textSecondary)
-                        .lineLimit(1)
+                if !locked, factsSubtitle != nil {
+                    // Age with a cake icon, then distance with a pin.
+                    HStack(spacing: 12) {
+                        if let age = match.age, age > 0 {
+                            Label {
+                                Text("\(age)")
+                            } icon: {
+                                Image(systemName: "birthday.cake")
+                                    .font(.system(size: 13, weight: .regular))
+                            }
+                            .labelStyle(.titleAndIcon)
+                            .accessibilityLabel("\(age) years old")
+                        }
+                        if let miles = match.distanceMiles {
+                            Label {
+                                Text("\(Int(miles.rounded())) mi away")
+                            } icon: {
+                                Image(systemName: "mappin.and.ellipse")
+                                    .font(.system(size: 13, weight: .regular))
+                            }
+                            .labelStyle(.titleAndIcon)
+                        }
+                    }
+                    .font(RidgitsTypography.eyebrow(12))
+                    .foregroundStyle(RidgitsColors.textSecondary)
+                    .lineLimit(1)
                 }
             }
             Spacer(minLength: 8)
