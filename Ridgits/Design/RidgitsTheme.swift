@@ -2,6 +2,27 @@ import SwiftUI
 
 // MARK: - Ridgits monochromatic palette (matches ridgits web + LinearDesign)
 
+/// Colours for the tile-based Home. Tiles are flat blocks of one colour with black text, on a warm
+/// off-white page; plain cards are white.
+enum RidgitsTile {
+    static let page = Color(hex: 0xF4F2EE)
+    static let card = Color.white
+    static let lime = Color(hex: 0xDDF38A)
+    static let orange = Color(hex: 0xF29B50)
+    static let lilac = Color(hex: 0xCDC9F7)
+    static let sky = Color(hex: 0xBFD9F6)
+    static let peach = Color(hex: 0xF6D5BF)
+    static let paper = Color(hex: 0xF2F0EA)
+    static let ink = Color(hex: 0x0B0B0B)
+    /// Secondary text on the page.
+    static let dim = Color.black.opacity(0.55)
+
+    /// Pill colours for rows inside a paper tile, in a fixed repeating order.
+    static func rowColor(_ index: Int) -> Color {
+        [lilac, peach, sky, lime][((index % 4) + 4) % 4]
+    }
+}
+
 enum RidgitsColors {
     static let feedBackground = Color(hex: 0xFAFAFA)
     static let surface = Color.white

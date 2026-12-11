@@ -14,6 +14,7 @@ struct DashboardView: View {
     @State private var lastDashboardLoad: Date?
     @State private var didCopyProfileCode = false
     @StateObject private var communityStats = CommunityStatsViewModel()
+    @State private var showsAllCommunityArchetypes = false
     @State private var profile: RidgitsUserProfile?
     @State private var packProfile = RidgitsPackProfile()
     @State private var archetypeName = "Your Archetype"
@@ -362,39 +363,29 @@ struct DashboardView: View {
         NavigationStack {
             ScrollView(showsIndicators: false) {
                 // Community first, then you, then what you can do next.
-                VStack(alignment: .leading, spacing: 28) {
+                VStack(alignment: .leading, spacing: 36) {
                     homeHeader
-                        .padding(.horizontal, 16)
-                    CommunitySection(
-                        userArchetypeName: archetypeName,
-                        part: .stats,
-                        statsViewModel: communityStats
-                    )
-                    .padding(.horizontal, 16)
-                    archetypeSection
-                        .padding(.horizontal, 16)
+                    communityBento
+                    archetypeHero
                     if RidgitsFeatureFlags.quickToolsEnabled {
                         quickToolsSection
                     }
-                    moreQuizzesSection
-                        .padding(.horizontal, 16)
-                    CommunitySection(
-                        userArchetypeName: archetypeName,
-                        part: .suggest,
-                        statsViewModel: communityStats
-                    )
-                    .padding(.horizontal, 16)
+                    quizzesSection
+                    suggestTile
                 }
+                .padding(.horizontal, 16)
                 .onAppear { communityStats.startListening() }
                 .onDisappear { communityStats.stopListening() }
-
                 .ridgitsTabBarScrollTracking()
                 .padding(.top, 12)
                 .ridgitsFloatingTabBarPadding()
             }
             .coordinateSpace(name: "ridgitsTabScroll")
-            .background(Color(hex: 0xF2F2F3))
+            .background(RidgitsTile.page)
             .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(RidgitsTile.page, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     RidgitsNavLogoView(
@@ -541,20 +532,22 @@ struct DashboardView: View {
         return name.split(separator: " ").first.map(String.init) ?? ""
     }
 
-    /// Top bar: who you are on the left, round actions on the right.
+    // MARK: Home (tile-based)
+
+    /// Top bar: who you are on the left, a round invite button on the right.
     private var homeHeader: some View {
         HStack(spacing: 12) {
             RidgitsCachedProfileImage(remoteURL: (profile?.image.isEmpty == false) ? profile?.image : nil) {
-                RidgitsColors.hoverSurface
+                RidgitsTile.card
             }
             .frame(width: 44, height: 44)
             .clipShape(Circle())
             .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 1) {
-                Text(homeFirstName.isEmpty ? "Welcome back" : homeFirstName)
-                    .font(RidgitsTypography.headline(22))
-                    .foregroundStyle(RidgitsColors.textHeadline)
+                Text(homeFirstName.isEmpty ? "welcome back" : homeFirstName.lowercased())
+                    .font(.system(size: 22, weight: .medium))
+                    .foregroundStyle(RidgitsTile.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 if let profileCode {
@@ -569,23 +562,17 @@ struct DashboardView: View {
                 subject: Text("Ridgits"),
                 message: Text("Take personality quizzes and find compatible people nearby — only on Ridgits.")
             ) {
-                homeRoundButtonLabel(systemImage: "person.badge.plus")
+                Image(systemName: "person.badge.plus")
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(RidgitsTile.ink)
+                    .frame(width: 44, height: 44)
+                    .background(RidgitsTile.card, in: Circle())
             }
             .accessibilityLabel("Invite a friend")
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func homeRoundButtonLabel(systemImage: String) -> some View {
-        Image(systemName: systemImage)
-            .font(.system(size: 17, weight: .medium))
-            .foregroundStyle(RidgitsColors.textHeadline)
-            .frame(width: 44, height: 44)
-            .background(RidgitsColors.surface, in: Circle())
-            .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
-    }
-
-    /// The code friends use to compare with you. It lives with your name; tapping copies it.
+    /// The code friends use to compare with you. Tapping copies it.
     private func profileCodeButton(_ code: String) -> some View {
         Button {
             UIPasteboard.general.string = code
@@ -596,13 +583,13 @@ struct DashboardView: View {
             }
         } label: {
             HStack(spacing: 5) {
-                Text(didCopyProfileCode ? "Copied" : code)
-                    .font(RidgitsTypography.eyebrow(12))
+                Text(didCopyProfileCode ? "copied" : code)
+                    .font(.system(size: 14, weight: .regular))
                     .monospacedDigit()
                 Image(systemName: didCopyProfileCode ? "checkmark" : "doc.on.doc")
                     .font(.system(size: 11, weight: .regular))
             }
-            .foregroundStyle(RidgitsColors.textSecondary)
+            .foregroundStyle(RidgitsTile.dim)
             .padding(.vertical, 3)
             .contentShape(Rectangle())
         }
@@ -611,94 +598,420 @@ struct DashboardView: View {
         .accessibilityHint("Copies your code so a friend can compare with you")
     }
 
-    private var archetypeSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            RidgitsSectionLabel(title: "Your archetype")
-            archetypeCard
+    private func homeSectionTitle(_ title: String) -> some View {
+        Text(title)
+            .font(.system(size: 34, weight: .regular))
+            .foregroundStyle(RidgitsTile.ink)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    /// A flat block of colour with a small label at the top and its content below.
+    private func homeTile<Content: View>(
+        _ label: String,
+        color: Color,
+        minHeight: CGFloat = 0,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(label)
+                .font(.system(size: 15, weight: .regular))
+                .foregroundStyle(RidgitsTile.ink)
+            Spacer(minLength: 12)
+            content()
+        }
+        .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .topLeading)
+        .padding(16)
+        .background(color, in: RoundedRectangle(cornerRadius: 26))
+    }
+
+    private var communityShare: (percent: Int, count: Int)? {
+        guard let entry = communityStats.archetypeDistribution.first(where: { $0.name == archetypeName }),
+              entry.count > 0 else { return nil }
+        let total = max(communityStats.stats.totalCompleted, 1)
+        return (Int((Double(entry.count) / Double(total) * 100).rounded()), entry.count)
+    }
+
+    private var visibleCommunityArchetypes: [ArchetypeDistributionEntry] {
+        let all = communityStats.archetypeDistribution
+        guard !showsAllCommunityArchetypes, all.count > 4 else { return all }
+        var top = Array(all.prefix(4))
+        if !top.contains(where: { $0.name == archetypeName }),
+           let mine = all.first(where: { $0.name == archetypeName }) {
+            top[3] = mine
+        }
+        return top
+    }
+
+    /// Community as a grid of colour tiles: the total, your share, the breakdown, then the top questions on images.
+    private var communityBento: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            homeSectionTitle("community")
+                .padding(.bottom, 6)
+
+            HStack(spacing: 10) {
+                homeTile("quizzes completed", color: RidgitsTile.lime, minHeight: 150) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(communityStats.stats.totalCompleted.formatted())
+                            .font(.system(size: 52, weight: .regular))
+                            .monospacedDigit()
+                            .minimumScaleFactor(0.6)
+                            .lineLimit(1)
+                        Text("+\(communityStats.stats.displayedCompletedThisMonth.formatted()) this month")
+                            .font(.system(size: 15, weight: .medium))
+                    }
+                    .foregroundStyle(RidgitsTile.ink)
+                }
+                .accessibilityElement(children: .combine)
+
+                if let share = communityShare {
+                    homeTile("share your archetype", color: RidgitsTile.orange, minHeight: 150) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("\(share.percent)%")
+                                .font(.system(size: 52, weight: .regular))
+                                .monospacedDigit()
+                            Text("\(share.count.formatted()) people")
+                                .font(.system(size: 15, weight: .medium))
+                        }
+                        .foregroundStyle(RidgitsTile.ink)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+
+            if !communityStats.archetypeDistribution.isEmpty {
+                homeTile("archetypes", color: RidgitsTile.card) {
+                    VStack(spacing: 6) {
+                        ForEach(Array(visibleCommunityArchetypes.enumerated()), id: \.element.id) { index, entry in
+                            communityArchetypeRow(entry, index: index)
+                        }
+                        if communityStats.archetypeDistribution.count > 4 {
+                            Button {
+                                withAnimation(.easeInOut(duration: 0.2)) {
+                                    showsAllCommunityArchetypes.toggle()
+                                }
+                            } label: {
+                                Text(showsAllCommunityArchetypes
+                                     ? "show fewer"
+                                     : "show all \(communityStats.archetypeDistribution.count)")
+                                    .font(.system(size: 15, weight: .medium))
+                                    .foregroundStyle(RidgitsTile.ink)
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(RidgitsHapticPlainButtonStyle())
+                        }
+                    }
+                }
+            }
+
+            if let question = communityStats.popularCommunityQuestion, question.upCount > 0 {
+                homeImageCard(image: "AmbientBloom", label: "top community question", text: question.questionText)
+            }
+            if let question = communityStats.popularOriginalQuestion, question.upCount > 0 {
+                homeImageCard(image: "AmbientHaze", label: "top original question", text: question.questionText)
+            }
         }
     }
 
-    /// Names the archetype, describes it in full, then offers three equal actions.
-    private var archetypeCard: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(archetypeName)
-                    .font(RidgitsTypography.headline(24))
-                    .foregroundStyle(RidgitsColors.textHeadline)
-                    .fixedSize(horizontal: false, vertical: true)
+    private func communityArchetypeRow(_ entry: ArchetypeDistributionEntry, index: Int) -> some View {
+        let total = max(communityStats.stats.totalCompleted, 1)
+        let percent = Int((Double(entry.count) / Double(total) * 100).rounded())
+        let isMine = entry.name == archetypeName
+        return HStack(spacing: 8) {
+            Text(entry.name.lowercased())
+                .font(.system(size: 17, weight: isMine ? .semibold : .regular))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            if isMine {
+                Text("you")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 2)
+                    .background(RidgitsTile.ink, in: Capsule())
+            }
+            Spacer(minLength: 8)
+            Text("\(percent)%")
+                .font(.system(size: 17, weight: isMine ? .semibold : .regular))
+                .monospacedDigit()
+        }
+        .foregroundStyle(RidgitsTile.ink)
+        .padding(.horizontal, 16)
+        .frame(height: 44)
+        .background(RidgitsTile.rowColor(index), in: Capsule())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(entry.name)\(isMine ? ", your archetype" : ""): \(percent) percent")
+    }
 
-                if !archetypeDescription.isEmpty {
-                    Text(archetypeDescription)
-                        .font(RidgitsTypography.body(16))
-                        .foregroundStyle(RidgitsColors.textSecondary)
-                        .lineSpacing(3)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
+    /// Words over one of the ambient photographs. A flat dark veil keeps white text readable on any of them.
+    private func homeImageCard(image: String, label: String, text: String) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(label)
+                .font(.system(size: 15, weight: .regular))
+                .foregroundStyle(.white.opacity(0.85))
+            Spacer(minLength: 40)
+            Text(text.lowercased())
+                .font(.system(size: 28, weight: .regular))
+                .foregroundStyle(.white)
+                .lineSpacing(2)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, minHeight: 190, alignment: .topLeading)
+        .padding(18)
+        .background {
+            Image(image)
+                .resizable()
+                .scaledToFill()
+                .overlay(Color.black.opacity(0.28))
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 26))
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Your archetype over an ambient photograph, with its three actions as pills.
+    private var archetypeHero: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("your archetype")
+                .font(.system(size: 15, weight: .regular))
+                .foregroundStyle(.white.opacity(0.85))
+
+            Spacer(minLength: 120)
+
+            Text(archetypeName.lowercased())
+                .font(.system(size: 44, weight: .regular))
+                .foregroundStyle(.white)
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if !archetypeDescription.isEmpty {
+                Text(archetypeDescription)
+                    .font(.system(size: 17, weight: .regular))
+                    .foregroundStyle(.white.opacity(0.92))
+                    .lineSpacing(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 10)
             }
 
             HStack(spacing: 8) {
-                archetypeAction("Results", icon: "chart.bar.fill", primary: true) {
+                archetypeHeroAction("results", primary: true) {
                     Task { await openFullResults() }
                 }
-                archetypeAction("Compare", icon: "person.2.fill", primary: false) {
+                archetypeHeroAction("compare", primary: false) {
                     showCompareProfiles = true
                 }
-                archetypeAction("Edit", icon: "slider.horizontal.3", primary: false) {
+                archetypeHeroAction("edit", primary: false) {
                     showModifyQuiz = true
                 }
             }
+            .padding(.top, 20)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(20)
-        .ridgitsHomeCard()
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .padding(18)
+        .background {
+            Image("AmbientDusk")
+                .resizable()
+                .scaledToFill()
+                .overlay(Color.black.opacity(0.22))
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 26))
     }
 
-    /// Icon over label; the primary one is filled, the others are grey.
-    private func archetypeAction(
-        _ title: String,
-        icon: String,
-        primary: Bool,
-        action: @escaping () -> Void
-    ) -> some View {
+    private func archetypeHeroAction(_ title: String, primary: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(spacing: 6) {
-                Image(systemName: icon)
-                    .font(.system(size: 16, weight: .medium))
-                Text(title)
-                    .font(.system(size: 14, weight: .semibold))
-                    .lineLimit(1)
-            }
-            .foregroundStyle(primary ? .white : RidgitsColors.textHeadline)
-            .frame(maxWidth: .infinity)
-            .frame(height: 62)
-            .background(
-                primary ? RidgitsColors.ctaBlack : Color(hex: 0xF0F0F1),
-                in: RoundedRectangle(cornerRadius: 14)
-            )
-            .contentShape(RoundedRectangle(cornerRadius: 14))
+            Text(title)
+                .font(.system(size: 16, weight: .medium))
+                .foregroundStyle(primary ? RidgitsTile.ink : .white)
+                .frame(maxWidth: .infinity)
+                .frame(height: 48)
+                .background(primary ? Color.white : Color.white.opacity(0.22), in: Capsule())
+                .contentShape(Capsule())
         }
         .buttonStyle(RidgitsHapticPlainButtonStyle())
     }
 
-    private var moreQuizzesSection: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            RidgitsSectionLabel(title: "More quizzes")
-            ReferralQuizzesSection(
-                packProfile: packProfile,
-                onSelectPack: handlePackSelection,
-                onViewAnalysis: handleViewPackAnalysis
+    private var quizzesSection: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            homeSectionTitle("quizzes")
+            quizCarousel("unlock with friends", packs: RidgitsArchetypePack.referralCatalog, startIndex: 0)
+            quizCarousel(
+                "more archetypes",
+                packs: RidgitsArchetypePack.catalog,
+                startIndex: RidgitsArchetypePack.referralCatalog.count
             )
-            .ridgitsHomeCard()
-
-            AdditionalArchetypesSection(
-                packProfile: packProfile,
-                ownsBundle: ownsArchetypeBundle,
-                showAll: $showAllArchetypes,
-                onSelectPack: handlePackSelection,
-                onViewAnalysis: handleViewPackAnalysis
-            )
-            .ridgitsHomeCard()
         }
+    }
+
+    /// A row of tall colour cards you swipe through sideways. It bleeds past the page margin so the
+    /// next card peeks in and the row reads as scrollable.
+    private func quizCarousel(_ title: String, packs: [RidgitsArchetypePack], startIndex: Int) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(title)
+                .font(.system(size: 17, weight: .regular))
+                .foregroundStyle(RidgitsTile.dim)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(Array(packs.enumerated()), id: \.element.id) { index, pack in
+                        quizCard(pack, backdrop: quizCardBackdrop(startIndex + index))
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
+            .padding(.horizontal, -16)
+        }
+    }
+
+    private enum QuizCardBackdrop {
+        case color(Color)
+        case image(String)
+
+        /// Black on a colour tile, white on a photograph.
+        var foreground: Color {
+            switch self {
+            case .color: return RidgitsTile.ink
+            case .image: return .white
+            }
+        }
+    }
+
+    /// Every other card is a photograph, the rest are colour tiles, so a row mixes both.
+    private func quizCardBackdrop(_ index: Int) -> QuizCardBackdrop {
+        let images = ["AmbientMeadow", "AmbientStreet", "AmbientEmber", "AmbientSky"]
+        let colors = [RidgitsTile.lilac, RidgitsTile.lime, RidgitsTile.orange, RidgitsTile.sky, RidgitsTile.peach]
+        if index % 2 == 0 {
+            return .image(images[(index / 2) % images.count])
+        }
+        return .color(colors[(index / 2) % colors.count])
+    }
+
+    private func quizCard(_ pack: RidgitsArchetypePack, backdrop: QuizCardBackdrop) -> some View {
+        let hasAccess = hasPackAccess(pack)
+        let result = hasAccess ? packProfile.result(for: pack) : nil
+        let status: (icon: String, label: String)? = {
+            if result != nil { return ("checkmark", "done") }
+            if hasAccess { return nil }
+            if pack.isReferralOnly, let slot = pack.referralSlot {
+                return ("lock.fill", RidgitsReferralLimits.referralsRequiredLabel(for: slot))
+            }
+            return ("lock.fill", "locked")
+        }()
+
+        return Button {
+            if result != nil {
+                handleViewPackAnalysis(pack)
+            } else {
+                handlePackSelection(pack)
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .top) {
+                    Image(systemName: pack.icon)
+                        .font(.system(size: 22, weight: .regular))
+                    Spacer(minLength: 4)
+                    if let status {
+                        HStack(spacing: 4) {
+                            Image(systemName: status.icon)
+                                .font(.system(size: 10, weight: .semibold))
+                            Text(status.label)
+                                .font(.system(size: 13, weight: .medium))
+                        }
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 5)
+                        .background(backdrop.foreground.opacity(0.18), in: Capsule())
+                    }
+                }
+                Spacer(minLength: 12)
+                Text((result?.name ?? pack.title).lowercased())
+                    .font(.system(size: 22, weight: .regular))
+                    .lineSpacing(1)
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(backdrop.foreground)
+            .padding(16)
+            .frame(width: 168, height: 200, alignment: .topLeading)
+            .background {
+                switch backdrop {
+                case .color(let color):
+                    color
+                case .image(let name):
+                    Image(name)
+                        .resizable()
+                        .scaledToFill()
+                        .overlay(Color.black.opacity(0.25))
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 26))
+            .contentShape(RoundedRectangle(cornerRadius: 26))
+        }
+        .buttonStyle(RidgitsHapticPlainButtonStyle())
+        .accessibilityLabel("\(pack.title)\(status.map { ", \($0.label)" } ?? "")")
+    }
+
+    /// Suggest a question, on a plain white card so it sits quietly at the bottom of the page.
+    private var suggestTile: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text("what should we ask next?")
+                .font(.system(size: 28, weight: .regular))
+                .foregroundStyle(RidgitsTile.ink)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if communityStats.questionSubmitStatus == .success {
+                Label("thanks, we got it", systemImage: "checkmark.circle.fill")
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(RidgitsTile.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 14)
+                    .frame(height: 50)
+                    .background(RidgitsTile.lime, in: Capsule())
+            } else {
+                TextField(
+                    "",
+                    text: $communityStats.questionDraft,
+                    prompt: Text("your question").foregroundStyle(RidgitsTile.dim),
+                    axis: .vertical
+                )
+                .lineLimit(2...5)
+                .font(.system(size: 17))
+                .foregroundStyle(RidgitsTile.ink)
+                .tint(RidgitsTile.ink)
+                .padding(14)
+                .background(RidgitsTile.page, in: RoundedRectangle(cornerRadius: 16))
+                .disabled(communityStats.isSubmittingQuestion)
+                .onChange(of: communityStats.questionDraft) { _, newValue in
+                    if newValue.count > 500 {
+                        communityStats.questionDraft = String(newValue.prefix(500))
+                    }
+                }
+
+                if communityStats.questionSubmitStatus == .error {
+                    Text("that didn't send. try again.")
+                        .font(.system(size: 15))
+                        .foregroundStyle(RidgitsColors.destructive)
+                }
+
+                let isEmpty = communityStats.questionDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                Button {
+                    Task { await communityStats.submitQuestionIdea() }
+                } label: {
+                    Text(communityStats.isSubmittingQuestion ? "sending…" : "send")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 50)
+                        .background(RidgitsTile.ink.opacity(isEmpty ? 0.3 : 1), in: Capsule())
+                }
+                .buttonStyle(RidgitsHapticPlainButtonStyle())
+                .disabled(communityStats.isSubmittingQuestion || isEmpty)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
+        .background(RidgitsTile.card, in: RoundedRectangle(cornerRadius: 26))
     }
 
     private func hasPackAccess(_ pack: RidgitsArchetypePack) -> Bool {

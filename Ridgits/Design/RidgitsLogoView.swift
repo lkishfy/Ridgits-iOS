@@ -25,9 +25,17 @@ struct RidgitsNavLogoView: View {
     let membershipTier: RidgitsSubscriptionTier
     let isMembershipActive: Bool
     var size: CGFloat = 22
+    /// Use the white mark when the bar behind it is dark.
+    var onDarkBackground = false
 
     var body: some View {
-        RidgitsLogoView.onLight(size: size)
+        Group {
+            if onDarkBackground {
+                RidgitsLogoView.onDark(size: size)
+            } else {
+                RidgitsLogoView.onLight(size: size)
+            }
+        }
             .overlay(alignment: .bottomTrailing) {
                 if let badgeTier {
                     RidgitsVerifiedBadge(tier: badgeTier, size: badgeSize)
