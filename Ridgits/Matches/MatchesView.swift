@@ -1312,9 +1312,6 @@ private struct MatchCard: View {
                 }
             }
             Spacer(minLength: 8)
-            if RidgitsFeatureFlags.compatibilityEnabled {
-                RidgitsCompatibilityBadge(percent: match.compatibility.overall)
-            }
         }
         .contentShape(Rectangle())
         .onTapGesture { openCard() }
@@ -1338,6 +1335,21 @@ private struct MatchCard: View {
             .accessibilityLabel(locked ? "Photo hidden" : "\(displayName)'s photo")
             .accessibilityAddTraits(.isButton)
             .accessibilityHint("Opens profile")
+            // The overall match score is shown here even while the wider compatibility features
+            // (filters, per-dimension breakdown) are switched off.
+            .overlay(alignment: .topTrailing) {
+                if !locked, match.compatibility.overall > 0 {
+                    Text("\(match.compatibility.overall)% match")
+                        .font(RidgitsTypography.label(13))
+                        .foregroundStyle(RidgitsColors.textHeadline)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(RidgitsColors.surface, in: Capsule())
+                        .shadow(color: .black.opacity(0.15), radius: 6, y: 1)
+                        .padding(12)
+                        .allowsHitTesting(false)
+                }
+            }
             .overlay(alignment: .bottomTrailing) {
                 if !locked {
                     HStack(spacing: 10) {
