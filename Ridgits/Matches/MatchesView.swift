@@ -648,8 +648,8 @@ struct MatchesView: View {
         }
     }
 
-    /// Faces on the left, one line saying what is hidden and how to unlock it, one button.
-    /// The whole card is the button, so the photos and text are tappable too.
+    /// One line saying what is hidden, one saying how to unlock it, then the faces and a chevron.
+    /// The text comes first and never wraps; the whole card is the button.
     private func closeMatchTeaserCard(
         title: String,
         subtitle: String,
@@ -658,11 +658,7 @@ struct MatchesView: View {
     ) -> some View {
         Button(action: action) {
             HStack(alignment: .center, spacing: 12) {
-                if !viewModel.closeMatchPreviews.isEmpty {
-                    closeMatchAvatarStack
-                }
-
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text(title)
                         .font(RidgitsTypography.headline(16))
                         .foregroundStyle(RidgitsColors.textHeadline)
@@ -670,22 +666,22 @@ struct MatchesView: View {
                         .font(RidgitsTypography.caption(13))
                         .foregroundStyle(RidgitsColors.textSecondary)
                 }
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .layoutPriority(1)
 
-                Spacer(minLength: 8)
+                Spacer(minLength: 4)
 
-                Text(buttonTitle)
-                    .font(RidgitsTypography.label(14))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 10)
-                    .background(RidgitsColors.ctaBlack)
-                    .clipShape(Capsule())
-                    .fixedSize()
+                if !viewModel.closeMatchPreviews.isEmpty {
+                    closeMatchAvatarStack
+                }
+
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(RidgitsColors.textMuted)
             }
-            .padding(16)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
             .background(RidgitsColors.surface)
             .overlay(
                 RoundedRectangle(cornerRadius: RidgitsRadius.xl)
@@ -702,16 +698,17 @@ struct MatchesView: View {
     }
 
     private var closeMatchAvatarStack: some View {
-        HStack(spacing: -12) {
+        HStack(spacing: -10) {
             ForEach(viewModel.closeMatchPreviews.prefix(3)) { preview in
                 RidgitsCachedProfileImage(remoteURL: preview.image.isEmpty ? nil : preview.image) {
                     RidgitsColors.border
                 }
-                .frame(width: 36, height: 36)
+                .frame(width: 30, height: 30)
                 .clipShape(Circle())
                 .overlay(Circle().stroke(RidgitsColors.surface, lineWidth: 2))
             }
         }
+        .fixedSize()
         .accessibilityHidden(true)
     }
 
