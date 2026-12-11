@@ -707,10 +707,10 @@ struct DashboardView: View {
             }
 
             if let question = communityStats.popularCommunityQuestion, question.upCount > 0 {
-                homeImageCard(image: "AmbientBloom", label: "top community question", text: question.questionText)
+                homeImageCard(image: "AmbientDusk", label: "top community question", text: question.questionText)
             }
             if let question = communityStats.popularOriginalQuestion, question.upCount > 0 {
-                homeImageCard(image: "AmbientHaze", label: "top original question", text: question.questionText)
+                homeImageCard(image: "AmbientCopper", label: "top original question", text: question.questionText)
             }
         }
     }
@@ -777,7 +777,8 @@ struct DashboardView: View {
                 .font(.system(size: 15, weight: .regular))
                 .foregroundStyle(.white.opacity(0.85))
 
-            Spacer(minLength: 120)
+            // Leaves the upper part of the photograph clear so its subject shows above the text.
+            Spacer(minLength: 220)
 
             Text(archetypeName.lowercased())
                 .font(.system(size: 44, weight: .regular))
@@ -811,10 +812,10 @@ struct DashboardView: View {
         .frame(maxWidth: .infinity, alignment: .topLeading)
         .padding(18)
         .background {
-            Image("AmbientDusk")
+            Image("AmbientRider")
                 .resizable()
                 .scaledToFill()
-                .overlay(Color.black.opacity(0.22))
+                .overlay(Color.black.opacity(0.3))
         }
         .clipShape(RoundedRectangle(cornerRadius: 26))
     }
@@ -879,7 +880,10 @@ struct DashboardView: View {
 
     /// Every other card is a photograph, the rest are colour tiles, so a row mixes both.
     private func quizCardBackdrop(_ index: Int) -> QuizCardBackdrop {
-        let images = ["AmbientMeadow", "AmbientStreet", "AmbientEmber", "AmbientSky"]
+        let images = [
+            "AmbientStreet", "AmbientEmber", "AmbientMeadow", "AmbientGlow",
+            "AmbientSky", "AmbientBloom", "AmbientHaze",
+        ]
         let colors = [RidgitsTile.lilac, RidgitsTile.lime, RidgitsTile.orange, RidgitsTile.sky, RidgitsTile.peach]
         if index % 2 == 0 {
             return .image(images[(index / 2) % images.count])
@@ -942,7 +946,7 @@ struct DashboardView: View {
                     Image(name)
                         .resizable()
                         .scaledToFill()
-                        .overlay(Color.black.opacity(0.25))
+                        .overlay(Color.black.opacity(0.3))
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: 26))
@@ -952,7 +956,8 @@ struct DashboardView: View {
         .accessibilityLabel("\(pack.title)\(status.map { ", \($0.label)" } ?? "")")
     }
 
-    /// Suggest a question, on a plain white card so it sits quietly at the bottom of the page.
+    /// Suggest a question, over the pale dunes photograph. It is light enough to carry dark text,
+    /// so it gets a white veil where the others get a dark one.
     private var suggestTile: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("what should we ask next?")
@@ -980,7 +985,7 @@ struct DashboardView: View {
                 .foregroundStyle(RidgitsTile.ink)
                 .tint(RidgitsTile.ink)
                 .padding(14)
-                .background(RidgitsTile.page, in: RoundedRectangle(cornerRadius: 16))
+                .background(Color.white.opacity(0.75), in: RoundedRectangle(cornerRadius: 16))
                 .disabled(communityStats.isSubmittingQuestion)
                 .onChange(of: communityStats.questionDraft) { _, newValue in
                     if newValue.count > 500 {
@@ -1011,7 +1016,13 @@ struct DashboardView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background(RidgitsTile.card, in: RoundedRectangle(cornerRadius: 26))
+        .background {
+            Image("AmbientDune")
+                .resizable()
+                .scaledToFill()
+                .overlay(Color.white.opacity(0.2))
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 26))
     }
 
     private func hasPackAccess(_ pack: RidgitsArchetypePack) -> Bool {
