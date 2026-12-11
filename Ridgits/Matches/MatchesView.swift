@@ -1406,7 +1406,7 @@ private struct MatchTagChip: View {
             .lineLimit(1)
             .padding(.horizontal, 12)
             .padding(.vertical, 7)
-            .background(RidgitsPalette.thistle)
+            .background(RidgitsColors.hoverSurface)
             .clipShape(Capsule())
     }
 }

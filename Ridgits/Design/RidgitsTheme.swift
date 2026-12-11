@@ -2,41 +2,6 @@ import SwiftUI
 
 // MARK: - Ridgits monochromatic palette (matches ridgits web + LinearDesign)
 
-/// The brand palette. Use these for anything that carries colour; greys and surfaces are below.
-///
-/// Roles:
-/// - `sand` and `thistle`: soft backgrounds (lead cards, pills, tags).
-/// - `gold`: highlights that sit behind dark text or icons.
-/// - `orange`: the one loud accent, for "this is you / you did this" (your bar, a sent poke).
-/// - `tawny`: hairlines and borders on sand or thistle.
-/// Text on any of these is black; none of them is dark enough to carry white text at small sizes.
-enum RidgitsPalette {
-    static let gold = Color(hex: 0xCCA250)
-    static let thistle = Color(hex: 0xE2DBEE)
-    static let orange = Color(hex: 0xE85B23)
-    static let tawny = Color(hex: 0x9E6F3D)
-    static let sand = Color(hex: 0xEBDAB9)
-    static let black = Color.black
-    static let white = Color.white
-    static let black80 = Color(hex: 0x333333)
-    static let black60 = Color(hex: 0x666666)
-    static let black40 = Color(hex: 0x999999)
-    static let black20 = Color(hex: 0xCCCCCC)
-
-    /// Icon tiles cycle through these so a list of quizzes is colourful but stays on-palette.
-    static func tile(_ index: Int) -> (fill: Color, icon: Color) {
-        let tiles: [(Color, Color)] = [
-            (orange, .white),
-            (gold, .black),
-            (thistle, .black),
-            (tawny, .white),
-            (sand, .black),
-        ]
-        let tile = tiles[((index % tiles.count) + tiles.count) % tiles.count]
-        return (fill: tile.0, icon: tile.1)
-    }
-}
-
 enum RidgitsColors {
     static let feedBackground = Color(hex: 0xFAFAFA)
     static let surface = Color.white
@@ -73,7 +38,7 @@ enum RidgitsColors {
     static let forestGreen = Color(hex: 0x2D6A4F)
     static let forestGreenDark = Color(hex: 0x1B4332)
     static let forestGreenLight = Color(hex: 0xD8EDDF)
-    static let pokeOrange = RidgitsPalette.orange
+    static let pokeOrange = Color(hex: 0xEA580C)
     static let assistantDark = Color(hex: 0x141414)
     static let assistantPanel = Color(hex: 0x161616)
     static let dashboardBorder = Color(hex: 0xE0E0E0)

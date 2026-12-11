@@ -596,7 +596,7 @@ struct DashboardView: View {
                 if !archetypeDescription.isEmpty {
                     Text(archetypeDescription)
                         .font(RidgitsTypography.body(16))
-                        .foregroundStyle(RidgitsPalette.black80)
+                        .foregroundStyle(RidgitsColors.textSecondary)
                         .lineSpacing(4)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -622,14 +622,14 @@ struct DashboardView: View {
             // Secondary actions: always visible, but quieter than the main button.
             VStack(spacing: 0) {
                 Rectangle()
-                    .fill(RidgitsPalette.tawny.opacity(0.3))
+                    .fill(RidgitsColors.forestGreen.opacity(0.18))
                     .frame(height: 1)
                 HStack(spacing: 0) {
                     archetypeSecondaryAction("Compare", icon: "person.2") {
                         showCompareProfiles = true
                     }
                     Rectangle()
-                        .fill(RidgitsPalette.tawny.opacity(0.3))
+                        .fill(RidgitsColors.forestGreen.opacity(0.18))
                         .frame(width: 1, height: 20)
                     archetypeSecondaryAction("Edit answers", icon: "slider.horizontal.3") {
                         showModifyQuiz = true
@@ -640,17 +640,17 @@ struct DashboardView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(22)
-        // Sand into thistle: the page's lead card is the one place the palette is used large.
+        // A soft wash of the brand greens so the page's lead card isn't plain white.
         .background(
             LinearGradient(
-                colors: [RidgitsPalette.sand, RidgitsPalette.thistle],
+                colors: [RidgitsColors.forestGreenLight, RidgitsColors.pendingYellow],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
         )
         .overlay(
             RoundedRectangle(cornerRadius: 20)
-                .stroke(RidgitsPalette.tawny.opacity(0.25), lineWidth: 1)
+                .stroke(RidgitsColors.forestGreen.opacity(0.18), lineWidth: 1)
         )
         .clipShape(RoundedRectangle(cornerRadius: 20))
     }
@@ -669,7 +669,7 @@ struct DashboardView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
             }
-            .foregroundStyle(RidgitsPalette.black80)
+            .foregroundStyle(RidgitsColors.forestGreenDark)
             .frame(maxWidth: .infinity)
             .frame(height: 48)
             .contentShape(Rectangle())
