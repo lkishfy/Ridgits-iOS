@@ -32,13 +32,11 @@ struct MatchProfileView: View {
                     compatibilitySection
                 }
                 aboutSection
-                if !displayInterests.isEmpty {
-                    interestsSection
-                }
-                socialInfoSection
+                detailsSection
                 if !displayAspirations.isEmpty {
                     aspirationsSection
                 }
+                socialInfoSection
                 actionButtons
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -102,17 +100,6 @@ struct MatchProfileView: View {
                 }
             }
 
-            if let miles = match.distanceMiles {
-                Text(String(format: "%.0f mi away · %@", miles, match.location))
-                    .font(RidgitsTypography.body(14))
-                    .foregroundStyle(RidgitsColors.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else if !match.location.isEmpty {
-                Text(match.location)
-                    .font(RidgitsTypography.body(14))
-                    .foregroundStyle(RidgitsColors.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
         }
     }
 
@@ -140,30 +127,82 @@ struct MatchProfileView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
             } else if !displayAbout.isEmpty {
-                profileTextSection(title: "About", body: displayAbout)
-            }
-        }
-    }
-
-    private var interestsSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            sectionBadge("Interests")
-            FlowLayout(spacing: 8) {
-                ForEach(displayInterests, id: \.self) { interest in
-                    Text(interest)
-                        .font(RidgitsTypography.caption(12))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 7)
-                        .background(RidgitsColors.ctaBlack)
-                        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.sm))
-                }
+                RidgitsStatementCard(label: "About \(match.displayFirstName)", text: displayAbout)
             }
         }
     }
 
     private var aspirationsSection: some View {
-        profileTextSection(title: "Aspirations", body: displayAspirations)
+        RidgitsStatementCard(label: "What \(match.displayFirstName) is working toward", text: displayAspirations)
+    }
+
+    private struct ProfileDetail: Identifiable {
+        let id: String
+        let systemImage: String
+        let title: String
+        var detail: String? = nil
+    }
+
+    private var profileDetails: [ProfileDetail] {
+        var rows: [ProfileDetail] = []
+        if let age = profile?.age, age > 0 {
+            rows.append(ProfileDetail(id: "age", systemImage: "birthday.cake", title: "\(age)"))
+        }
+        // Distance only: the city is not shown.
+        if let miles = match.distanceMiles {
+            rows.append(ProfileDetail(
+                id: "distance",
+                systemImage: "mappin.and.ellipse",
+                title: String(format: "%.0f mi away", miles)
+            ))
+        }
+        return rows
+    }
+
+    /// Facts about the person as an icon list, with interests as the last row.
+    @ViewBuilder
+    private var detailsSection: some View {
+        let rows = profileDetails
+        if !rows.isEmpty || !displayInterests.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                    if index > 0 { RidgitsSectionDivider() }
+                    RidgitsDetailRow(systemImage: row.systemImage, title: row.title, detail: row.detail)
+                }
+                if !displayInterests.isEmpty {
+                    if !rows.isEmpty { RidgitsSectionDivider() }
+                    HStack(alignment: .top, spacing: 14) {
+                        Image(systemName: "sparkles")
+                            .font(.system(size: 17, weight: .regular))
+                            .foregroundStyle(RidgitsColors.textHeadline)
+                            .frame(width: 24, height: 30)
+                            .accessibilityHidden(true)
+                        FlowLayout(spacing: 8) {
+                            ForEach(displayInterests, id: \.self) { interest in
+                                Text(interest)
+                                    .font(RidgitsTypography.label(13))
+                                    .foregroundStyle(RidgitsColors.textHeadline)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 7)
+                                    .background(RidgitsColors.hoverSurface)
+                                    .clipShape(Capsule())
+                            }
+                        }
+                    }
+                    .padding(.vertical, 14)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("Interests: \(displayInterests.joined(separator: ", "))")
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 6)
+            .background(RidgitsColors.surface)
+            .overlay(
+                RoundedRectangle(cornerRadius: RidgitsRadius.xl)
+                    .stroke(RidgitsColors.dashboardBorder, lineWidth: 1)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
+        }
     }
 
     @ViewBuilder

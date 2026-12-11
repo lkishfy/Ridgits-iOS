@@ -127,6 +127,79 @@ struct RidgitsCard<Content: View>: View {
     }
 }
 
+/// A person's own words, set large under a small label ("About Heidi" / their bio).
+/// Short text is set biggest; longer text steps down so a full bio still reads comfortably.
+struct RidgitsStatementCard: View {
+    let label: String
+    let text: String
+    /// Caps the lines shown (for lists); nil shows everything.
+    var lineLimit: Int? = nil
+
+    private var textSize: CGFloat {
+        switch text.count {
+        case ..<70: return 26
+        case ..<160: return 22
+        default: return 18
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(label)
+                .font(RidgitsTypography.label(13))
+                .foregroundStyle(RidgitsColors.textSecondary)
+            Text(text)
+                .font(.system(size: textSize, weight: .semibold))
+                .foregroundStyle(RidgitsColors.textHeadline)
+                .lineSpacing(3)
+                .lineLimit(lineLimit)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 24)
+        .background(RidgitsColors.surface)
+        .overlay(
+            RoundedRectangle(cornerRadius: RidgitsRadius.xl)
+                .stroke(RidgitsColors.dashboardBorder, lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// One fact about a person: an icon, the fact, and an optional line of detail.
+struct RidgitsDetailRow: View {
+    let systemImage: String
+    let title: String
+    var detail: String? = nil
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: systemImage)
+                .font(.system(size: 17, weight: .regular))
+                .foregroundStyle(RidgitsColors.textHeadline)
+                .frame(width: 24, height: 22)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(RidgitsTypography.label(16))
+                    .foregroundStyle(RidgitsColors.textHeadline)
+                if let detail {
+                    Text(detail)
+                        .font(RidgitsTypography.body(14))
+                        .foregroundStyle(RidgitsColors.textSecondary)
+                        .lineSpacing(2)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 14)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 struct RidgitsFullWidthDivider: View {
     var body: some View {
         Rectangle()

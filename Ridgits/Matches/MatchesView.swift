@@ -1111,11 +1111,6 @@ struct MatchesView: View {
                     Text(String(format: "%.0f mi away", miles))
                         .font(RidgitsTypography.caption(13))
                         .foregroundStyle(RidgitsColors.textSecondary)
-                } else if !match.location.isEmpty {
-                    Text(match.location)
-                        .font(RidgitsTypography.caption(13))
-                        .foregroundStyle(RidgitsColors.textSecondary)
-                        .lineLimit(1)
                 }
 
                 Text("Once they accept, you have 24 hours and \(RidgitsMessagingLimits.maxMessages) messages total.")
@@ -1235,9 +1230,10 @@ private struct MatchCard: View {
     let onUnpoke: () -> Void
     var onTakeQuiz: (() -> Void)? = nil
 
-    private var matchLocationSubtitle: String {
-        guard let miles = match.distanceMiles else { return match.location }
-        return "\(match.location) · \(Int(miles.rounded())) mi"
+    /// Distance only: cities are not shown on match cards.
+    private var distanceSubtitle: String? {
+        guard let miles = match.distanceMiles else { return nil }
+        return "\(Int(miles.rounded())) mi away"
     }
 
     private var displayName: String {
@@ -1255,11 +1251,20 @@ private struct MatchCard: View {
             header
             photo
             if let about = match.sanitizedAbout, !locked {
-                Text(about)
-                    .font(RidgitsTypography.body(14))
-                    .foregroundStyle(RidgitsColors.textSecondary)
-                    .lineLimit(2)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("About \(displayName)")
+                        .font(RidgitsTypography.label(13))
+                        .foregroundStyle(RidgitsColors.textSecondary)
+                    Text(about)
+                        .font(.system(size: 19, weight: .semibold))
+                        .foregroundStyle(RidgitsColors.textHeadline)
+                        .lineSpacing(2)
+                        .lineLimit(3)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 4)
+                .contentShape(Rectangle())
+                .onTapGesture { openCard() }
             }
             if onTakeQuiz == nil,
                RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled,
@@ -1299,8 +1304,8 @@ private struct MatchCard: View {
                         )
                     }
                 }
-                if !locked, !match.location.isEmpty {
-                    Text(matchLocationSubtitle)
+                if !locked, let distanceSubtitle {
+                    Text(distanceSubtitle)
                         .font(RidgitsTypography.caption(13))
                         .foregroundStyle(RidgitsColors.textSecondary)
                         .lineLimit(1)
