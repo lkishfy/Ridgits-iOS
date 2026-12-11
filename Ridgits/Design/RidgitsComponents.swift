@@ -133,8 +133,10 @@ struct RidgitsSectionLabel: View {
 
     var body: some View {
         Text(title)
-            .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(RidgitsColors.textHeadline)
+            .font(RidgitsTypography.eyebrow(12))
+            .textCase(.uppercase)
+            .tracking(1.2)
+            .foregroundStyle(RidgitsColors.textSecondary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
     }
@@ -163,21 +165,23 @@ struct RidgitsStatementCard: View {
 
     private var textSize: CGFloat {
         switch text.count {
-        case ..<70: return 26
-        case ..<160: return 22
-        default: return 18
+        case ..<70: return 28
+        case ..<160: return 24
+        default: return 20
         }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(label)
-                .font(RidgitsTypography.label(13))
+                .font(RidgitsTypography.eyebrow(11))
+                .textCase(.uppercase)
+                .tracking(1.2)
                 .foregroundStyle(RidgitsColors.textSecondary)
             Text(text)
-                .font(.system(size: textSize, weight: .semibold))
+                .font(RidgitsTypography.display(textSize))
                 .foregroundStyle(RidgitsColors.textHeadline)
-                .lineSpacing(3)
+                .lineSpacing(4)
                 .lineLimit(lineLimit)
                 .fixedSize(horizontal: false, vertical: true)
         }

@@ -272,16 +272,16 @@ struct CommunitySection: View {
     /// The one dark block on Home, so the invite stands apart from everything informational.
     private var inviteCard: some View {
         VStack(spacing: 14) {
-            Image(systemName: "person.2.fill")
-                .font(.system(size: 20, weight: .medium))
-                .foregroundStyle(RidgitsColors.charcoal)
+            Image(systemName: "person.2")
+                .font(.system(size: 19, weight: .regular))
+                .foregroundStyle(.white)
                 .frame(width: 52, height: 52)
-                .background(RidgitsColors.trieAccent, in: Circle())
+                .overlay(Circle().stroke(.white.opacity(0.5), lineWidth: 1))
                 .accessibilityHidden(true)
 
             VStack(spacing: 6) {
                 Text("Invite your friends")
-                    .font(.system(size: 22, weight: .semibold))
+                    .font(RidgitsTypography.display(26))
                     .foregroundStyle(.white)
                 Text("See how you compare with people you already know.")
                     .font(RidgitsTypography.body(15))
@@ -296,7 +296,7 @@ struct CommunitySection: View {
                 message: Text("Take personality quizzes and find compatible people nearby — only on Ridgits.")
             ) {
                 Text("Invite someone")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(RidgitsTypography.label(15))
                     .foregroundStyle(RidgitsColors.charcoal)
                     .frame(maxWidth: .infinity)
                     .frame(height: 50)
@@ -316,13 +316,13 @@ struct CommunitySection: View {
             monthlyActivityBadge
                 .padding(.bottom, 16)
 
-            Text("Ridgits Quizzes Completed")
-                .font(RidgitsTypography.caption(13))
+            Text("Quizzes completed")
+                .font(RidgitsTypography.body(14))
                 .foregroundStyle(RidgitsColors.textSecondary)
                 .padding(.bottom, 8)
 
             Text(statsViewModel.stats.totalCompleted.formatted())
-                .font(.system(size: 48, weight: .semibold))
+                .font(RidgitsTypography.display(60))
                 .foregroundStyle(RidgitsColors.textHeadline)
                 .monospacedDigit()
                 .tracking(-0.5)
@@ -333,16 +333,16 @@ struct CommunitySection: View {
     private var monthlyActivityBadge: some View {
         HStack(spacing: 8) {
             Circle()
-                .fill(Color(hex: 0x059669))
-                .frame(width: 8, height: 8)
+                .fill(RidgitsColors.ctaBlack)
+                .frame(width: 6, height: 6)
 
             Text(monthlyActivityBadgeText)
-                .font(RidgitsTypography.label(11))
-                .foregroundStyle(Color(hex: 0x065F46))
+                .font(RidgitsTypography.label(12))
+                .foregroundStyle(RidgitsColors.textHeadline)
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .background(Color(hex: 0xD1FAE5))
+        .padding(.vertical, 7)
+        .background(RidgitsColors.hoverSurface)
         .clipShape(Capsule())
     }
 

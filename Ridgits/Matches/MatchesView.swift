@@ -532,7 +532,7 @@ struct MatchesView: View {
         // the spinner or the timestamp; otherwise the whole page shifts when a refresh starts or ends.
         HStack(alignment: .bottom, spacing: 10) {
             Text("Matches")
-                .font(RidgitsTypography.headline(24))
+                .font(RidgitsTypography.display(32))
                 .foregroundStyle(RidgitsColors.textHeadline)
 
             Spacer(minLength: 8)
@@ -559,7 +559,9 @@ struct MatchesView: View {
             .frame(height: 16)
             .padding(.bottom, 5)
         }
-        .font(RidgitsTypography.caption(12))
+        .font(RidgitsTypography.eyebrow(11))
+        .textCase(.uppercase)
+        .tracking(0.8)
         .foregroundStyle(RidgitsColors.textMuted)
         .animation(.easeInOut(duration: 0.2), value: viewModel.isLoading)
     }
@@ -1292,7 +1294,7 @@ private struct MatchCard: View {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(displayName)
-                        .font(RidgitsTypography.headline(20))
+                        .font(RidgitsTypography.display(26))
                         .foregroundStyle(RidgitsColors.textHeadline)
                         .lineLimit(1)
                     if !locked {
@@ -1306,7 +1308,9 @@ private struct MatchCard: View {
                 }
                 if !locked, let factsSubtitle {
                     Text(factsSubtitle)
-                        .font(RidgitsTypography.caption(13))
+                        .font(RidgitsTypography.eyebrow(12))
+                        .textCase(.uppercase)
+                        .tracking(1)
                         .foregroundStyle(RidgitsColors.textSecondary)
                         .lineLimit(1)
                 }
@@ -1340,7 +1344,9 @@ private struct MatchCard: View {
             .overlay(alignment: .topTrailing) {
                 if !locked, match.compatibility.overall > 0 {
                     Text("\(match.compatibility.overall)% match")
-                        .font(RidgitsTypography.label(13))
+                        .font(RidgitsTypography.eyebrow(11))
+                        .textCase(.uppercase)
+                        .tracking(1)
                         .foregroundStyle(RidgitsColors.textHeadline)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 7)
