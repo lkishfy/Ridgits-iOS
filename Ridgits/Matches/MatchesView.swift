@@ -658,8 +658,8 @@ struct MatchesView: View {
         }
     }
 
-    /// What is hidden and how to unlock it, in white over the matches' own photographs, side by side.
-    /// The whole card is the button.
+    /// A quiet white card: a row of small photographs of the hidden matches, then what they are
+    /// and how to unlock them. The whole card is the button.
     private func closeMatchTeaserCard(
         title: String,
         subtitle: String,
@@ -667,33 +667,33 @@ struct MatchesView: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            VStack(alignment: .leading, spacing: 0) {
-                Spacer(minLength: 0)
-                HStack(alignment: .bottom, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: 14) {
+                closeMatchThumbnails
+
+                HStack(alignment: .center, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(title)
-                            .font(RidgitsFont.font(26, .regular))
-                            .foregroundStyle(.white)
+                            .font(RidgitsFont.font(19, .medium))
+                            .foregroundStyle(RidgitsColors.textHeadline)
                             .fixedSize(horizontal: false, vertical: true)
                         Text(subtitle)
-                            .font(RidgitsFont.font(16, .regular))
-                            .foregroundStyle(.white.opacity(0.92))
+                            .font(RidgitsFont.font(15, .regular))
+                            .foregroundStyle(RidgitsColors.textSecondary)
                     }
                     .multilineTextAlignment(.leading)
                     Spacer(minLength: 8)
-                    Image(systemName: "arrow.right")
-                        .font(.system(size: 16, weight: .medium))
-                        .foregroundStyle(RidgitsTile.ink)
-                        .frame(width: 44, height: 44)
-                        .background(.white, in: Circle())
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(RidgitsColors.textMuted)
                 }
             }
-            .shadow(color: .black.opacity(0.45), radius: 6, y: 1)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .frame(height: 240, alignment: .bottom)
-            .padding(18)
-            .background { closeMatchPhotoStrip }
-            .clipped()
+            .padding(16)
+            .background(RidgitsColors.surface)
+            .overlay(alignment: .bottom) {
+                // A hairline where the radius controls attach beneath.
+                RidgitsSectionDivider()
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(RidgitsHapticPlainButtonStyle())
@@ -703,31 +703,29 @@ struct MatchesView: View {
         .accessibilityAddTraits(.isButton)
     }
 
-    /// Up to three of the hidden matches' photographs filling the card edge to edge. With no
-    /// photographs yet, it falls back to the stock image of two people.
+    /// Up to four small rounded photographs, with a "+N" tile when there are more matches than shown.
     @ViewBuilder
-    private var closeMatchPhotoStrip: some View {
-        let photos = viewModel.closeMatchPreviews.filter { !$0.image.isEmpty }.prefix(3)
-        if photos.isEmpty {
-            Image("AmbientPair")
-                .resizable()
-                .scaledToFill()
-                .overlay(Color.black.opacity(0.28))
-        } else {
-            HStack(spacing: 2) {
-                ForEach(Array(photos)) { preview in
-                    Color.clear
-                        .overlay {
-                            RidgitsCachedProfileImage(remoteURL: preview.image) {
-                                RidgitsTile.graphite
-                            }
-                        }
-                        .clipped()
+    private var closeMatchThumbnails: some View {
+        let photos = Array(viewModel.closeMatchPreviews.filter { !$0.image.isEmpty }.prefix(4))
+        let extra = max(viewModel.closeMatchCount - photos.count, 0)
+        if !photos.isEmpty {
+            HStack(spacing: 8) {
+                ForEach(photos) { preview in
+                    RidgitsCachedProfileImage(remoteURL: preview.image) {
+                        RidgitsTile.stone
+                    }
+                    .frame(width: 56, height: 68)
+                    .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
                 }
+                if extra > 0 {
+                    Text("+\(extra)")
+                        .font(RidgitsFont.font(16, .medium))
+                        .foregroundStyle(RidgitsColors.textHeadline)
+                        .frame(width: 56, height: 68)
+                        .background(RidgitsTile.stone, in: RoundedRectangle(cornerRadius: RidgitsRadius.md))
+                }
+                Spacer(minLength: 0)
             }
-            // Darker at the bottom half only where the words sit would need a gradient; a flat
-            // veil keeps faces visible and the text readable.
-            .overlay(Color.black.opacity(0.22))
             .accessibilityHidden(true)
         }
     }
