@@ -517,12 +517,17 @@ struct MatchesView: View {
 
     private var nearbySection: some View {
         Group {
-            if nearbyAccess.showsCloseMatchTeaser {
-                closeMatchesTeaser
-            } else if nearbyAccess.showsPremiumCloseTeaser, viewModel.closeMatchCount > 0 {
-                premiumCloseMatchesTeaser
+            // The photograph and the radius controls are one card when both show: the photograph on
+            // top, the controls attached beneath it, sharing one rounded outline.
+            VStack(spacing: 0) {
+                if nearbyAccess.showsCloseMatchTeaser {
+                    closeMatchesTeaser
+                } else if nearbyAccess.showsPremiumCloseTeaser, viewModel.closeMatchCount > 0 {
+                    premiumCloseMatchesTeaser
+                }
+                distanceSlider
             }
-            distanceSlider
+            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
             nearbyMatchesSection
         }
     }
@@ -690,8 +695,8 @@ struct MatchesView: View {
                     .scaledToFill()
                     .overlay(Color.black.opacity(0.28))
             }
-            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
-            .contentShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
+            .clipped()
+            .contentShape(Rectangle())
         }
         .buttonStyle(RidgitsHapticPlainButtonStyle())
         .accessibilityElement(children: .ignore)
@@ -746,8 +751,8 @@ struct MatchesView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 12) {
                 Text(distanceSliderSubtitle)
-                    .font(RidgitsTypography.body(15))
-                    .foregroundStyle(RidgitsColors.textSecondary)
+                    .font(RidgitsTypography.label(15))
+                    .foregroundStyle(RidgitsColors.textHeadline)
                     .lineLimit(2)
                     .minimumScaleFactor(0.85)
 
@@ -793,21 +798,19 @@ struct MatchesView: View {
                 }
             }
 
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Search radius (miles)")
-                    .font(RidgitsTypography.body(14))
-                    .foregroundStyle(RidgitsColors.textSecondary)
-
-                HStack(spacing: 6) {
-                    ForEach(radiusPresets, id: \.self) { preset in
-                        radiusPresetChip(preset)
-                    }
+            // One track with a segment per radius, in miles; the chosen one is filled.
+            HStack(spacing: 0) {
+                ForEach(radiusPresets, id: \.self) { preset in
+                    radiusPresetChip(preset)
                 }
             }
+            .padding(4)
+            .background(RidgitsTile.stone, in: Capsule())
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Search radius in miles")
         }
         .padding(16)
         .background(RidgitsColors.surface)
-        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
     }
 
     private var radiusPresets: [Int] {
@@ -834,11 +837,11 @@ struct MatchesView: View {
             }
             .font(RidgitsTypography.label(14))
             .foregroundStyle(isSelected ? .white : (isLocked ? RidgitsColors.textMuted : RidgitsColors.textHeadline))
-            .padding(.horizontal, 4)
+            .padding(.horizontal, 2)
             .frame(maxWidth: .infinity)
-            .frame(height: 44)
-            .background(isSelected ? RidgitsTile.ink : RidgitsTile.stone)
-            .clipShape(Capsule())
+            .frame(height: 40)
+            .background(isSelected ? RidgitsTile.ink : Color.clear, in: Capsule())
+            .contentShape(Rectangle())
         }
         .buttonStyle(RidgitsHapticPlainButtonStyle())
         .disabled(viewModel.isLoadingNearby)
@@ -860,10 +863,10 @@ struct MatchesView: View {
                 Text("Sort")
                     .font(RidgitsTypography.label(13))
             }
+            // Plain text button: it opens a menu, it isn't a setting that's on or off.
             .foregroundStyle(RidgitsColors.textHeadline)
-            .padding(.horizontal, 16)
-            .frame(height: 40)
-            .background(RidgitsTile.stone, in: Capsule())
+            .frame(height: 44)
+            .contentShape(Rectangle())
         }
     }
 
