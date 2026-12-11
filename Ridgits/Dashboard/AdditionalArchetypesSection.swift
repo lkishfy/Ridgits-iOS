@@ -9,210 +9,108 @@ struct AdditionalArchetypesSection: View {
     let onSelectPack: (RidgitsArchetypePack) -> Void
     let onViewAnalysis: (RidgitsArchetypePack) -> Void
 
+    private static let collapsedCount = 3
+
     private var visiblePacks: [RidgitsArchetypePack] {
         if showAll {
             return RidgitsArchetypePack.catalog
         }
-        return Array(RidgitsArchetypePack.catalog.prefix(3))
+        return Array(RidgitsArchetypePack.catalog.prefix(Self.collapsedCount))
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            RidgitsFullWidthDivider()
-
-            VStack(alignment: .leading, spacing: 14) {
-                HStack {
-                    Text("Additional Archetypes")
-                        .font(RidgitsTypography.label(13))
-                        .foregroundStyle(RidgitsColors.textHeadline)
-                    Spacer()
-                    Button {
-                        withAnimation(.easeInOut(duration: 0.2)) {
-                            showAll.toggle()
-                        }
-                    } label: {
-                        HStack(spacing: 4) {
-                            Text(showAll ? "Show Less" : "Show All")
-                                .font(RidgitsTypography.label(11))
-                            Image(systemName: "chevron.down")
-                                .font(.system(size: 10, weight: .semibold))
-                                .rotationEffect(.degrees(showAll ? 180 : 0))
-                        }
-                        .foregroundStyle(RidgitsColors.textSecondary)
-                    }
-                    .buttonStyle(RidgitsHapticPlainButtonStyle())
-                }
-
-                Text("Enhance your matches with deeper archetype insights")
-                    .font(RidgitsTypography.caption(11))
+            VStack(alignment: .leading, spacing: 4) {
+                Text("More archetypes")
+                    .font(RidgitsTypography.headline(22))
+                    .foregroundStyle(RidgitsColors.textHeadline)
+                Text("Each quiz adds another side of you to your matches.")
+                    .font(RidgitsTypography.body(14))
                     .foregroundStyle(RidgitsColors.textSecondary)
-
-                VStack(spacing: 12) {
-                    ForEach(visiblePacks) { pack in
-                        packCard(pack)
-                    }
-                }
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(16)
+            .padding(.horizontal, 16)
+            .padding(.top, 18)
+            .padding(.bottom, 6)
+
+            ForEach(Array(visiblePacks.enumerated()), id: \.element.id) { index, pack in
+                if index > 0 {
+                    RidgitsSectionDivider().padding(.leading, 72)
+                }
+                row(for: pack)
+            }
+
+            if RidgitsArchetypePack.catalog.count > Self.collapsedCount {
+                RidgitsSectionDivider()
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        showAll.toggle()
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        Text(showAll
+                             ? "Show fewer"
+                             : "Show all \(RidgitsArchetypePack.catalog.count)")
+                            .font(RidgitsTypography.label(15))
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 11, weight: .semibold))
+                            .rotationEffect(.degrees(showAll ? 180 : 0))
+                    }
+                    .foregroundStyle(RidgitsColors.textHeadline)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(RidgitsHapticPlainButtonStyle())
+            }
         }
     }
 
     @ViewBuilder
-    private func packCard(_ pack: RidgitsArchetypePack) -> some View {
+    private func row(for pack: RidgitsArchetypePack) -> some View {
         let hasAccess = packProfile.hasAccess(
             to: pack,
             ownsBundle: ownsBundle,
             membershipTier: ridgitsStore.membershipTier
         )
-        let result = packProfile.result(for: pack)
 
-        if let result, hasAccess {
-            completedPackCard(pack: pack, result: result)
+        if let result = packProfile.result(for: pack), hasAccess {
+            QuizPackRow(
+                icon: pack.icon,
+                title: pack.title,
+                detail: result.name,
+                action: { onViewAnalysis(pack) }
+            ) {
+                QuizPackStatus(kind: .done)
+            }
         } else {
-            availablePackCard(pack: pack, hasAccess: hasAccess)
-        }
-    }
-
-    private func completedPackCard(pack: RidgitsArchetypePack, result: RidgitsPackArchetypeResult) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top, spacing: 10) {
-                packIcon(pack)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(pack.title.uppercased())
-                        .font(RidgitsTypography.caption(10))
-                        .foregroundStyle(RidgitsColors.textSecondary)
-                        .tracking(0.8)
-                    Text(result.name)
-                        .font(RidgitsTypography.label(13))
-                        .foregroundStyle(RidgitsColors.textHeadline)
-                }
-                Spacer(minLength: 28)
-            }
-
-            if !result.description.isEmpty {
-                Text(result.description)
-                    .font(RidgitsTypography.caption(12))
-                    .foregroundStyle(RidgitsColors.textSecondary)
-                    .lineLimit(2)
-            }
-
-            Button {
-                onViewAnalysis(pack)
-            } label: {
-                Text("View Full Analysis")
-                    .font(RidgitsTypography.label(11))
-                    .foregroundStyle(RidgitsColors.textHeadline)
-                    .underline()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(RidgitsHapticPlainButtonStyle())
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RidgitsColors.feedBackground)
-        .overlay(
-            RoundedRectangle(cornerRadius: RidgitsRadius.lg)
-                .stroke(RidgitsColors.dashboardBorder, lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.lg))
-        .overlay(alignment: .topTrailing) {
-            packCornerBadge(for: pack)
-        }
-        .overlay(alignment: .bottomTrailing) {
-            if pack.isFree {
-                freeBadge
-            }
-        }
-    }
-
-    private func availablePackCard(
-        pack: RidgitsArchetypePack,
-        hasAccess: Bool
-    ) -> some View {
-        Button {
-            onSelectPack(pack)
-        } label: {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 10) {
-                    packIcon(pack)
-                    Text(pack.title)
-                        .font(RidgitsTypography.label(13))
-                        .foregroundStyle(RidgitsColors.textHeadline)
-                        .multilineTextAlignment(.leading)
-                    Spacer(minLength: 28)
-                }
-
-                Text(pack.description)
-                    .font(RidgitsTypography.caption(12))
-                    .foregroundStyle(RidgitsColors.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .multilineTextAlignment(.leading)
-
-                Text("Take Quiz")
-                    .font(RidgitsTypography.label(11))
-                    .tracking(0.4)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 36)
-                    .foregroundStyle(hasAccess && !pack.isFree ? RidgitsColors.textHeadline : .white)
-                    .background(hasAccess ? RidgitsColors.hoverSurface : RidgitsColors.ctaBlack)
-                    .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.sm))
-            }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RidgitsColors.surface)
-            .overlay(
-                RoundedRectangle(cornerRadius: RidgitsRadius.lg)
-                    .stroke(RidgitsColors.border, style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
-            )
-            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.lg))
-            .overlay(alignment: .topTrailing) {
-                packCornerBadge(for: pack)
-            }
-            .overlay(alignment: .bottomTrailing) {
-                if pack.isFree {
-                    freeBadge
+            QuizPackRow(
+                icon: pack.icon,
+                title: pack.title,
+                detail: pack.description,
+                dimmed: !hasAccess,
+                action: { onSelectPack(pack) }
+            ) {
+                if hasAccess {
+                    QuizPackStatus(kind: .take)
+                } else if let tier = pack.requiredMembershipTier {
+                    // The membership badge shows which plan opens this quiz.
+                    HStack(spacing: 6) {
+                        Image(systemName: "lock.fill")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(RidgitsColors.textSecondary)
+                        RidgitsVerifiedBadge(tier: tier, size: 22)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .overlay(Capsule().stroke(RidgitsColors.border, lineWidth: 1))
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Locked. Needs a membership")
+                } else {
+                    QuizPackStatus(kind: .take)
                 }
             }
         }
-        .buttonStyle(RidgitsHapticPlainButtonStyle())
-    }
-
-    @ViewBuilder
-    private func packCornerBadge(for pack: RidgitsArchetypePack) -> some View {
-        if let tier = pack.requiredMembershipTier {
-            RidgitsVerifiedBadge(tier: tier, size: 22)
-                .padding(10)
-        }
-    }
-
-    private func packIcon(_ pack: RidgitsArchetypePack) -> some View {
-        RoundedRectangle(cornerRadius: RidgitsRadius.lg)
-            .fill(
-                LinearGradient(
-                    colors: [Color(hex: pack.gradientStart), Color(hex: pack.gradientEnd)],
-                    startPoint: .topLeading,
-                    endPoint: .bottomTrailing
-                )
-            )
-            .frame(width: 32, height: 32)
-            .overlay(
-                Image(systemName: pack.icon)
-                    .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(.white)
-            )
-    }
-
-    private var freeBadge: some View {
-        Text("FREE")
-            .font(RidgitsTypography.caption(9))
-            .fontWeight(.bold)
-            .foregroundStyle(.white)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 3)
-            .background(Color(hex: 0x10B981))
-            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.sm))
-            .padding(10)
     }
 }
 
@@ -231,37 +129,23 @@ struct CommunitySection: View {
                 RidgitsSectionLabel(title: "Community")
                 if statsViewModel.isLoading {
                     Text("Loading community stats…")
-                        .font(RidgitsTypography.caption(13))
+                        .font(RidgitsTypography.body(14))
                         .foregroundStyle(RidgitsColors.textSecondary)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .padding(.vertical, 40)
                         .ridgitsHomeCard()
                 } else {
-                    VStack(alignment: .leading, spacing: 0) {
-                        quizStatsBlock
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 24)
-
-                        RidgitsFullWidthDivider()
-
-                        popularQuestionsBlock
-                            .padding(16)
-
-                        if !statsViewModel.archetypeDistribution.isEmpty {
-                            RidgitsFullWidthDivider()
-
-                            archetypeDistributionBlock
-                                .padding(16)
-                        }
+                    communityCard
+                    ForEach(popularQuestions, id: \.label) { item in
+                        RidgitsStatementCard(label: item.label, text: "\u{201C}\(item.question)\u{201D}")
                     }
-                    .ridgitsHomeCard()
                 }
             }
 
             VStack(alignment: .leading, spacing: 12) {
-                RidgitsSectionLabel(title: "Suggest a question")
+                RidgitsSectionLabel(title: "Your turn")
                 suggestQuestionBlock
-                    .padding(16)
+                    .padding(20)
                     .ridgitsHomeCard()
             }
         }
@@ -311,23 +195,56 @@ struct CommunitySection: View {
         .clipShape(RoundedRectangle(cornerRadius: 20))
     }
 
-    private var quizStatsBlock: some View {
-        VStack(spacing: 0) {
-            monthlyActivityBadge
-                .padding(.bottom, 16)
+    /// The total, then where you sit in it: the count means more next to your own archetype.
+    private var communityCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(statsViewModel.stats.totalCompleted.formatted())
+                    .font(RidgitsTypography.display(64))
+                    .foregroundStyle(RidgitsColors.textHeadline)
+                    .monospacedDigit()
+                Text("quizzes completed")
+                    .font(RidgitsTypography.body(17))
+                    .foregroundStyle(RidgitsColors.textSecondary)
+                monthlyActivityBadge
+                    .padding(.top, 8)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(20)
+            .accessibilityElement(children: .combine)
 
-            Text("Quizzes completed")
-                .font(RidgitsTypography.body(14))
-                .foregroundStyle(RidgitsColors.textSecondary)
-                .padding(.bottom, 8)
+            if let userShareLine {
+                RidgitsFullWidthDivider()
+                Text(userShareLine)
+                    .font(RidgitsTypography.display(22))
+                    .foregroundStyle(RidgitsColors.textHeadline)
+                    .lineSpacing(4)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(20)
+            }
 
-            Text(statsViewModel.stats.totalCompleted.formatted())
-                .font(RidgitsTypography.display(60))
-                .foregroundStyle(RidgitsColors.textHeadline)
-                .monospacedDigit()
-                .tracking(-0.5)
+            if !statsViewModel.archetypeDistribution.isEmpty {
+                RidgitsFullWidthDivider()
+                VStack(spacing: 16) {
+                    ForEach(statsViewModel.archetypeDistribution) { entry in
+                        archetypeRow(entry)
+                    }
+                }
+                .padding(20)
+            }
         }
-        .frame(maxWidth: .infinity)
+        .ridgitsHomeCard()
+    }
+
+    private var userShareLine: String? {
+        guard let entry = statsViewModel.archetypeDistribution.first(where: { $0.name == userArchetypeName }),
+              entry.count > 0 else { return nil }
+        let total = max(statsViewModel.stats.totalCompleted, 1)
+        let percent = Int((Double(entry.count) / Double(total) * 100).rounded())
+        let others = max(entry.count - 1, 0)
+        guard others > 0 else { return "You're the first \(userArchetypeName) here." }
+        return "\(others.formatted()) other \(others == 1 ? "person shares" : "people share") your archetype. That's \(percent)% of Ridgits."
     }
 
     private var monthlyActivityBadge: some View {
@@ -336,115 +253,38 @@ struct CommunitySection: View {
                 .fill(RidgitsColors.ctaBlack)
                 .frame(width: 6, height: 6)
 
-            Text(monthlyActivityBadgeText)
-                .font(RidgitsTypography.label(12))
+            Text(statsViewModel.stats.monthlyActivityLabel)
+                .font(RidgitsTypography.label(14))
                 .foregroundStyle(RidgitsColors.textHeadline)
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 7)
+        .padding(.vertical, 8)
         .background(RidgitsColors.hoverSurface)
         .clipShape(Capsule())
     }
 
-    private var monthlyActivityBadgeText: String {
-        statsViewModel.stats.monthlyActivityLabel
-    }
-
-    private var popularQuestionsBlock: some View {
-        VStack(spacing: 12) {
-            popularQuestionCard(
-                icon: "person.2",
-                label: "Most Popular Community Question",
-                question: statsViewModel.popularCommunityQuestion,
-                emptyMessage: "No community questions rated yet"
-            )
-            popularQuestionCard(
-                icon: "hand.thumbsup",
-                label: "Most Popular Original Question",
-                question: statsViewModel.popularOriginalQuestion,
-                emptyMessage: "No original questions rated yet"
-            )
+    private var popularQuestions: [(label: String, question: String)] {
+        var items: [(label: String, question: String)] = []
+        if let question = statsViewModel.popularCommunityQuestion, question.upCount > 0 {
+            items.append(("Top community question", question.questionText))
         }
-    }
-
-    private func popularQuestionCard(
-        icon: String,
-        label: String,
-        question: PopularQuestionRating?,
-        emptyMessage: String
-    ) -> some View {
-        Group {
-            if let question, question.upCount > 0 {
-                HStack(alignment: .top, spacing: 12) {
-                    RoundedRectangle(cornerRadius: RidgitsRadius.md)
-                        .fill(RidgitsColors.hoverSurface)
-                        .frame(width: 28, height: 28)
-                        .overlay(
-                            Image(systemName: icon)
-                                .font(.system(size: 12, weight: .medium))
-                                .foregroundStyle(RidgitsColors.textHeadline)
-                        )
-
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(label)
-                            .font(RidgitsTypography.caption(10))
-                            .foregroundStyle(RidgitsColors.textSecondary)
-                            .tracking(0.6)
-                        Text("\"\(question.questionText)\"")
-                            .font(RidgitsTypography.body(13))
-                            .foregroundStyle(RidgitsColors.textHeadline)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(14)
-                .background(RidgitsColors.surface)
-                .overlay(
-                    RoundedRectangle(cornerRadius: RidgitsRadius.lg)
-                        .stroke(RidgitsColors.border, lineWidth: 1)
-                )
-                .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.lg))
-            } else {
-                Text(emptyMessage)
-                    .font(RidgitsTypography.body(13))
-                    .foregroundStyle(RidgitsColors.textMuted)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                    .padding(14)
-                    .background(RidgitsColors.feedBackground)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: RidgitsRadius.lg)
-                            .stroke(RidgitsColors.border, lineWidth: 1)
-                    )
-                    .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.lg))
-            }
+        if let question = statsViewModel.popularOriginalQuestion, question.upCount > 0 {
+            items.append(("Top original question", question.questionText))
         }
+        return items
     }
 
     private var suggestQuestionBlock: some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 8) {
-                Image(systemName: "person.3")
-                    .font(.system(size: 12, weight: .medium))
+        VStack(alignment: .leading, spacing: 14) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("What should we ask next?")
+                    .font(RidgitsTypography.display(24))
                     .foregroundStyle(RidgitsColors.textHeadline)
-                Text("\(CommunityStatsViewModel.communityQuestionCount) questions added")
-                    .font(RidgitsTypography.label(13))
-                    .foregroundStyle(RidgitsColors.textHeadline)
+                Text("\(CommunityStatsViewModel.communityQuestionCount) questions in the quiz came from people like you.")
+                    .font(RidgitsTypography.body(15))
+                    .foregroundStyle(RidgitsColors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .background(RidgitsColors.hoverSurface)
-            .overlay(
-                RoundedRectangle(cornerRadius: RidgitsRadius.md)
-                    .stroke(RidgitsColors.border, lineWidth: 1)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
-
-            Text("Help improve the quiz by suggesting new questions")
-                .font(RidgitsTypography.caption(12))
-                .foregroundStyle(RidgitsColors.textSecondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
 
             if statsViewModel.questionSubmitStatus == .success {
                 VStack(spacing: 8) {
@@ -452,7 +292,7 @@ struct CommunitySection: View {
                         .font(.system(size: 28, weight: .medium))
                         .foregroundStyle(Color(hex: 0x22C55E))
                     Text("Thanks for your suggestion!")
-                        .font(RidgitsTypography.label(13))
+                        .font(RidgitsTypography.label(15))
                         .foregroundStyle(Color(hex: 0x16A34A))
                 }
                 .frame(maxWidth: .infinity)
@@ -471,9 +311,9 @@ struct CommunitySection: View {
                         axis: .vertical
                     )
                     .lineLimit(3...6)
-                    .font(RidgitsTypography.body(13))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 10)
+                    .font(RidgitsTypography.body(16))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 12)
                     .background(RidgitsColors.surface)
                     .overlay(
                         RoundedRectangle(cornerRadius: RidgitsRadius.md)
@@ -489,14 +329,14 @@ struct CommunitySection: View {
 
                     if statsViewModel.questionSubmitStatus == .error {
                         Text("Something went wrong. Please try again.")
-                            .font(RidgitsTypography.caption(12))
+                            .font(RidgitsTypography.caption(14))
                             .foregroundStyle(.red)
                             .frame(maxWidth: .infinity, alignment: .center)
                     }
 
                     HStack {
                         Text("\(statsViewModel.questionDraft.count)/500")
-                            .font(RidgitsTypography.caption(12))
+                            .font(RidgitsTypography.caption(13))
                             .foregroundStyle(RidgitsColors.textMuted)
 
                         Spacer()
@@ -505,12 +345,12 @@ struct CommunitySection: View {
                             Task { await statsViewModel.submitQuestionIdea() }
                         } label: {
                             Text(statsViewModel.isSubmittingQuestion ? "Sending…" : "Submit")
-                                .font(RidgitsTypography.label(13))
+                                .font(RidgitsTypography.label(15))
                                 .foregroundStyle(.white)
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 8)
+                                .padding(.horizontal, 20)
+                                .padding(.vertical, 12)
                                 .background(RidgitsColors.ctaBlack)
-                                .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
+                                .clipShape(Capsule())
                                 .opacity(
                                     statsViewModel.isSubmittingQuestion
                                         || statsViewModel.questionDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -527,51 +367,45 @@ struct CommunitySection: View {
                 }
             }
         }
-        .padding(.top, 4)
-    }
-
-    private var archetypeDistributionBlock: some View {
-        VStack(spacing: 12) {
-            Text("Community Archetypes")
-                .font(RidgitsTypography.caption(12))
-                .foregroundStyle(RidgitsColors.textSecondary)
-                .frame(maxWidth: .infinity)
-
-            VStack(spacing: 12) {
-                ForEach(statsViewModel.archetypeDistribution) { entry in
-                    archetypeRow(entry)
-                }
-            }
-        }
     }
 
     private func archetypeRow(_ entry: ArchetypeDistributionEntry) -> some View {
         let total = max(statsViewModel.stats.totalCompleted, 1)
-        let percentage = Double(entry.count) / Double(total) * 100
+        let share = Double(entry.count) / Double(total)
         let isUserArchetype = entry.name == userArchetypeName
 
-        return VStack(spacing: 4) {
-            HStack {
-                Text("\(entry.name)\(isUserArchetype ? " (You)" : "")")
-                    .font(RidgitsTypography.caption(12))
-                    .fontWeight(isUserArchetype ? .bold : .regular)
+        return VStack(spacing: 7) {
+            HStack(spacing: 8) {
+                Text(entry.name)
+                    .font(.system(size: 15, weight: isUserArchetype ? .semibold : .regular))
                     .foregroundStyle(isUserArchetype ? RidgitsColors.textHeadline : RidgitsColors.textSecondary)
-                Spacer()
-                Text("\(entry.count) (\(String(format: "%.1f", percentage))%)")
-                    .font(RidgitsTypography.caption(12))
-                    .foregroundStyle(RidgitsColors.textMuted)
+                if isUserArchetype {
+                    Text("You")
+                        .font(RidgitsTypography.label(11))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(RidgitsColors.ctaBlack, in: Capsule())
+                }
+                Spacer(minLength: 8)
+                Text("\(Int((share * 100).rounded()))%")
+                    .font(.system(size: 15, weight: isUserArchetype ? .semibold : .regular))
+                    .monospacedDigit()
+                    .foregroundStyle(isUserArchetype ? RidgitsColors.textHeadline : RidgitsColors.textSecondary)
             }
 
             GeometryReader { geometry in
                 ZStack(alignment: .leading) {
-                    Rectangle()
-                        .fill(Color(hex: 0xE0E0E0))
-                    Rectangle()
-                        .fill(isUserArchetype ? RidgitsColors.textHeadline : Color(hex: 0x666666))
-                        .frame(width: geometry.size.width * CGFloat(entry.count) / CGFloat(total))
+                    Capsule()
+                        .fill(RidgitsColors.hoverSurface)
+                    Capsule()
+                        .fill(isUserArchetype ? RidgitsColors.ctaBlack : Color(hex: 0xBDBDBD))
+                        .frame(width: max(6, geometry.size.width * share))
                 }
             }
-            .frame(height: 8)
+            .frame(height: 6)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(entry.name)\(isUserArchetype ? ", your archetype" : ""): \(Int((share * 100).rounded())) percent")
     }
 }

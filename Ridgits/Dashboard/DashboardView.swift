@@ -12,6 +12,7 @@ struct DashboardView: View {
     @EnvironmentObject private var referralStore: RidgitsReferralStore
     @Environment(\.scenePhase) private var scenePhase
     @State private var lastDashboardLoad: Date?
+    @State private var didCopyProfileCode = false
     @State private var profile: RidgitsUserProfile?
     @State private var packProfile = RidgitsPackProfile()
     @State private var archetypeName = "Your Archetype"
@@ -535,20 +536,51 @@ struct DashboardView: View {
             .clipShape(Circle())
             .accessibilityHidden(true)
 
-            Text(homeFirstName.isEmpty ? "Welcome back" : homeFirstName)
-                .font(RidgitsTypography.display(32))
-                .foregroundStyle(RidgitsColors.textHeadline)
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(homeFirstName.isEmpty ? "Welcome back" : homeFirstName)
+                    .font(RidgitsTypography.display(32))
+                    .foregroundStyle(RidgitsColors.textHeadline)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                if let profileCode {
+                    profileCodeButton(profileCode)
+                }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// The code friends use to compare with you. It lives with your name; tapping copies it.
+    private func profileCodeButton(_ code: String) -> some View {
+        Button {
+            UIPasteboard.general.string = code
+            didCopyProfileCode = true
+            Task {
+                try? await Task.sleep(for: .seconds(2))
+                didCopyProfileCode = false
+            }
+        } label: {
+            HStack(spacing: 6) {
+                Text(didCopyProfileCode ? "Copied" : "Code \(code)")
+                    .font(RidgitsTypography.eyebrow(12))
+                    .textCase(.uppercase)
+                    .tracking(1)
+                Image(systemName: didCopyProfileCode ? "checkmark" : "doc.on.doc")
+                    .font(.system(size: 11, weight: .regular))
+            }
+            .foregroundStyle(RidgitsColors.textSecondary)
+            .padding(.vertical, 6)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(RidgitsHapticPlainButtonStyle())
+        .accessibilityLabel(didCopyProfileCode ? "Profile code copied" : "Profile code \(code)")
+        .accessibilityHint("Copies your code so a friend can compare with you")
     }
 
     private var archetypeSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             RidgitsSectionLabel(title: "Your archetype")
             archetypeStatementCard
-            archetypeActionsCard
         }
     }
 
@@ -586,67 +618,46 @@ struct DashboardView: View {
                 .background(RidgitsColors.ctaBlack, in: Capsule())
             }
             .buttonStyle(RidgitsHapticPlainButtonStyle())
+
+            // Secondary actions: always visible, but quieter than the main button.
+            VStack(spacing: 0) {
+                RidgitsSectionDivider()
+                HStack(spacing: 0) {
+                    archetypeSecondaryAction("Compare profiles", icon: "person.2") {
+                        showCompareProfiles = true
+                    }
+                    Rectangle()
+                        .fill(RidgitsColors.border)
+                        .frame(width: 1, height: 20)
+                    archetypeSecondaryAction("Change answers", icon: "slider.horizontal.3") {
+                        showModifyQuiz = true
+                    }
+                }
+            }
+            .padding(.bottom, -8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(22)
         .ridgitsHomeCard()
     }
 
-    private var archetypeActionsCard: some View {
-        VStack(spacing: 0) {
-            homeActionRow(icon: "person.2", title: "Compare profiles") {
-                showCompareProfiles = true
-            }
-            RidgitsSectionDivider().padding(.leading, 54)
-            homeActionRow(icon: "slider.horizontal.3", title: "Change quiz answers") {
-                showModifyQuiz = true
-            }
-            RidgitsSectionDivider().padding(.leading, 54)
-            HStack(spacing: 14) {
-                Image(systemName: "number")
-                    .font(.system(size: 17))
-                    .foregroundStyle(RidgitsColors.textHeadline)
-                    .frame(width: 24)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Profile code")
-                        .font(RidgitsTypography.body(16))
-                        .foregroundStyle(RidgitsColors.textHeadline)
-                    Text("Share it to compare")
-                        .font(RidgitsTypography.caption(13))
-                        .foregroundStyle(RidgitsColors.textSecondary)
-                }
-                Spacer(minLength: 8)
-                Text(profileCode ?? "…")
-                    .font(RidgitsTypography.label(16))
-                    .monospacedDigit()
-                    .foregroundStyle(RidgitsColors.textHeadline)
-                    .textSelection(.enabled)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-            .accessibilityElement(children: .combine)
-        }
-        .ridgitsHomeCard()
-    }
-
-    private func homeActionRow(icon: String, title: String, action: @escaping () -> Void) -> some View {
+    private func archetypeSecondaryAction(
+        _ title: String,
+        icon: String,
+        action: @escaping () -> Void
+    ) -> some View {
         Button(action: action) {
-            HStack(spacing: 14) {
+            HStack(spacing: 8) {
                 Image(systemName: icon)
-                    .font(.system(size: 17))
-                    .foregroundStyle(RidgitsColors.textHeadline)
-                    .frame(width: 24)
+                    .font(.system(size: 14))
                 Text(title)
-                    .font(RidgitsTypography.body(16))
-                    .foregroundStyle(RidgitsColors.textHeadline)
-                Spacer(minLength: 8)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(RidgitsColors.textMuted)
+                    .font(RidgitsTypography.label(14))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 16)
+            .foregroundStyle(RidgitsColors.textSecondary)
+            .frame(maxWidth: .infinity)
+            .frame(height: 48)
             .contentShape(Rectangle())
         }
         .buttonStyle(RidgitsHapticPlainButtonStyle())
@@ -655,13 +666,11 @@ struct DashboardView: View {
     private var moreQuizzesSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             RidgitsSectionLabel(title: "More quizzes")
-            // Each section draws its own top rule; the negative inset tucks it under the card's border.
             ReferralQuizzesSection(
                 packProfile: packProfile,
                 onSelectPack: handlePackSelection,
                 onViewAnalysis: handleViewPackAnalysis
             )
-            .padding(.top, -1)
             .ridgitsHomeCard()
 
             AdditionalArchetypesSection(
@@ -671,7 +680,6 @@ struct DashboardView: View {
                 onSelectPack: handlePackSelection,
                 onViewAnalysis: handleViewPackAnalysis
             )
-            .padding(.top, -1)
             .ridgitsHomeCard()
         }
     }

@@ -14,168 +14,146 @@ struct ReferralQuizzesSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            RidgitsFullWidthDivider()
-
-            VStack(alignment: .leading, spacing: 14) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Referral Quizzes")
-                        .font(RidgitsTypography.label(13))
-                        .foregroundStyle(RidgitsColors.textHeadline)
-                    Text("Exclusive quizzes you unlock when friends finish their quiz — up to 3 total.")
-                        .font(RidgitsTypography.caption(11))
-                        .foregroundStyle(RidgitsColors.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                VStack(spacing: 12) {
-                    ForEach(RidgitsArchetypePack.referralCatalog) { pack in
-                        referralPackCard(pack)
-                    }
-                }
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Unlock with friends")
+                    .font(RidgitsTypography.headline(22))
+                    .foregroundStyle(RidgitsColors.textHeadline)
+                Text("One more quiz opens each time a friend finishes theirs.")
+                    .font(RidgitsTypography.body(14))
+                    .foregroundStyle(RidgitsColors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .padding(16)
+            .padding(.horizontal, 16)
+            .padding(.top, 18)
+            .padding(.bottom, 6)
+
+            ForEach(Array(RidgitsArchetypePack.referralCatalog.enumerated()), id: \.element.id) { index, pack in
+                if index > 0 {
+                    RidgitsSectionDivider().padding(.leading, 72)
+                }
+                row(for: pack)
+            }
         }
+        .padding(.bottom, 4)
     }
 
     @ViewBuilder
-    private func referralPackCard(_ pack: RidgitsArchetypePack) -> some View {
+    private func row(for pack: RidgitsArchetypePack) -> some View {
         let hasAccess = packProfile.hasAccess(
             to: pack,
             ownsBundle: false,
             membershipTier: ridgitsStore.membershipTier,
             referralsCompleted: referralsCompleted
         )
-        let result = packProfile.result(for: pack)
 
-        if let result, hasAccess {
-            completedPackCard(pack: pack, result: result)
+        if let result = packProfile.result(for: pack), hasAccess {
+            QuizPackRow(
+                icon: pack.icon,
+                title: pack.title,
+                detail: result.name,
+                action: { onViewAnalysis(pack) }
+            ) {
+                QuizPackStatus(kind: .done)
+            }
         } else {
-            lockedPackCard(pack: pack, hasAccess: hasAccess)
-        }
-    }
-
-    private func completedPackCard(pack: RidgitsArchetypePack, result: RidgitsPackArchetypeResult) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            packHeader(pack, locked: false)
-            Text(result.name)
-                .font(RidgitsTypography.label(13))
-                .foregroundStyle(RidgitsColors.textHeadline)
-            if !result.description.isEmpty {
-                Text(result.description)
-                    .font(RidgitsTypography.caption(12))
-                    .foregroundStyle(RidgitsColors.textSecondary)
-                    .lineLimit(2)
-            }
-            Button {
-                onViewAnalysis(pack)
-            } label: {
-                Text("View Full Analysis")
-                    .font(RidgitsTypography.label(11))
-                    .foregroundStyle(RidgitsColors.textHeadline)
-                    .underline()
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .buttonStyle(RidgitsHapticPlainButtonStyle())
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RidgitsColors.feedBackground)
-        .overlay(
-            RoundedRectangle(cornerRadius: RidgitsRadius.lg)
-                .stroke(RidgitsColors.dashboardBorder, lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.lg))
-    }
-
-    private func lockedPackCard(pack: RidgitsArchetypePack, hasAccess: Bool) -> some View {
-        let slot = pack.referralSlot ?? 1
-
-        return Button {
-            onSelectPack(pack)
-        } label: {
-            VStack(alignment: .leading, spacing: 10) {
-                packHeader(pack, locked: !hasAccess)
-                Text(pack.description)
-                    .font(RidgitsTypography.caption(12))
-                    .foregroundStyle(RidgitsColors.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .multilineTextAlignment(.leading)
-
+            QuizPackRow(
+                icon: pack.icon,
+                title: pack.title,
+                detail: pack.description,
+                dimmed: !hasAccess,
+                action: { onSelectPack(pack) }
+            ) {
                 if hasAccess {
-                    Text("Take Quiz")
-                        .font(RidgitsTypography.label(11))
-                        .tracking(0.4)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 36)
-                        .foregroundStyle(RidgitsColors.textHeadline)
-                        .background(RidgitsColors.hoverSurface)
-                        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.sm))
+                    QuizPackStatus(kind: .take)
                 } else {
-                    referralLockButton(requiredReferrals: slot)
+                    QuizPackStatus(kind: .locked(
+                        RidgitsReferralLimits.referralsRequiredLabel(for: pack.referralSlot ?? 1)
+                    ))
                 }
             }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RidgitsColors.surface)
-            .overlay(
-                RoundedRectangle(cornerRadius: RidgitsRadius.lg)
-                    .stroke(RidgitsColors.border, style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
-            )
-            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.lg))
+        }
+    }
+}
+
+/// One quiz in a list on Home: icon, title, a line of detail, and its state on the right.
+struct QuizPackRow<Trailing: View>: View {
+    let icon: String
+    let title: String
+    let detail: String
+    var dimmed = false
+    let action: () -> Void
+    @ViewBuilder var trailing: () -> Trailing
+
+    var body: some View {
+        Button(action: action) {
+            HStack(alignment: .center, spacing: 14) {
+                Image(systemName: icon)
+                    .font(.system(size: 16, weight: .regular))
+                    .foregroundStyle(RidgitsColors.textHeadline.opacity(dimmed ? 0.45 : 1))
+                    .frame(width: 42, height: 42)
+                    .background(RidgitsColors.hoverSurface, in: Circle())
+                    .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title)
+                        .font(RidgitsTypography.headline(18))
+                        .foregroundStyle(RidgitsColors.textHeadline)
+                        .multilineTextAlignment(.leading)
+                    Text(detail)
+                        .font(RidgitsTypography.body(14))
+                        .foregroundStyle(RidgitsColors.textSecondary)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+
+                Spacer(minLength: 8)
+
+                trailing()
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 16)
+            .contentShape(Rectangle())
         }
         .buttonStyle(RidgitsHapticPlainButtonStyle())
     }
+}
 
-    private func referralLockButton(requiredReferrals: Int) -> some View {
-        HStack(spacing: 8) {
-            Image(systemName: "lock.fill")
-                .font(.system(size: 11, weight: .semibold))
-            Text(RidgitsReferralLimits.referralsRequiredLabel(for: requiredReferrals))
-                .font(RidgitsTypography.label(11))
-                .tracking(0.3)
-        }
-        .foregroundStyle(.white)
-        .frame(maxWidth: .infinity)
-        .frame(height: 36)
-        .background(RidgitsColors.ctaBlack)
-        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.sm))
+/// Small status shown at the end of a quiz row.
+struct QuizPackStatus: View {
+    enum Kind {
+        case take
+        case locked(String)
+        case done
     }
 
-    private func packHeader(_ pack: RidgitsArchetypePack, locked: Bool = false) -> some View {
-        HStack(spacing: 10) {
-            ZStack(alignment: .bottomTrailing) {
-                RoundedRectangle(cornerRadius: RidgitsRadius.lg)
-                    .fill(
-                        LinearGradient(
-                            colors: [Color(hex: pack.gradientStart), Color(hex: pack.gradientEnd)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                    .frame(width: 32, height: 32)
-                    .overlay(
-                        Image(systemName: pack.icon)
-                            .font(.system(size: 14, weight: .medium))
-                            .foregroundStyle(.white)
-                            .opacity(locked ? 0.55 : 1)
-                    )
+    let kind: Kind
 
-                if locked {
-                    Image(systemName: "lock.fill")
-                        .font(.system(size: 8, weight: .bold))
-                        .foregroundStyle(.white)
-                        .padding(4)
-                        .background(RidgitsColors.ctaBlack)
-                        .clipShape(Circle())
-                        .offset(x: 4, y: 4)
-                }
+    var body: some View {
+        switch kind {
+        case .take:
+            Text("Take")
+                .font(RidgitsTypography.label(14))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 9)
+                .background(RidgitsColors.ctaBlack, in: Capsule())
+        case .locked(let text):
+            HStack(spacing: 5) {
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 10, weight: .semibold))
+                Text(text)
+                    .font(RidgitsTypography.label(13))
             }
-
-            Text(pack.title)
-                .font(RidgitsTypography.label(13))
-                .foregroundStyle(RidgitsColors.textHeadline)
-                .multilineTextAlignment(.leading)
-            Spacer()
+            .foregroundStyle(RidgitsColors.textSecondary)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .overlay(Capsule().stroke(RidgitsColors.border, lineWidth: 1))
+            .fixedSize()
+        case .done:
+            Image(systemName: "chevron.right")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(RidgitsColors.textMuted)
         }
     }
 }
