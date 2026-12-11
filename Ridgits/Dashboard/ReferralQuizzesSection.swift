@@ -61,14 +61,15 @@ struct ReferralQuizzesSection: View {
                 title: pack.title,
                 detail: pack.description,
                 dimmed: !hasAccess,
+                lockNote: hasAccess
+                    ? nil
+                    : "Unlocks after \(RidgitsReferralLimits.referralsRequiredLabel(for: pack.referralSlot ?? 1))",
                 action: { onSelectPack(pack) }
             ) {
                 if hasAccess {
                     QuizPackStatus(kind: .take)
                 } else {
-                    QuizPackStatus(kind: .locked(
-                        RidgitsReferralLimits.referralsRequiredLabel(for: pack.referralSlot ?? 1)
-                    ))
+                    QuizPackStatus(kind: .done)
                 }
             }
         }
@@ -81,6 +82,8 @@ struct QuizPackRow<Trailing: View>: View {
     let title: String
     let detail: String
     var dimmed = false
+    /// What it takes to unlock, shown under the description so the title keeps the full width.
+    var lockNote: String? = nil
     let action: () -> Void
     @ViewBuilder var trailing: () -> Trailing
 
@@ -104,6 +107,16 @@ struct QuizPackRow<Trailing: View>: View {
                         .foregroundStyle(RidgitsColors.textSecondary)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
+                    if let lockNote {
+                        HStack(spacing: 5) {
+                            Image(systemName: "lock.fill")
+                                .font(.system(size: 10, weight: .semibold))
+                            Text(lockNote)
+                                .font(RidgitsTypography.label(13))
+                        }
+                        .foregroundStyle(RidgitsColors.textHeadline)
+                        .padding(.top, 4)
+                    }
                 }
                 .fixedSize(horizontal: false, vertical: true)
 
