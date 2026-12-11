@@ -107,13 +107,7 @@ struct ProfileQuizBadgeChip: View {
     var body: some View {
         HStack(spacing: 6) {
             RoundedRectangle(cornerRadius: 6)
-                .fill(
-                    LinearGradient(
-                        colors: [Color(hex: badge.gradientStart), Color(hex: badge.gradientEnd)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
+                .fill(Color(hex: badge.gradientStart))
                 .frame(width: 22, height: 22)
                 .overlay(
                     Image(systemName: badge.icon)

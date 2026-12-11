@@ -73,7 +73,7 @@ struct AdditionalArchetypesSection: View {
         if let result = packProfile.result(for: pack), hasAccess {
             QuizPackRow(
                 icon: pack.icon,
-                colors: pack.iconColors,
+                color: pack.iconColor,
                 title: pack.title,
                 detail: result.name,
                 action: { onViewAnalysis(pack) }
@@ -83,7 +83,7 @@ struct AdditionalArchetypesSection: View {
         } else {
             QuizPackRow(
                 icon: pack.icon,
-                colors: pack.iconColors,
+                color: pack.iconColor,
                 title: pack.title,
                 locked: !hasAccess,
                 action: { onSelectPack(pack) }
@@ -112,13 +112,20 @@ struct AdditionalArchetypesSection: View {
 }
 
 struct CommunitySection: View {
+    /// Home shows the community's numbers at the top and the two ways to take part at the bottom.
+    enum Part {
+        case stats
+        case inviteAndSuggest
+    }
+
     let userArchetypeName: String
-    @StateObject private var statsViewModel = CommunityStatsViewModel()
+    let part: Part
+    /// Owned by Home so both parts share one live feed.
+    @ObservedObject var statsViewModel: CommunityStatsViewModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 28) {
-            inviteCard
-
+        switch part {
+        case .stats:
             VStack(alignment: .leading, spacing: 12) {
                 RidgitsSectionLabel(title: "Community")
                 if statsViewModel.isLoading {
@@ -135,13 +142,14 @@ struct CommunitySection: View {
                     }
                 }
             }
-
-            suggestQuestionBlock
-                .padding(20)
-                .ridgitsHomeCard()
+        case .inviteAndSuggest:
+            VStack(alignment: .leading, spacing: 28) {
+                inviteCard
+                suggestQuestionBlock
+                    .padding(20)
+                    .ridgitsHomeCard()
+            }
         }
-        .onAppear { statsViewModel.startListening() }
-        .onDisappear { statsViewModel.stopListening() }
     }
 
     /// The one dark block on Home, so the invite stands apart from everything informational.

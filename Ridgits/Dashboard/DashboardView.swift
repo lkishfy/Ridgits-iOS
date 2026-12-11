@@ -13,6 +13,7 @@ struct DashboardView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var lastDashboardLoad: Date?
     @State private var didCopyProfileCode = false
+    @StateObject private var communityStats = CommunityStatsViewModel()
     @State private var profile: RidgitsUserProfile?
     @State private var packProfile = RidgitsPackProfile()
     @State private var archetypeName = "Your Archetype"
@@ -360,10 +361,16 @@ struct DashboardView: View {
     private var homeTab: some View {
         NavigationStack {
             ScrollView(showsIndicators: false) {
-                // You first, then what you can do next, then the community.
+                // Community first, then you, then what you can do next.
                 VStack(alignment: .leading, spacing: 28) {
                     homeHeader
                         .padding(.horizontal, 16)
+                    CommunitySection(
+                        userArchetypeName: archetypeName,
+                        part: .stats,
+                        statsViewModel: communityStats
+                    )
+                    .padding(.horizontal, 16)
                     archetypeSection
                         .padding(.horizontal, 16)
                     if RidgitsFeatureFlags.quickToolsEnabled {
@@ -371,9 +378,15 @@ struct DashboardView: View {
                     }
                     moreQuizzesSection
                         .padding(.horizontal, 16)
-                    CommunitySection(userArchetypeName: archetypeName)
-                        .padding(.horizontal, 16)
+                    CommunitySection(
+                        userArchetypeName: archetypeName,
+                        part: .inviteAndSuggest,
+                        statsViewModel: communityStats
+                    )
+                    .padding(.horizontal, 16)
                 }
+                .onAppear { communityStats.startListening() }
+                .onDisappear { communityStats.stopListening() }
                 .ridgitsTabBarScrollTracking()
                 .padding(.top, 12)
                 .ridgitsFloatingTabBarPadding()
@@ -598,7 +611,6 @@ struct DashboardView: View {
                         .font(RidgitsTypography.body(16))
                         .foregroundStyle(RidgitsColors.textSecondary)
                         .lineSpacing(4)
-                        .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -640,14 +652,8 @@ struct DashboardView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(22)
-        // A soft wash of the brand greens so the page's lead card isn't plain white.
-        .background(
-            LinearGradient(
-                colors: [RidgitsColors.forestGreenLight, RidgitsColors.pendingYellow],
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-        )
+        // A flat tint so the card isn't plain white. No gradients.
+        .background(RidgitsColors.forestGreenLight)
         .overlay(
             RoundedRectangle(cornerRadius: 20)
                 .stroke(RidgitsColors.forestGreen.opacity(0.18), lineWidth: 1)

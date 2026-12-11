@@ -45,7 +45,7 @@ struct ReferralQuizzesSection: View {
         if let result = packProfile.result(for: pack), hasAccess {
             QuizPackRow(
                 icon: pack.icon,
-                colors: pack.iconColors,
+                color: pack.iconColor,
                 title: pack.title,
                 detail: result.name,
                 action: { onViewAnalysis(pack) }
@@ -55,7 +55,7 @@ struct ReferralQuizzesSection: View {
         } else {
             QuizPackRow(
                 icon: pack.icon,
-                colors: pack.iconColors,
+                color: pack.iconColor,
                 title: pack.title,
                 detail: hasAccess ? nil : RidgitsReferralLimits.referralsRequiredLabel(for: pack.referralSlot ?? 1),
                 locked: !hasAccess,
@@ -74,8 +74,8 @@ struct ReferralQuizzesSection: View {
 /// One quiz in a list on Home: icon, title, a line of detail, and its state on the right.
 struct QuizPackRow<Trailing: View>: View {
     let icon: String
-    /// The quiz's own two colours, for its icon tile.
-    let colors: [Color]
+    /// The quiz's own colour, used flat for its icon tile.
+    let color: Color
     let title: String
     /// One short line at most: your result, or what unlocks it. Descriptions live on the quiz itself.
     var detail: String? = nil
@@ -90,10 +90,7 @@ struct QuizPackRow<Trailing: View>: View {
                     .font(.system(size: 17, weight: .medium))
                     .foregroundStyle(.white)
                     .frame(width: 44, height: 44)
-                    .background(
-                        LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing),
-                        in: RoundedRectangle(cornerRadius: 12)
-                    )
+                    .background(color, in: RoundedRectangle(cornerRadius: 12))
                     .opacity(locked ? 0.55 : 1)
                     .accessibilityHidden(true)
 
@@ -169,7 +166,7 @@ struct QuizPackStatus: View {
 }
 
 extension RidgitsArchetypePack {
-    var iconColors: [Color] {
-        [Color(hex: gradientStart), Color(hex: gradientEnd)]
+    var iconColor: Color {
+        Color(hex: gradientStart)
     }
 }

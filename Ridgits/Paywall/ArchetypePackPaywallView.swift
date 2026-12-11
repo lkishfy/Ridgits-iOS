@@ -39,13 +39,7 @@ struct ArchetypePackPaywallView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
                 RoundedRectangle(cornerRadius: RidgitsRadius.lg)
-                    .fill(
-                        LinearGradient(
-                            colors: [Color(hex: pack.gradientStart), Color(hex: pack.gradientEnd)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
+                    .fill(Color(hex: pack.gradientStart))
                     .frame(width: 40, height: 40)
                     .overlay(
                         Image(systemName: pack.icon)
