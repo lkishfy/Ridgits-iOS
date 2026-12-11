@@ -558,12 +558,6 @@ struct MatchesView: View {
                 .transition(.opacity)
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("Updating matches")
-            } else if let lastUpdated = viewModel.lastUpdated {
-                // Re-evaluated every minute so "2 min ago" keeps counting while the screen stays open.
-                TimelineView(.periodic(from: .now, by: 60)) { context in
-                    Text(Self.updatedLabel(for: lastUpdated, now: context.date))
-                }
-                .transition(.opacity)
             }
             }
             .frame(height: 16)
@@ -572,15 +566,6 @@ struct MatchesView: View {
         .font(RidgitsTypography.eyebrow(11))
         .foregroundStyle(RidgitsColors.textMuted)
         .animation(.easeInOut(duration: 0.2), value: viewModel.isLoading)
-    }
-
-    private static func updatedLabel(for date: Date, now: Date) -> String {
-        let minutes = Int(now.timeIntervalSince(date) / 60)
-        if minutes < 1 { return "Updated just now" }
-        if minutes < 60 { return "Updated \(minutes) min ago" }
-        let hours = minutes / 60
-        if hours < 24 { return "Updated \(hours) hr ago" }
-        return "Updated \(hours / 24)d ago"
     }
 
     private var nearbyMatchesSection: some View {
@@ -632,6 +617,7 @@ struct MatchesView: View {
                 ? "\(count) \(count == 1 ? "match" : "matches") within \(radius) mi"
                 : "See matches closer to you",
             subtitle: count > 0 ? "Unlock with Ridgits+" : "Ridgits+ searches from 10 mi",
+            badgeTier: .plus,
             buttonTitle: "See them"
         ) {
             guard shouldPresentSubscriptionPaywall(requiredTier: .plus) else { return }
@@ -648,6 +634,7 @@ struct MatchesView: View {
         return closeMatchTeaserCard(
             title: "\(count) \(count == 1 ? "match" : "matches") in your metro area",
             subtitle: "Unlock with Premium",
+            badgeTier: .premium,
             buttonTitle: "Unlock"
         ) {
             presentSubscriptionPaywall(
@@ -663,6 +650,7 @@ struct MatchesView: View {
     private func closeMatchTeaserCard(
         title: String,
         subtitle: String,
+        badgeTier: RidgitsSubscriptionTier,
         buttonTitle: String,
         action: @escaping () -> Void
     ) -> some View {
@@ -676,9 +664,13 @@ struct MatchesView: View {
                             .font(RidgitsFont.font(19, .medium))
                             .foregroundStyle(.white)
                             .fixedSize(horizontal: false, vertical: true)
-                        Text(subtitle)
-                            .font(RidgitsFont.font(15, .regular))
-                            .foregroundStyle(.white.opacity(0.88))
+                        // The plan's own badge sits beside its name.
+                        HStack(spacing: 6) {
+                            Text(subtitle)
+                                .font(RidgitsFont.font(15, .regular))
+                                .foregroundStyle(.white.opacity(0.88))
+                            RidgitsVerifiedBadge(tier: badgeTier, size: 16)
+                        }
                     }
                     .multilineTextAlignment(.leading)
                     Spacer(minLength: 8)
