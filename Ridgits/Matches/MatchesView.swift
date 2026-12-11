@@ -645,8 +645,8 @@ struct MatchesView: View {
         }
     }
 
-    /// A quiet white card: a row of small photographs of the hidden matches, then what they are
-    /// and how to unlock them. The whole card is the button.
+    /// The hidden matches as a row of large photographs you swipe through, then what they are and
+    /// how to unlock them, on a plain white card. Tapping a photograph or the line opens the upgrade.
     private func closeMatchTeaserCard(
         title: String,
         subtitle: String,
@@ -654,21 +654,21 @@ struct MatchesView: View {
         buttonTitle: String,
         action: @escaping () -> Void
     ) -> some View {
-        Button(action: action) {
-            VStack(alignment: .leading, spacing: 14) {
-                closeMatchThumbnails
+        VStack(alignment: .leading, spacing: 14) {
+            closeMatchCarousel(action: action)
 
+            Button(action: action) {
                 HStack(alignment: .center, spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(title)
                             .font(RidgitsFont.font(19, .medium))
-                            .foregroundStyle(.white)
+                            .foregroundStyle(RidgitsColors.textHeadline)
                             .fixedSize(horizontal: false, vertical: true)
                         // The plan's own badge sits beside its name.
                         HStack(spacing: 6) {
                             Text(subtitle)
                                 .font(RidgitsFont.font(15, .regular))
-                                .foregroundStyle(.white.opacity(0.88))
+                                .foregroundStyle(RidgitsColors.textSecondary)
                             RidgitsVerifiedBadge(tier: badgeTier, size: 16)
                         }
                     }
@@ -676,51 +676,63 @@ struct MatchesView: View {
                     Spacer(minLength: 8)
                     Image(systemName: "chevron.right")
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(.white.opacity(0.8))
+                        .foregroundStyle(RidgitsColors.textMuted)
                 }
+                .padding(.horizontal, 16)
+                .contentShape(Rectangle())
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
-            // The thumbnails and text sit on the dark purple photograph.
-            .background {
-                Image("AmbientAurora")
-                    .resizable()
-                    .scaledToFill()
-            }
-            .clipped()
-            .contentShape(Rectangle())
+            .buttonStyle(RidgitsHapticPlainButtonStyle())
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(title). \(subtitle)")
+            .accessibilityHint(buttonTitle)
+            .accessibilityAddTraits(.isButton)
         }
-        .buttonStyle(RidgitsHapticPlainButtonStyle())
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(title). \(subtitle)")
-        .accessibilityHint(buttonTitle)
-        .accessibilityAddTraits(.isButton)
+        .padding(.vertical, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RidgitsColors.surface)
+        .overlay(alignment: .bottom) {
+            // A hairline where the radius controls attach beneath.
+            RidgitsSectionDivider()
+        }
     }
 
-    /// Up to four small rounded photographs, with a "+N" tile when there are more matches than shown.
+    /// Large photographs in a row that snaps from one to the next as you swipe. A last tile counts
+    /// any matches beyond the photographs shown.
     @ViewBuilder
-    private var closeMatchThumbnails: some View {
-        let photos = Array(viewModel.closeMatchPreviews.filter { !$0.image.isEmpty }.prefix(4))
+    private func closeMatchCarousel(action: @escaping () -> Void) -> some View {
+        let photos = viewModel.closeMatchPreviews.filter { !$0.image.isEmpty }
         let extra = max(viewModel.closeMatchCount - photos.count, 0)
         if !photos.isEmpty {
-            HStack(spacing: 8) {
-                ForEach(photos) { preview in
-                    RidgitsCachedProfileImage(remoteURL: preview.image) {
-                        RidgitsTile.stone
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(photos) { preview in
+                        Button(action: action) {
+                            RidgitsCachedProfileImage(remoteURL: preview.image) {
+                                RidgitsTile.stone
+                            }
+                            .frame(width: 168, height: 216)
+                            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.lg))
+                            .contentShape(RoundedRectangle(cornerRadius: RidgitsRadius.lg))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHidden(true)
                     }
-                    .frame(width: 56, height: 68)
-                    .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
+                    if extra > 0 {
+                        Button(action: action) {
+                            Text("+\(extra)")
+                                .font(RidgitsFont.font(34, .regular))
+                                .foregroundStyle(RidgitsColors.textHeadline)
+                                .frame(width: 168, height: 216)
+                                .background(RidgitsTile.stone, in: RoundedRectangle(cornerRadius: RidgitsRadius.lg))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHidden(true)
+                    }
                 }
-                if extra > 0 {
-                    Text("+\(extra)")
-                        .font(RidgitsFont.font(16, .medium))
-                        .foregroundStyle(.white)
-                        .frame(width: 56, height: 68)
-                        .background(.white.opacity(0.18), in: RoundedRectangle(cornerRadius: RidgitsRadius.md))
-                }
-                Spacer(minLength: 0)
+                .scrollTargetLayout()
+                .padding(.horizontal, 16)
             }
-            .accessibilityHidden(true)
+            .scrollTargetBehavior(.viewAligned)
         }
     }
 
