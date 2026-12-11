@@ -134,7 +134,7 @@ struct SubscriptionPaywallView: View {
                     .font(RidgitsTypography.body(14))
                     .foregroundStyle(RidgitsColors.textSecondary)
             } else if !RidgitsSubscriptionCatalog.offersMonthlySubscriptions {
-                Text("All plans are billed yearly.")
+                Text(displayedTiers == [.ultimate] ? "Ridgits Ultimate is billed monthly." : "Plus, Premium and Ultra are billed yearly. Ultimate is billed monthly.")
                     .font(RidgitsTypography.body(14))
                     .foregroundStyle(RidgitsColors.textSecondary)
             }
