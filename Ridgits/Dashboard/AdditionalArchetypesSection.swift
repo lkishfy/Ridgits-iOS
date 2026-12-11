@@ -24,10 +24,6 @@ struct AdditionalArchetypesSection: View {
                 Text("More archetypes")
                     .font(RidgitsTypography.headline(22))
                     .foregroundStyle(RidgitsColors.textHeadline)
-                Text("Each quiz adds another side of you to your matches.")
-                    .font(RidgitsTypography.body(14))
-                    .foregroundStyle(RidgitsColors.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 16)
             .padding(.top, 18)
@@ -77,6 +73,7 @@ struct AdditionalArchetypesSection: View {
         if let result = packProfile.result(for: pack), hasAccess {
             QuizPackRow(
                 icon: pack.icon,
+                colors: pack.iconColors,
                 title: pack.title,
                 detail: result.name,
                 action: { onViewAnalysis(pack) }
@@ -86,9 +83,9 @@ struct AdditionalArchetypesSection: View {
         } else {
             QuizPackRow(
                 icon: pack.icon,
+                colors: pack.iconColors,
                 title: pack.title,
-                detail: pack.description,
-                dimmed: !hasAccess,
+                locked: !hasAccess,
                 action: { onSelectPack(pack) }
             ) {
                 if hasAccess {
@@ -120,10 +117,7 @@ struct CommunitySection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 28) {
-            VStack(alignment: .leading, spacing: 12) {
-                RidgitsSectionLabel(title: "Friends")
-                inviteCard
-            }
+            inviteCard
 
             VStack(alignment: .leading, spacing: 12) {
                 RidgitsSectionLabel(title: "Community")
@@ -142,12 +136,9 @@ struct CommunitySection: View {
                 }
             }
 
-            VStack(alignment: .leading, spacing: 12) {
-                RidgitsSectionLabel(title: "Your turn")
-                suggestQuestionBlock
-                    .padding(20)
-                    .ridgitsHomeCard()
-            }
+            suggestQuestionBlock
+                .padding(20)
+                .ridgitsHomeCard()
         }
         .onAppear { statsViewModel.startListening() }
         .onDisappear { statsViewModel.stopListening() }
@@ -156,23 +147,16 @@ struct CommunitySection: View {
     /// The one dark block on Home, so the invite stands apart from everything informational.
     private var inviteCard: some View {
         VStack(spacing: 14) {
-            Image(systemName: "person.2")
-                .font(.system(size: 19, weight: .regular))
-                .foregroundStyle(.white)
+            Image(systemName: "person.2.fill")
+                .font(.system(size: 19, weight: .medium))
+                .foregroundStyle(RidgitsColors.charcoal)
                 .frame(width: 52, height: 52)
-                .overlay(Circle().stroke(.white.opacity(0.5), lineWidth: 1))
+                .background(RidgitsColors.trieAccent, in: Circle())
                 .accessibilityHidden(true)
 
-            VStack(spacing: 6) {
-                Text("Invite your friends")
-                    .font(RidgitsTypography.display(26))
-                    .foregroundStyle(.white)
-                Text("See how you compare with people you already know.")
-                    .font(RidgitsTypography.body(15))
-                    .foregroundStyle(.white.opacity(0.75))
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            Text("Invite your friends")
+                .font(RidgitsTypography.display(26))
+                .foregroundStyle(.white)
 
             ShareLink(
                 item: RidgitsAppLinks.appStoreURL,
@@ -242,24 +226,22 @@ struct CommunitySection: View {
               entry.count > 0 else { return nil }
         let total = max(statsViewModel.stats.totalCompleted, 1)
         let percent = Int((Double(entry.count) / Double(total) * 100).rounded())
-        let others = max(entry.count - 1, 0)
-        guard others > 0 else { return "You're the first \(userArchetypeName) here." }
-        return "\(others.formatted()) other \(others == 1 ? "person shares" : "people share") your archetype. That's \(percent)% of Ridgits."
+        return "\(percent)% share your archetype."
     }
 
     private var monthlyActivityBadge: some View {
         HStack(spacing: 8) {
             Circle()
-                .fill(RidgitsColors.ctaBlack)
-                .frame(width: 6, height: 6)
+                .fill(RidgitsColors.forestGreen)
+                .frame(width: 7, height: 7)
 
             Text(statsViewModel.stats.monthlyActivityLabel)
                 .font(RidgitsTypography.label(14))
-                .foregroundStyle(RidgitsColors.textHeadline)
+                .foregroundStyle(RidgitsColors.forestGreenDark)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(RidgitsColors.hoverSurface)
+        .background(RidgitsColors.forestGreenLight)
         .clipShape(Capsule())
     }
 
@@ -276,15 +258,9 @@ struct CommunitySection: View {
 
     private var suggestQuestionBlock: some View {
         VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text("What should we ask next?")
-                    .font(RidgitsTypography.display(24))
-                    .foregroundStyle(RidgitsColors.textHeadline)
-                Text("\(CommunityStatsViewModel.communityQuestionCount) questions in the quiz came from people like you.")
-                    .font(RidgitsTypography.body(15))
-                    .foregroundStyle(RidgitsColors.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            Text("What should we ask next?")
+                .font(RidgitsTypography.display(24))
+                .foregroundStyle(RidgitsColors.textHeadline)
 
             if statsViewModel.questionSubmitStatus == .success {
                 VStack(spacing: 8) {
@@ -306,7 +282,7 @@ struct CommunitySection: View {
             } else {
                 VStack(spacing: 10) {
                     TextField(
-                        "What question would help people find better matches?",
+                        "Your question",
                         text: $statsViewModel.questionDraft,
                         axis: .vertical
                     )
@@ -385,7 +361,7 @@ struct CommunitySection: View {
                         .foregroundStyle(.white)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
-                        .background(RidgitsColors.ctaBlack, in: Capsule())
+                        .background(RidgitsColors.forestGreen, in: Capsule())
                 }
                 Spacer(minLength: 8)
                 Text("\(Int((share * 100).rounded()))%")
@@ -399,7 +375,7 @@ struct CommunitySection: View {
                     Capsule()
                         .fill(RidgitsColors.hoverSurface)
                     Capsule()
-                        .fill(isUserArchetype ? RidgitsColors.ctaBlack : Color(hex: 0xBDBDBD))
+                        .fill(isUserArchetype ? RidgitsColors.forestGreen : Color(hex: 0xCFCFCF))
                         .frame(width: max(6, geometry.size.width * share))
                 }
             }

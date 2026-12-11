@@ -598,7 +598,7 @@ struct DashboardView: View {
                         .font(RidgitsTypography.body(16))
                         .foregroundStyle(RidgitsColors.textSecondary)
                         .lineSpacing(4)
-                        .lineLimit(4)
+                        .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -621,15 +621,17 @@ struct DashboardView: View {
 
             // Secondary actions: always visible, but quieter than the main button.
             VStack(spacing: 0) {
-                RidgitsSectionDivider()
+                Rectangle()
+                    .fill(RidgitsColors.forestGreen.opacity(0.18))
+                    .frame(height: 1)
                 HStack(spacing: 0) {
-                    archetypeSecondaryAction("Compare profiles", icon: "person.2") {
+                    archetypeSecondaryAction("Compare", icon: "person.2") {
                         showCompareProfiles = true
                     }
                     Rectangle()
-                        .fill(RidgitsColors.border)
+                        .fill(RidgitsColors.forestGreen.opacity(0.18))
                         .frame(width: 1, height: 20)
-                    archetypeSecondaryAction("Change answers", icon: "slider.horizontal.3") {
+                    archetypeSecondaryAction("Edit answers", icon: "slider.horizontal.3") {
                         showModifyQuiz = true
                     }
                 }
@@ -638,7 +640,19 @@ struct DashboardView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(22)
-        .ridgitsHomeCard()
+        // A soft wash of the brand greens so the page's lead card isn't plain white.
+        .background(
+            LinearGradient(
+                colors: [RidgitsColors.forestGreenLight, RidgitsColors.pendingYellow],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 20)
+                .stroke(RidgitsColors.forestGreen.opacity(0.18), lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 20))
     }
 
     private func archetypeSecondaryAction(
@@ -655,7 +669,7 @@ struct DashboardView: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
             }
-            .foregroundStyle(RidgitsColors.textSecondary)
+            .foregroundStyle(RidgitsColors.forestGreenDark)
             .frame(maxWidth: .infinity)
             .frame(height: 48)
             .contentShape(Rectangle())

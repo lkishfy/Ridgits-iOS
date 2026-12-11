@@ -18,10 +18,6 @@ struct ReferralQuizzesSection: View {
                 Text("Unlock with friends")
                     .font(RidgitsTypography.headline(22))
                     .foregroundStyle(RidgitsColors.textHeadline)
-                Text("One more quiz opens each time a friend finishes theirs.")
-                    .font(RidgitsTypography.body(14))
-                    .foregroundStyle(RidgitsColors.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 16)
             .padding(.top, 18)
@@ -49,6 +45,7 @@ struct ReferralQuizzesSection: View {
         if let result = packProfile.result(for: pack), hasAccess {
             QuizPackRow(
                 icon: pack.icon,
+                colors: pack.iconColors,
                 title: pack.title,
                 detail: result.name,
                 action: { onViewAnalysis(pack) }
@@ -58,12 +55,10 @@ struct ReferralQuizzesSection: View {
         } else {
             QuizPackRow(
                 icon: pack.icon,
+                colors: pack.iconColors,
                 title: pack.title,
-                detail: pack.description,
-                dimmed: !hasAccess,
-                lockNote: hasAccess
-                    ? nil
-                    : "Unlocks after \(RidgitsReferralLimits.referralsRequiredLabel(for: pack.referralSlot ?? 1))",
+                detail: hasAccess ? nil : RidgitsReferralLimits.referralsRequiredLabel(for: pack.referralSlot ?? 1),
+                locked: !hasAccess,
                 action: { onSelectPack(pack) }
             ) {
                 if hasAccess {
@@ -79,11 +74,12 @@ struct ReferralQuizzesSection: View {
 /// One quiz in a list on Home: icon, title, a line of detail, and its state on the right.
 struct QuizPackRow<Trailing: View>: View {
     let icon: String
+    /// The quiz's own two colours, for its icon tile.
+    let colors: [Color]
     let title: String
-    let detail: String
-    var dimmed = false
-    /// What it takes to unlock, shown under the description so the title keeps the full width.
-    var lockNote: String? = nil
+    /// One short line at most: your result, or what unlocks it. Descriptions live on the quiz itself.
+    var detail: String? = nil
+    var locked = false
     let action: () -> Void
     @ViewBuilder var trailing: () -> Trailing
 
@@ -91,10 +87,14 @@ struct QuizPackRow<Trailing: View>: View {
         Button(action: action) {
             HStack(alignment: .center, spacing: 14) {
                 Image(systemName: icon)
-                    .font(.system(size: 16, weight: .regular))
-                    .foregroundStyle(RidgitsColors.textHeadline.opacity(dimmed ? 0.45 : 1))
-                    .frame(width: 42, height: 42)
-                    .background(RidgitsColors.hoverSurface, in: Circle())
+                    .font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(.white)
+                    .frame(width: 44, height: 44)
+                    .background(
+                        LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing),
+                        in: RoundedRectangle(cornerRadius: 12)
+                    )
+                    .opacity(locked ? 0.55 : 1)
                     .accessibilityHidden(true)
 
                 VStack(alignment: .leading, spacing: 3) {
@@ -102,20 +102,17 @@ struct QuizPackRow<Trailing: View>: View {
                         .font(RidgitsTypography.headline(18))
                         .foregroundStyle(RidgitsColors.textHeadline)
                         .multilineTextAlignment(.leading)
-                    Text(detail)
-                        .font(RidgitsTypography.body(14))
-                        .foregroundStyle(RidgitsColors.textSecondary)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
-                    if let lockNote {
+                    if let detail {
                         HStack(spacing: 5) {
-                            Image(systemName: "lock.fill")
-                                .font(.system(size: 10, weight: .semibold))
-                            Text(lockNote)
-                                .font(RidgitsTypography.label(13))
+                            if locked {
+                                Image(systemName: "lock.fill")
+                                    .font(.system(size: 10, weight: .semibold))
+                            }
+                            Text(detail)
+                                .font(RidgitsTypography.body(14))
+                                .lineLimit(1)
                         }
-                        .foregroundStyle(RidgitsColors.textHeadline)
-                        .padding(.top, 4)
+                        .foregroundStyle(RidgitsColors.textSecondary)
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)
@@ -168,5 +165,11 @@ struct QuizPackStatus: View {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(RidgitsColors.textMuted)
         }
+    }
+}
+
+extension RidgitsArchetypePack {
+    var iconColors: [Color] {
+        [Color(hex: gradientStart), Color(hex: gradientEnd)]
     }
 }
