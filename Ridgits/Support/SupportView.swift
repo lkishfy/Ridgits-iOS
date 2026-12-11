@@ -118,7 +118,14 @@ struct SupportView: View {
     /// It is the only place the name appears, so nothing is repeated.
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Spacer(minLength: 80)
+            // The peer-support mark, top left, above the title.
+            Image(systemName: "person.2.wave.2.fill")
+                .font(.system(size: 19, weight: .medium))
+                .foregroundStyle(RidgitsTile.ink)
+                .frame(width: 48, height: 48)
+                .background(.white, in: Circle())
+                .accessibilityHidden(true)
+            Spacer(minLength: 56)
             Text("Peer support")
                 .font(RidgitsFont.font(36, .regular))
                 .foregroundStyle(.white)

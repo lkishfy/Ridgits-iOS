@@ -83,13 +83,22 @@ struct PokePackPaywallView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
+            Spacer(minLength: 56)
             Text("Get pokes")
-                .font(RidgitsTypography.headline(24))
-                .foregroundStyle(RidgitsColors.textHeadline)
+                .font(RidgitsFont.font(34, .regular))
+                .foregroundStyle(.white)
             Text(canPurchasePokePacks ? "One poke says hi to one person." : "Poke packs come with Ridgits+.")
-                .font(RidgitsTypography.body(15))
-                .foregroundStyle(RidgitsColors.textSecondary)
+                .font(RidgitsFont.font(17, .regular))
+                .foregroundStyle(.white.opacity(0.92))
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
+        .background {
+            Image("AmbientPlum")
+                .resizable()
+                .scaledToFill()
+        }
+        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
     }
 
     private var footerNote: String? {

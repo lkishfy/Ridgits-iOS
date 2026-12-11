@@ -122,7 +122,7 @@ struct HomeInboxView: View {
                 Section {
                     if !newQuizPasses.isEmpty {
                         quizUnlockHint
-                            .listRowBackground(Color(hex: 0xF5F3FF))
+                            .listRowBackground(RidgitsTile.stone)
                             .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
                             .listRowSeparator(.hidden)
                     }
@@ -249,21 +249,10 @@ struct HomeInboxView: View {
 
     // MARK: - Header
 
+    /// The page's title over a photograph, with the unread count as a chip, then the filter.
     private var inboxPageHeader: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Inbox")
-                    .font(RidgitsFont.font(28, .bold))
-                    .foregroundStyle(RidgitsColors.textHeadline)
-
-                Spacer(minLength: 8)
-
-                if pokeInbox.unseenCount > 0 {
-                    Text("\(pokeInbox.unseenCount) new")
-                        .font(RidgitsTypography.label(13))
-                        .foregroundStyle(RidgitsColors.destructive)
-                }
-            }
+            inboxHero
 
             if hasAnyActivity {
                 Picker("Filter", selection: $filter) {
@@ -276,28 +265,52 @@ struct HomeInboxView: View {
         }
     }
 
+    private var inboxHero: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if pokeInbox.unseenCount > 0 {
+                Text("\(pokeInbox.unseenCount) new")
+                    .font(RidgitsFont.font(14, .medium))
+                    .foregroundStyle(RidgitsTile.ink)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(.white, in: Capsule())
+            }
+            Spacer(minLength: 64)
+            Text("Inbox")
+                .font(RidgitsFont.font(36, .regular))
+                .foregroundStyle(.white)
+                .accessibilityAddTraits(.isHeader)
+            Text("Pokes and quiz passes")
+                .font(RidgitsFont.font(17, .regular))
+                .foregroundStyle(.white.opacity(0.9))
+        }
+        .shadow(color: .black.opacity(0.35), radius: 6, y: 1)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
+        .background {
+            Image("AmbientTennis")
+                .resizable()
+                .scaledToFill()
+                .overlay(Color.black.opacity(0.2))
+        }
+        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
+    }
+
     // MARK: - Empty states
 
     private var emptyState: some View {
-        VStack(spacing: 16) {
-            Spacer(minLength: 0)
-            Image(systemName: "tray")
-                .font(.system(size: 44, weight: .light))
-                .foregroundStyle(RidgitsColors.textMuted)
-
-            VStack(spacing: 6) {
-                Text("No activity yet")
-                    .font(RidgitsTypography.headline(17))
-                    .foregroundStyle(RidgitsColors.textHeadline)
-                Text("When someone pokes you or passes your quiz, it shows up here.")
-                    .font(RidgitsTypography.body(15))
-                    .foregroundStyle(RidgitsColors.textSecondary)
-                    .multilineTextAlignment(.center)
-            }
+        VStack(alignment: .leading, spacing: 16) {
+            inboxHero
+            Text("Nothing yet. When someone pokes you or passes your quiz, it shows up here.")
+                .font(RidgitsTypography.body(17))
+                .foregroundStyle(RidgitsColors.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 4)
             Spacer(minLength: 0)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.horizontal, 32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
     }
 
     private var filteredEmptyState: some View {
@@ -324,21 +337,21 @@ struct HomeInboxView: View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "puzzlepiece.extension.fill")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color(hex: 0x7C3AED))
-                .frame(width: 28, height: 28)
-                .background(Color(hex: 0xEDE9FE))
+                .foregroundStyle(.white)
+                .frame(width: 30, height: 30)
+                .background(RidgitsTile.ink)
                 .clipShape(Circle())
 
-            Text("Pass each other's Ridgit quiz to unlock Instagram or TikTok in the app.")
-                .font(RidgitsTypography.caption(12))
-                .foregroundStyle(Color(hex: 0x5B21B6))
+            Text("Pass each other's quiz to unlock socials.")
+                .font(RidgitsTypography.body(15))
+                .foregroundStyle(RidgitsColors.textHeadline)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     private func sectionLabel(_ title: String) -> some View {
         Text(title)
-            .font(RidgitsTypography.label(12))
+            .font(RidgitsTypography.label(15))
             .foregroundStyle(RidgitsColors.textSecondary)
             .textCase(nil)
             .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 4, trailing: 0))

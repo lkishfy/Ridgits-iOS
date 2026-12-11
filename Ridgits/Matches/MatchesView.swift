@@ -648,8 +648,8 @@ struct MatchesView: View {
         }
     }
 
-    /// One line saying what is hidden, one saying how to unlock it, then the faces and a chevron.
-    /// The text comes first and never wraps; the whole card is the button.
+    /// What is hidden and how to unlock it, in white over a photograph, with the faces beside it.
+    /// The whole card is the button.
     private func closeMatchTeaserCard(
         title: String,
         subtitle: String,
@@ -657,36 +657,39 @@ struct MatchesView: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title)
-                        .font(RidgitsTypography.headline(16))
-                        .foregroundStyle(RidgitsColors.textHeadline)
-                    Text(subtitle)
-                        .font(RidgitsTypography.caption(13))
-                        .foregroundStyle(RidgitsColors.textSecondary)
-                }
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .layoutPriority(1)
-
-                Spacer(minLength: 4)
-
+            VStack(alignment: .leading, spacing: 0) {
                 if !viewModel.closeMatchPreviews.isEmpty {
                     closeMatchAvatarStack
                 }
-
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(RidgitsColors.textMuted)
+                Spacer(minLength: 44)
+                HStack(alignment: .bottom, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(title)
+                            .font(RidgitsFont.font(26, .regular))
+                            .foregroundStyle(.white)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(subtitle)
+                            .font(RidgitsFont.font(16, .regular))
+                            .foregroundStyle(.white.opacity(0.92))
+                    }
+                    .multilineTextAlignment(.leading)
+                    Spacer(minLength: 8)
+                    Image(systemName: "arrow.right")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(RidgitsTile.ink)
+                        .frame(width: 44, height: 44)
+                        .background(.white, in: Circle())
+                }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-            .background(RidgitsColors.surface)
-            .overlay(
-                RoundedRectangle(cornerRadius: RidgitsRadius.xl)
-                    .stroke(RidgitsColors.dashboardBorder, lineWidth: 1)
-            )
+            .shadow(color: .black.opacity(0.35), radius: 6, y: 1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(18)
+            .background {
+                Image("AmbientPair")
+                    .resizable()
+                    .scaledToFill()
+                    .overlay(Color.black.opacity(0.28))
+            }
             .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
             .contentShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
         }
@@ -703,9 +706,9 @@ struct MatchesView: View {
                 RidgitsCachedProfileImage(remoteURL: preview.image.isEmpty ? nil : preview.image) {
                     RidgitsColors.border
                 }
-                .frame(width: 30, height: 30)
+                .frame(width: 40, height: 40)
                 .clipShape(Circle())
-                .overlay(Circle().stroke(RidgitsColors.surface, lineWidth: 2))
+                .overlay(Circle().stroke(.white, lineWidth: 2))
             }
         }
         .fixedSize()
