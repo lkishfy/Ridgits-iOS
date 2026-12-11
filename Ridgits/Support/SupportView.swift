@@ -17,6 +17,8 @@ struct SupportView: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 20) {
+                header
+
                 if store.coachSchedule != nil {
                     Picker("Side", selection: $consultantMode) {
                         Text("Consultant").tag(true)
@@ -50,7 +52,6 @@ struct SupportView: View {
         .coordinateSpace(name: "ridgitsTabScroll")
         .background(RidgitsColors.feedBackground)
         .toolbar(.hidden, for: .navigationBar)
-        .safeAreaInset(edge: .top, spacing: 0) { header }
         .task {
             store.attach(ridgitsStore)
             await store.loadIfNeeded()
@@ -113,23 +114,29 @@ struct SupportView: View {
                 }
     }
 
-    /// Pinned title in the navigation bar's place, left aligned, with one line saying what this is.
+    /// The page's title and its one line of explanation, in white over a dark ambient photograph.
+    /// It is the only place the name appears, so nothing is repeated.
     private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 6) {
+            Spacer(minLength: 80)
             Text("Peer support")
-                .font(RidgitsTypography.display(30))
-                .foregroundStyle(RidgitsColors.textHeadline)
+                .font(RidgitsFont.font(36, .regular))
+                .foregroundStyle(.white)
                 .accessibilityAddTraits(.isHeader)
             Text("Talk live with a real person about dating and relationships.")
-                .font(RidgitsTypography.body(15))
-                .foregroundStyle(RidgitsColors.textSecondary)
+                .font(RidgitsFont.font(17, .regular))
+                .foregroundStyle(.white.opacity(0.9))
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 16)
-        .padding(.top, 8)
-        .padding(.bottom, 12)
-        .background(RidgitsColors.feedBackground)
+        .padding(18)
+        .background {
+            Image("AmbientAurora")
+                .resizable()
+                .scaledToFill()
+        }
+        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
