@@ -97,7 +97,6 @@ struct SupportView: View {
                 if store.coaches.isEmpty {
                     emptyState
                 } else {
-                    peerSupportNote
                     ForEach(store.coaches) { coach in
                         SupportCoachCard(
                             coach: coach,
@@ -114,41 +113,23 @@ struct SupportView: View {
                 }
     }
 
-    /// Says what this is before anyone picks a person, in white over a dark ambient photograph.
-    /// The full terms are agreed to at booking.
-    private var peerSupportNote: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Spacer(minLength: 70)
+    /// Pinned title in the navigation bar's place, left aligned, with one line saying what this is.
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 4) {
             Text("Peer support")
-                .font(RidgitsFont.font(34, .regular))
-                .foregroundStyle(.white)
+                .font(RidgitsTypography.display(30))
+                .foregroundStyle(RidgitsColors.textHeadline)
+                .accessibilityAddTraits(.isHeader)
             Text("Talk live with a real person about dating and relationships.")
-                .font(RidgitsFont.font(17, .regular))
-                .foregroundStyle(.white.opacity(0.9))
+                .font(RidgitsTypography.body(15))
+                .foregroundStyle(RidgitsColors.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(18)
-        .background {
-            Image("AmbientAurora")
-                .resizable()
-                .scaledToFill()
-        }
-        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
-        .accessibilityElement(children: .combine)
-    }
-
-    /// Pinned title in the navigation bar's place, left aligned.
-    private var header: some View {
-        Text("Situationship Support")
-            .font(RidgitsTypography.display(30))
-            .foregroundStyle(RidgitsColors.textHeadline)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .padding(.bottom, 10)
-            .background(RidgitsColors.feedBackground)
-            .accessibilityAddTraits(.isHeader)
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .padding(.bottom, 12)
+        .background(RidgitsColors.feedBackground)
     }
 
     @ViewBuilder
