@@ -875,18 +875,20 @@ struct DashboardView: View {
         var foreground: Color { .white }
     }
 
-    /// Photographs alternate with colour tiles. No photograph appears twice on Home: the hero,
-    /// the question cards and the suggest card have their own, and each of these is used for one
-    /// quiz card. Once they run out, the remaining cards are colour tiles.
+    /// Two photographs, then a deep colour card, repeating. No photograph appears twice on Home:
+    /// the hero and the question cards have their own, and each of these is used for one quiz card.
+    /// They are ordered darkest first, since the title on a card is white. Once they run out, the
+    /// remaining cards are colour.
     private func quizCardBackdrop(_ index: Int) -> QuizCardBackdrop {
         let images = [
-            "AmbientStreet", "AmbientEmber", "AmbientMeadow", "AmbientGlow",
-            "AmbientSky", "AmbientBloom", "AmbientHaze", "AmbientDune",
+            "AmbientPrism", "AmbientStreet", "AmbientEmber", "AmbientIris", "AmbientGlow",
+            "AmbientMeadow", "AmbientSky", "AmbientBloom", "AmbientHaze",
         ]
-        if index % 2 == 0, index / 2 < images.count {
-            return .image(images[index / 2])
+        let imageIndex = index - index / 3
+        if index % 3 != 2, imageIndex < images.count {
+            return .image(images[imageIndex])
         }
-        return .color(RidgitsTile.deep(index / 2))
+        return .color(RidgitsTile.deep(index / 3))
     }
 
     private func quizCard(_ pack: RidgitsArchetypePack, backdrop: QuizCardBackdrop) -> some View {
