@@ -14,8 +14,11 @@ final class MatchesViewModel: ObservableObject {
     @Published var closeMatchPreviews: [RidgitsCloseMatchPreview] = []
     /// Radius (mi) used for the latest close-match preview count (matches paywall / selected chip).
     @Published var closeMatchPreviewRadiusMiles = RidgitsNearbyAccess.closeMatchesThresholdMiles
+    /// True while fresh lists are being fetched, including a background refresh over cached results.
     @Published var isLoading = false
     @Published var isLoadingNearby = false
+    /// When the lists on screen were last fetched from the server.
+    @Published private(set) var lastUpdated: Date?
     @Published var errorMessage: String?
     /// Set when a poke failed for missing credits — present `PokePackPaywallView`.
     @Published var showPokePackPaywall = false
@@ -27,6 +30,12 @@ final class MatchesViewModel: ObservableObject {
     private var rawNationwideMatches: [RidgitsMatch] = []
     private var lastPoolAccessKey: String?
     private var nearbyLoadTask: Task<Void, Never>?
+    /// Access key of the load in flight.
+    private var inFlightLoadAccessKey: String?
+    private var quizCompletionCheckedForUid: String?
+    /// False for an automatic refresh over lists already on screen: if that fails (say, offline),
+    /// the cached lists stay and no alert interrupts.
+    private var surfacesLoadErrors = true
     private var resolvedMatchCache: [String: RidgitsMatch] = [:]
 
     init() {
@@ -54,6 +63,14 @@ final class MatchesViewModel: ObservableObject {
                 to: Array(pool.matches.prefix(MatchListPagination.pageSize * 2))
             )
         }
+        syncLastUpdated(uid: uid)
+    }
+
+    private func syncLastUpdated(uid: String) {
+        lastUpdated = RidgitsMatchesCache.shared.lastFetched(
+            uid: uid,
+            nationwideLimit: MatchListPagination.nationwideFetchLimit
+        )
     }
 
     func fetchRadius(access: RidgitsNearbySearchAccess) -> Int {
@@ -163,6 +180,7 @@ final class MatchesViewModel: ObservableObject {
     }
 
     func hydrateFromCache(uid: String, access: RidgitsNearbySearchAccess) {
+        syncLastUpdated(uid: uid)
         if let cached = RidgitsMatchesCache.shared.nationwide(for: uid, limit: MatchListPagination.nationwideFetchLimit) {
             rawNationwideMatches = cached
             nationwideMatches = applySortAndFilter(to: enrichDistances(cached))
@@ -185,14 +203,20 @@ final class MatchesViewModel: ObservableObject {
         nationwideMatches = applySortAndFilter(to: enrichDistances(rawNationwideMatches))
     }
 
-    func applyDisplayedRadius(access: RidgitsNearbySearchAccess) {
+    /// `keepPagination` is for a refresh of the same search: someone who tapped "Load more" and
+    /// scrolled down shouldn't have the list collapse under them when fresh results arrive.
+    func applyDisplayedRadius(access: RidgitsNearbySearchAccess, keepPagination: Bool = false) {
         let radiusMatches = RidgitsNearbyAccess.displayedMatches(
             from: nearbyPool,
             within: fetchRadius(access: access),
             access: access
         )
         nearbyMatches = applySortAndFilter(to: radiusMatches)
-        resetNearbyPagination()
+        if keepPagination {
+            nearbyDisplayLimit = max(MatchListPagination.pageSize, nearbyDisplayLimit)
+        } else {
+            resetNearbyPagination()
+        }
     }
 
     func onRadiusChanged(access: RidgitsNearbySearchAccess) {
@@ -273,23 +297,47 @@ final class MatchesViewModel: ObservableObject {
         )
     }
 
+    /// Shows cached lists at once and fetches fresh ones when they are old enough (or always, when forced).
+    /// Called when the Matches tab opens, when the app returns to the foreground, and on pull to refresh.
     func load(access: RidgitsNearbySearchAccess, forceRefresh: Bool = false) async {
         guard let uid = Auth.auth().currentUser?.uid else { return }
 
+        // The tab opening and the app coming forward often ask at the same moment; share one load
+        // instead of cancelling a request the server is already working on.
+        if !forceRefresh,
+           let running = nearbyLoadTask,
+           inFlightLoadAccessKey == access.poolCacheKey {
+            await running.value
+            return
+        }
+
         nearbyLoadTask?.cancel()
-        nearbyLoadTask = Task {
+        let task = Task {
             await performLoad(uid: uid, access: access, forceRefresh: forceRefresh)
         }
-        await nearbyLoadTask?.value
+        nearbyLoadTask = task
+        inFlightLoadAccessKey = access.poolCacheKey
+        await task.value
+        if nearbyLoadTask == task {
+            nearbyLoadTask = nil
+            inFlightLoadAccessKey = nil
+            isLoading = false
+        }
     }
 
     private func performLoad(uid: String, access: RidgitsNearbySearchAccess, forceRefresh: Bool) async {
-        await refreshPokeCredits()
-        await repairQuizCompletionIfNeeded(uid: uid)
+        Task { await refreshPokeCredits() }
+        // Once per session is enough: if the server still says the quiz is incomplete, the nearby
+        // fetch repairs it and retries.
+        if quizCompletionCheckedForUid != uid {
+            await repairQuizCompletionIfNeeded(uid: uid)
+            quizCompletionCheckedForUid = uid
+        }
 
         let accessKey = access.poolCacheKey
         let accessChanged = lastPoolAccessKey.map { $0 != accessKey } ?? false
         lastPoolAccessKey = accessKey
+        surfacesLoadErrors = forceRefresh || (nearbyMatches.isEmpty && nationwideMatches.isEmpty)
 
         if !forceRefresh && !accessChanged {
             hydrateFromCache(uid: uid, access: access)
@@ -316,51 +364,73 @@ final class MatchesViewModel: ObservableObject {
             || accessChanged
             || nearbyPool.isEmpty
             || RidgitsMatchesCache.shared.isNearbyPoolStale(uid: uid)
+        let nationwideMissingScores = rawNationwideMatches.allSatisfy { !$0.compatibility.hasScores }
+        let shouldFetchNationwide = forceRefresh
+            || rawNationwideMatches.isEmpty
+            || nationwideMissingScores
+            || !RidgitsMatchesCache.shared.hasNationwide(uid: uid, limit: MatchListPagination.nationwideFetchLimit)
+            || RidgitsMatchesCache.shared.isNationwideStale(uid: uid, limit: MatchListPagination.nationwideFetchLimit)
         let showBlockingLoad = nearbyMatches.isEmpty && nearbyPool.isEmpty
 
-        if !showBlockingLoad && (shouldFetchNearby || rawNationwideMatches.isEmpty) {
-            isLoading = true
+        // `load` clears this when the load that owns the screen finishes.
+        isLoading = shouldFetchNearby || shouldFetchNationwide
+
+        if Task.isCancelled { return }
+
+        // Nearby and nationwide are separate server searches; run them together, and let one
+        // finish (or fail) without holding up the other.
+        async let nationwide: Void = refreshNationwide(
+            uid: uid,
+            shouldFetch: shouldFetchNationwide,
+            forceRefresh: forceRefresh
+        )
+        async let nearby: Void = refreshNearby(
+            uid: uid,
+            access: access,
+            shouldFetch: shouldFetchNearby,
+            forceRefresh: forceRefresh || accessChanged,
+            blocking: showBlockingLoad
+        )
+        _ = await (nationwide, nearby)
+
+        if !Task.isCancelled {
+            syncLastUpdated(uid: uid)
+            await applyRidgitEnrichment(access: access)
+            captureMatchesListViewed()
         }
-        defer { isLoading = false }
+    }
 
+    private func refreshNationwide(uid: String, shouldFetch: Bool, forceRefresh: Bool) async {
+        guard shouldFetch else { return }
         do {
-            if Task.isCancelled { return }
-
-            if forceRefresh
-                || rawNationwideMatches.isEmpty
-                || !RidgitsMatchesCache.shared.hasNationwide(uid: uid, limit: MatchListPagination.nationwideFetchLimit)
-                || RidgitsMatchesCache.shared.isNationwideStale(uid: uid, limit: MatchListPagination.nationwideFetchLimit) {
-                rawNationwideMatches = try await RidgitsFirebaseClient.shared.getTopNationwideMatches(
-                    limit: MatchListPagination.nationwideFetchLimit,
-                    forceRefresh: forceRefresh
-                )
-                nationwideMatches = applySortAndFilter(to: enrichDistances(rawNationwideMatches))
-                resetNationwidePagination()
-            }
-
-            if Task.isCancelled { return }
-
-            if shouldFetchNearby {
-                await refreshNearbyPool(
-                    uid: uid,
-                    access: access,
-                    forceRefresh: forceRefresh || accessChanged,
-                    blocking: showBlockingLoad
-                )
-            } else {
-                applyDisplayedRadius(access: access)
-            }
-
-            if !Task.isCancelled {
-                await applyRidgitEnrichment(access: access)
-                captureMatchesListViewed()
-            }
+            let matches = try await RidgitsFirebaseClient.shared.getTopNationwideMatches(
+                limit: MatchListPagination.nationwideFetchLimit,
+                forceRefresh: forceRefresh
+            )
+            guard !Task.isCancelled else { return }
+            rawNationwideMatches = matches
+            nationwideMatches = applySortAndFilter(to: enrichDistances(matches))
+            resetNationwidePagination()
         } catch is CancellationError {
             return
         } catch {
             if !Task.isCancelled {
                 await applyMatchingError(error, uid: uid)
             }
+        }
+    }
+
+    private func refreshNearby(
+        uid: String,
+        access: RidgitsNearbySearchAccess,
+        shouldFetch: Bool,
+        forceRefresh: Bool,
+        blocking: Bool
+    ) async {
+        if shouldFetch {
+            await refreshNearbyPool(uid: uid, access: access, forceRefresh: forceRefresh, blocking: blocking)
+        } else {
+            applyDisplayedRadius(access: access)
         }
     }
 
@@ -463,7 +533,7 @@ final class MatchesViewModel: ObservableObject {
         nearbyPool = result.matches
         closeMatchCount = shouldTrackCloseMatches(access: access) ? max(0, result.closeMatchCount) : 0
         closeMatchPreviews = shouldTrackCloseMatches(access: access) ? result.closeMatches : []
-        applyDisplayedRadius(access: access)
+        applyDisplayedRadius(access: access, keepPagination: true)
         refreshNationwideDistances()
         await refreshCloseMatchCount(access: access, forceRefresh: forceRefresh)
         errorMessage = nil
@@ -477,6 +547,7 @@ final class MatchesViewModel: ObservableObject {
     private func applyMatchingError(_ error: Error, uid: String) async {
         let message = error.localizedDescription
         RidgitsFirestoreIndexErrorLogging.logIfMissingIndex(error, context: "MatchesViewModel")
+        guard surfacesLoadErrors else { return }
         if message.localizedCaseInsensitiveContains("complete the quiz"),
            (try? await RidgitsFirebaseClient.shared.isQuizCompleted(uid: uid)) == true {
             errorMessage = nil

@@ -10,6 +10,8 @@ struct DashboardView: View {
     @EnvironmentObject private var nearbyPresence: RidgitsNearbyPresenceService
     @EnvironmentObject private var pokeInbox: RidgitsPokeInbox
     @EnvironmentObject private var referralStore: RidgitsReferralStore
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var lastDashboardLoad: Date?
     @State private var profile: RidgitsUserProfile?
     @State private var packProfile = RidgitsPackProfile()
     @State private var archetypeName = "Your Archetype"
@@ -104,6 +106,14 @@ struct DashboardView: View {
             }
             RidgitsPushNotificationService.shared.requestAuthorizationAndRegister()
             await RidgitsPushNotificationService.shared.syncTokenWithBackend()
+        }
+        .task {
+            // Start fetching matches now so the Matches tab is already current when it's opened.
+            await matchesViewModel.load(access: RidgitsNearbySearchAccess.from(store: ridgitsStore))
+        }
+        .onChange(of: scenePhase) { _, phase in
+            guard phase == .active else { return }
+            Task { await refreshAfterReturningToForeground() }
         }
         .onChange(of: deepLinkRouter.pendingRidgitId) { _, ridgitId in
             guard let ridgitId else { return }
@@ -693,7 +703,20 @@ struct DashboardView: View {
     }
 
     @MainActor
+    /// The app is usually resumed, not relaunched, so nothing on screen would otherwise reload.
+    /// Matches decide for themselves whether their cached lists are old enough to fetch again.
+    private func refreshAfterReturningToForeground() async {
+        guard authManager.currentUser != nil else { return }
+        if let lastDashboardLoad, Date().timeIntervalSince(lastDashboardLoad) > 5 * 60 {
+            await loadDashboardData()
+        } else {
+            await ridgitsStore.refreshAccessInBackground()
+        }
+        await matchesViewModel.load(access: RidgitsNearbySearchAccess.from(store: ridgitsStore))
+    }
+
     private func loadDashboardData() async {
+        lastDashboardLoad = Date()
         await loadProfile()
         await ridgitsStore.refreshAccessInBackground()
         guard let uid = authManager.currentUser?.uid else { return }

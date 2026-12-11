@@ -41,9 +41,7 @@ struct MatchesView: View {
     private var matchesCore: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                Text("Matches")
-                    .font(RidgitsTypography.headline(24))
-                    .foregroundStyle(RidgitsColors.textHeadline)
+                matchesHeader
 
                 if nearbyPresence.isActive, nearbyPresence.nearbyPeerCount > 0 {
                     nearbyBluetoothBanner
@@ -109,11 +107,6 @@ struct MatchesView: View {
         .onChange(of: viewModel.sortOrder) { _, _ in
             viewModel.onSortOrderChanged(access: nearbyAccess)
         }
-        .ridgitsBlockingLoader(
-            isPresented: viewModel.isLoadingNearby,
-            title: "Finding matches near you",
-            subtitle: "Scanning compatible people in your radius"
-        )
         .navigationDestination(item: $selectedMatch) { match in
             MatchProfileView(
                 match: match,
@@ -534,10 +527,51 @@ struct MatchesView: View {
         }
     }
 
+    private var matchesHeader: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Text("Matches")
+                .font(RidgitsTypography.headline(24))
+                .foregroundStyle(RidgitsColors.textHeadline)
+
+            Spacer(minLength: 8)
+
+            if viewModel.isLoading {
+                HStack(spacing: 6) {
+                    ProgressView()
+                        .controlSize(.mini)
+                        .tint(RidgitsColors.textSecondary)
+                    Text("Updating")
+                }
+                .transition(.opacity)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("Updating matches")
+            } else if let lastUpdated = viewModel.lastUpdated {
+                // Re-evaluated every minute so "2 min ago" keeps counting while the screen stays open.
+                TimelineView(.periodic(from: .now, by: 60)) { context in
+                    Text(Self.updatedLabel(for: lastUpdated, now: context.date))
+                }
+                .transition(.opacity)
+            }
+        }
+        .font(RidgitsTypography.caption(12))
+        .foregroundStyle(RidgitsColors.textMuted)
+        .animation(.easeInOut(duration: 0.2), value: viewModel.isLoading)
+    }
+
+    private static func updatedLabel(for date: Date, now: Date) -> String {
+        let minutes = Int(now.timeIntervalSince(date) / 60)
+        if minutes < 1 { return "Updated just now" }
+        if minutes < 60 { return "Updated \(minutes) min ago" }
+        let hours = minutes / 60
+        if hours < 24 { return "Updated \(hours) hr ago" }
+        return "Updated \(hours / 24)d ago"
+    }
+
     private var nearbyMatchesSection: some View {
         Group {
             if viewModel.isLoadingNearby && viewModel.nearbyMatches.isEmpty {
-                EmptyView()
+                MatchCardPlaceholderList(count: 3)
+                    .accessibilityLabel("Finding matches near you")
             } else if viewModel.nearbyMatches.isEmpty && !viewModel.isLoading && !viewModel.isLoadingNearby {
                 if viewModel.compatibilityFilter.isActive,
                    RidgitsFeatureFlags.compatibilityEnabled,
@@ -893,8 +927,10 @@ struct MatchesView: View {
                         .foregroundStyle(RidgitsColors.textSecondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.vertical, 8)
-                } else {
-                    EmptyView()
+                } else if emptyMessage != nil {
+                    // Still fetching a list that has nothing cached: hold its place rather than leave a gap.
+                    MatchCardPlaceholderList(count: 2)
+                        .accessibilityLabel("Loading matches")
                 }
             } else {
                 ForEach(matches) { match in
@@ -1253,8 +1289,8 @@ private struct MatchCard: View {
                         Button("Take Quiz", action: onTakeQuiz)
                             .font(RidgitsTypography.label(13))
                             .foregroundStyle(.white)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 7)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 9)
                             .background(RidgitsColors.ctaBlack)
                             .clipShape(Capsule())
                     } else if RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
@@ -1262,16 +1298,16 @@ private struct MatchCard: View {
                             Text(messageClosedLabel)
                                 .font(RidgitsTypography.label(13))
                                 .foregroundStyle(RidgitsColors.textMuted)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 6)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 9)
                                 .overlay(Capsule().stroke(RidgitsColors.border, lineWidth: 1))
                                 .accessibilityLabel("Conversation \(messageClosedLabel.lowercased())")
                         } else {
                             Button("Message", action: onMessage)
                                 .font(RidgitsTypography.label(13))
                                 .foregroundStyle(.white)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 6)
+                                .padding(.horizontal, 16)
+                                .padding(.vertical, 9)
                                 .background(RidgitsColors.ctaBlack)
                                 .clipShape(Capsule())
                         }
@@ -1280,16 +1316,53 @@ private struct MatchCard: View {
                         Button(sentPoke ? "Poked" : "Poke", action: sentPoke ? onUnpoke : onPoke)
                             .font(RidgitsTypography.label(13))
                             .foregroundStyle(sentPoke ? RidgitsColors.textMuted : RidgitsColors.textHeadline)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 9)
+                            .contentShape(Capsule())
                             .overlay(Capsule().stroke(RidgitsColors.border, lineWidth: 1))
                     }
                     Spacer(minLength: 0)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 10)
+                .padding(.top, 12)
                 .blur(radius: locked ? 6 : 0)
             }
         }
+    }
+}
+
+/// Grey stand-ins shaped like match cards, shown while a list with nothing cached is loading.
+private struct MatchCardPlaceholderList: View {
+    let count: Int
+    @State private var dimmed = false
+
+    var body: some View {
+        VStack(spacing: 12) {
+            ForEach(0..<count, id: \.self) { _ in
+                RidgitsCard {
+                    HStack(alignment: .top, spacing: 12) {
+                        block(width: 64, height: 64, radius: RidgitsRadius.md)
+                        VStack(alignment: .leading, spacing: 8) {
+                            block(width: 120, height: 14)
+                            block(width: 90, height: 10)
+                            block(width: nil, height: 10)
+                            block(width: 160, height: 10)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+            }
+        }
+        .opacity(dimmed ? 0.55 : 1)
+        .animation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: dimmed)
+        .onAppear { dimmed = true }
+        .accessibilityElement(children: .ignore)
+    }
+
+    private func block(width: CGFloat?, height: CGFloat, radius: CGFloat = RidgitsRadius.sm) -> some View {
+        RoundedRectangle(cornerRadius: radius)
+            .fill(RidgitsColors.hoverSurface)
+            .frame(maxWidth: width == nil ? .infinity : nil)
+            .frame(width: width, height: height)
     }
 }
