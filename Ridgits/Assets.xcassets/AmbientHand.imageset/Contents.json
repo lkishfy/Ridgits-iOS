@@ -1,0 +1,12 @@
+{
+  "images" : [
+    {
+      "filename" : "AmbientHand.jpg",
+      "idiom" : "universal"
+    }
+  ],
+  "info" : {
+    "author" : "xcode",
+    "version" : 1
+  }
+}

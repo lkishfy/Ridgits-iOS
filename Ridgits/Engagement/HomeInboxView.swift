@@ -275,7 +275,7 @@ struct HomeInboxView: View {
                     .padding(.vertical, 5)
                     .background(.white, in: Capsule())
             }
-            Spacer(minLength: 64)
+            Spacer(minLength: 0)
             Text("Inbox")
                 .font(RidgitsFont.font(36, .regular))
                 .foregroundStyle(.white)
@@ -287,8 +287,10 @@ struct HomeInboxView: View {
         .shadow(color: .black.opacity(0.35), radius: 6, y: 1)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
+        // A fixed height, so the card can't stretch to fill an empty page.
+        .frame(height: 220, alignment: .bottomLeading)
         .background {
-            Image("AmbientTennis")
+            Image("AmbientHand")
                 .resizable()
                 .scaledToFill()
                 .overlay(Color.black.opacity(0.2))
