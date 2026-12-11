@@ -172,7 +172,7 @@ struct MatchProfileView: View {
                 if !displayInterests.isEmpty {
                     if !rows.isEmpty { RidgitsSectionDivider() }
                     HStack(alignment: .top, spacing: 14) {
-                        Image(systemName: "sparkles")
+                        Image(systemName: "tag")
                             .font(.system(size: 17, weight: .regular))
                             .foregroundStyle(RidgitsColors.textHeadline)
                             .frame(width: 24, height: 30)
@@ -207,24 +207,32 @@ struct MatchProfileView: View {
 
     @ViewBuilder
     private var socialInfoSection: some View {
-        if isLoadingProfile {
-            EmptyView()
-        } else if let unlockedSocialInfo, !unlockedSocialInfo.isEmpty {
-            profileTextSection(title: "Social", body: unlockedSocialInfo.displayText)
-        } else {
-            VStack(alignment: .leading, spacing: 8) {
-                sectionBadge("Social")
-                Text(
-                    viewerHasCompletedQuiz
-                        ? "Instagram and TikTok unlock when you both pass each other's Ridgit quiz."
-                        : "Complete your Ridgits quiz, then pass each other's Ridgit quiz to unlock social handles."
-                )
-                    .font(RidgitsTypography.body(14))
-                    .foregroundStyle(RidgitsColors.textSecondary)
-                    .lineSpacing(3)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+        if !isLoadingProfile {
+            Group {
+                if let unlockedSocialInfo, !unlockedSocialInfo.isEmpty {
+                    RidgitsDetailRow(
+                        systemImage: "at",
+                        title: "Social",
+                        detail: unlockedSocialInfo.displayText
+                    )
+                } else {
+                    RidgitsDetailRow(
+                        systemImage: "lock",
+                        title: "Social handles are locked",
+                        detail: viewerHasCompletedQuiz
+                            ? "Instagram and TikTok unlock when you both pass each other's Ridgit quiz."
+                            : "Complete your Ridgits quiz, then pass each other's Ridgit quiz to unlock social handles."
+                    )
+                }
             }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 6)
+            .background(RidgitsColors.surface)
+            .overlay(
+                RoundedRectangle(cornerRadius: RidgitsRadius.xl)
+                    .stroke(RidgitsColors.dashboardBorder, lineWidth: 1)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
         }
     }
 
@@ -302,18 +310,6 @@ struct MatchProfileView: View {
         }
     }
 
-    private func profileTextSection(title: String, body: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            sectionBadge(title)
-            Text(body)
-                .font(RidgitsTypography.body(14))
-                .foregroundStyle(RidgitsColors.textSecondary)
-                .lineSpacing(3)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
     private func dimensionRow(_ title: String, _ value: Int) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
@@ -343,19 +339,6 @@ struct MatchProfileView: View {
                 .clipShape(Capsule())
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func sectionBadge(_ title: String) -> some View {
-        Text(title.uppercased())
-            .font(RidgitsTypography.sectionLabel(11))
-            .foregroundStyle(RidgitsColors.textSecondary)
-            .tracking(0.8)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .overlay(
-                RoundedRectangle(cornerRadius: RidgitsRadius.sm)
-                    .stroke(RidgitsColors.border, lineWidth: 1)
-            )
     }
 
     @MainActor
