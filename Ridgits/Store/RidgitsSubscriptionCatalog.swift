@@ -313,7 +313,7 @@ enum RidgitsSubscriptionCatalog {
         case (.premium, .monthly): return "$12.99"
         case (.premium, .yearly): return "$49.99"
         case (.ultra, .monthly): return "$19.99"
-        case (.ultimate, _): return "$79.99"
+        case (.ultimate, _): return "$99.00"
         case (.ultra, .yearly):
             return ultraYearlyVariant == .premium ? "$149" : "$69.99"
         default: return ""
