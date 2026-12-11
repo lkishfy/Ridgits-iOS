@@ -401,7 +401,26 @@ struct DashboardView: View {
                     .padding(.horizontal, 16)
                     .padding(.top, 6)
                     .padding(.bottom, 10)
-                    .background(RidgitsTile.page)
+                    // Frosted, not solid: the page blurs as it scrolls under the bar, and the blur
+                    // fades out below the bar's edge so there is no hard line.
+                    .background {
+                        Rectangle()
+                            .fill(.ultraThinMaterial)
+                            .mask(
+                                LinearGradient(
+                                    stops: [
+                                        .init(color: .black, location: 0),
+                                        .init(color: .black, location: 0.72),
+                                        .init(color: .clear, location: 1),
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            )
+                            .padding(.bottom, -22)
+                            .ignoresSafeArea(edges: .top)
+                            .allowsHitTesting(false)
+                    }
             }
             .sheet(isPresented: $showSubscriptionPaywall) {
                 SubscriptionPaywallView(
