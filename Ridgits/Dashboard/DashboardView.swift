@@ -391,6 +391,13 @@ struct DashboardView: View {
             .toolbar(.hidden, for: .navigationBar)
             .safeAreaInset(edge: .top, spacing: 0) {
                 homeHeader
+                    // The logo sits in the true centre of the bar, whatever is on either side.
+                    .overlay {
+                        RidgitsNavLogoView(
+                            membershipTier: ridgitsStore.membershipTier,
+                            isMembershipActive: ridgitsStore.isMembershipActive
+                        )
+                    }
                     .padding(.horizontal, 16)
                     .padding(.top, 6)
                     .padding(.bottom, 10)
@@ -552,6 +559,8 @@ struct DashboardView: View {
                     .foregroundStyle(RidgitsTile.ink)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
+                    // Keeps a long name clear of the logo in the middle of the bar.
+                    .frame(maxWidth: 96, alignment: .leading)
                 if let profileCode {
                     profileCodeButton(profileCode)
                 }
@@ -635,17 +644,6 @@ struct DashboardView: View {
         return (Int((Double(entry.count) / Double(total) * 100).rounded()), entry.count)
     }
 
-    private var visibleCommunityArchetypes: [ArchetypeDistributionEntry] {
-        let all = communityStats.archetypeDistribution
-        guard !showsAllCommunityArchetypes, all.count > 4 else { return all }
-        var top = Array(all.prefix(4))
-        if !top.contains(where: { $0.name == archetypeName }),
-           let mine = all.first(where: { $0.name == archetypeName }) {
-            top[3] = mine
-        }
-        return top
-    }
-
     /// Community as a grid of colour tiles: the total, your share, the breakdown, then the top questions on images.
     private var communityBento: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -682,31 +680,8 @@ struct DashboardView: View {
                 }
             }
 
-            if !communityStats.archetypeDistribution.isEmpty {
-                homeTile("Archetypes", color: RidgitsTile.card) {
-                    VStack(spacing: 6) {
-                        ForEach(Array(visibleCommunityArchetypes.enumerated()), id: \.element.id) { index, entry in
-                            communityArchetypeRow(entry, index: index)
-                        }
-                        if communityStats.archetypeDistribution.count > 4 {
-                            Button {
-                                withAnimation(.easeInOut(duration: 0.2)) {
-                                    showsAllCommunityArchetypes.toggle()
-                                }
-                            } label: {
-                                Text(showsAllCommunityArchetypes
-                                     ? "Show fewer"
-                                     : "Show all \(communityStats.archetypeDistribution.count)")
-                                    .font(RidgitsFont.font(15, .medium))
-                                    .foregroundStyle(RidgitsTile.ink)
-                                    .frame(maxWidth: .infinity)
-                                    .frame(height: 44)
-                                    .contentShape(Rectangle())
-                            }
-                            .buttonStyle(RidgitsHapticPlainButtonStyle())
-                        }
-                    }
-                }
+            if !chartArchetypes.isEmpty {
+                archetypeChart
             }
 
             if let question = communityStats.popularCommunityQuestion, question.upCount > 0 {
@@ -718,35 +693,103 @@ struct DashboardView: View {
         }
     }
 
-    private func communityArchetypeRow(_ entry: ArchetypeDistributionEntry, index: Int) -> some View {
-        let total = max(communityStats.stats.totalCompleted, 1)
-        let percent = Int((Double(entry.count) / Double(total) * 100).rounded())
-        let isMine = entry.name == archetypeName
-        return HStack(spacing: 8) {
-            Text(entry.name)
-                .font(.system(size: 17, weight: isMine ? .semibold : .regular))
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-            if isMine {
-                Text("You")
-                    .font(RidgitsFont.font(13, .semibold))
-                    .foregroundStyle(RidgitsTile.ink)
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 2)
-                    .background(.white, in: Capsule())
-            }
-            Spacer(minLength: 8)
-            Text("\(percent)%")
-                .font(.system(size: 17, weight: isMine ? .semibold : .regular))
-                .monospacedDigit()
+    /// Archetypes nobody has yet are left out of the chart: a row of 0% says nothing.
+    private var chartArchetypes: [ArchetypeDistributionEntry] {
+        communityStats.archetypeDistribution.filter { $0.count > 0 }
+    }
+
+    private var visibleChartArchetypes: [ArchetypeDistributionEntry] {
+        let all = chartArchetypes
+        guard !showsAllCommunityArchetypes, all.count > 4 else { return all }
+        var top = Array(all.prefix(4))
+        if !top.contains(where: { $0.name == archetypeName }),
+           let mine = all.first(where: { $0.name == archetypeName }) {
+            top[3] = mine
         }
-        // Every row is the same quiet stone; yours is the one black row.
-        .foregroundStyle(isMine ? .white : RidgitsTile.ink)
-        .padding(.horizontal, 16)
-        .frame(height: 44)
-        .background(isMine ? RidgitsTile.ink : RidgitsTile.stone, in: Capsule())
+        return top
+    }
+
+    /// A bar chart of how everyone splits across archetypes. Bars are drawn against the largest
+    /// group so differences are easy to see; the number at the end of each row is the true share.
+    private var archetypeChart: some View {
+        let largest = max(chartArchetypes.map(\.count).max() ?? 1, 1)
+        return VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("How everyone splits")
+                    .font(RidgitsFont.font(22, .regular))
+                    .foregroundStyle(RidgitsTile.ink)
+                Text("Share of people with each archetype")
+                    .font(RidgitsFont.font(15, .regular))
+                    .foregroundStyle(RidgitsTile.dim)
+            }
+
+            VStack(spacing: 16) {
+                ForEach(visibleChartArchetypes) { entry in
+                    archetypeChartRow(entry, largest: largest)
+                }
+            }
+
+            if chartArchetypes.count > 4 {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        showsAllCommunityArchetypes.toggle()
+                    }
+                } label: {
+                    Text(showsAllCommunityArchetypes ? "Show fewer" : "Show all \(chartArchetypes.count)")
+                        .font(RidgitsFont.font(15, .medium))
+                        .foregroundStyle(RidgitsTile.ink)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 44)
+                        .background(RidgitsTile.stone, in: Capsule())
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(RidgitsHapticPlainButtonStyle())
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
+        .background(RidgitsTile.card, in: RoundedRectangle(cornerRadius: 26))
+    }
+
+    private func archetypeChartRow(_ entry: ArchetypeDistributionEntry, largest: Int) -> some View {
+        let total = max(communityStats.stats.totalCompleted, 1)
+        let share = Double(entry.count) / Double(total) * 100
+        let percentLabel = share < 1 ? "<1%" : "\(Int(share.rounded()))%"
+        let isMine = entry.name == archetypeName
+        return VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 8) {
+                Text(entry.name)
+                    .font(RidgitsFont.font(16, isMine ? .semibold : .regular))
+                    .foregroundStyle(RidgitsTile.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                if isMine {
+                    Text("You")
+                        .font(RidgitsFont.font(12, .semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 2)
+                        .background(RidgitsTile.ink, in: Capsule())
+                }
+                Spacer(minLength: 8)
+                Text(percentLabel)
+                    .font(RidgitsFont.font(16, isMine ? .semibold : .regular))
+                    .monospacedDigit()
+                    .foregroundStyle(isMine ? RidgitsTile.ink : RidgitsTile.dim)
+            }
+
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(RidgitsTile.stone)
+                    Capsule()
+                        .fill(isMine ? RidgitsTile.ink : RidgitsTile.ink.opacity(0.28))
+                        .frame(width: max(10, geometry.size.width * CGFloat(entry.count) / CGFloat(largest)))
+                }
+            }
+            .frame(height: 10)
+        }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(entry.name)\(isMine ? ", your archetype" : ""): \(percent) percent")
+        .accessibilityLabel("\(entry.name)\(isMine ? ", your archetype" : ""): \(percentLabel) of people")
     }
 
     /// Words over one of the ambient photographs. A flat dark veil keeps white text readable on any of them.
