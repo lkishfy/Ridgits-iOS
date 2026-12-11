@@ -528,13 +528,16 @@ struct MatchesView: View {
     }
 
     private var matchesHeader: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 10) {
+        // Bottom-aligned with a fixed-height status so the row is the same height whether it shows
+        // the spinner or the timestamp; otherwise the whole page shifts when a refresh starts or ends.
+        HStack(alignment: .bottom, spacing: 10) {
             Text("Matches")
                 .font(RidgitsTypography.headline(24))
                 .foregroundStyle(RidgitsColors.textHeadline)
 
             Spacer(minLength: 8)
 
+            Group {
             if viewModel.isLoading {
                 HStack(spacing: 6) {
                     ProgressView()
@@ -552,6 +555,9 @@ struct MatchesView: View {
                 }
                 .transition(.opacity)
             }
+            }
+            .frame(height: 16)
+            .padding(.bottom, 5)
         }
         .font(RidgitsTypography.caption(12))
         .foregroundStyle(RidgitsColors.textMuted)
@@ -1234,100 +1240,158 @@ private struct MatchCard: View {
         return "\(match.location) · \(Int(miles.rounded())) mi"
     }
 
+    private var displayName: String {
+        locked ? "Someone nearby" : match.displayFirstName
+    }
+
+    private var showsMessageButton: Bool {
+        onTakeQuiz == nil
+            && RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled
+            && messageClosedLabel == nil
+    }
+
     var body: some View {
-        RidgitsCard {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .top, spacing: 12) {
-                    RidgitsCachedProfileImage(remoteURL: match.image.isEmpty ? nil : match.image) {
-                        RidgitsColors.border
-                    }
-                    .frame(width: 64, height: 64)
-                    .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
-
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(spacing: 6) {
-                            Text(locked ? "Someone nearby" : match.displayFirstName)
-                                .font(RidgitsTypography.headline(16))
-                            if !locked {
-                                RidgitsProfileTrustBadges(
-                                    subscriptionTier: match.subscriptionTier,
-                                    profilePhotoVerified: match.isProfilePhotoVerified,
-                                    showPhotoVerified: false,
-                                    badgeSize: 16
-                                )
-                            }
-                            Spacer()
-                            if RidgitsFeatureFlags.compatibilityEnabled {
-                                RidgitsCompatibilityBadge(percent: match.compatibility.overall)
-                            }
-                        }
-                        if !locked, !match.location.isEmpty {
-                            Text(matchLocationSubtitle)
-                                .font(RidgitsTypography.caption())
-                                .foregroundStyle(RidgitsColors.textSecondary)
-                        }
-                        if let about = match.sanitizedAbout, !locked {
-                            Text(about)
-                                .font(RidgitsTypography.body(13))
-                                .foregroundStyle(RidgitsColors.textSecondary)
-                                .lineLimit(2)
-                        }
-                    }
-                }
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    RidgitsHaptics.play(.light)
-                    if locked, RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
-                        onMessage()
-                    } else {
-                        onOpenProfile()
-                    }
-                }
-
-                HStack(spacing: 8) {
-                    if let onTakeQuiz {
-                        Button("Take Quiz", action: onTakeQuiz)
-                            .font(RidgitsTypography.label(13))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 9)
-                            .background(RidgitsColors.ctaBlack)
-                            .clipShape(Capsule())
-                    } else if RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
-                        if let messageClosedLabel {
-                            Text(messageClosedLabel)
-                                .font(RidgitsTypography.label(13))
-                                .foregroundStyle(RidgitsColors.textMuted)
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 9)
-                                .overlay(Capsule().stroke(RidgitsColors.border, lineWidth: 1))
-                                .accessibilityLabel("Conversation \(messageClosedLabel.lowercased())")
-                        } else {
-                            Button("Message", action: onMessage)
-                                .font(RidgitsTypography.label(13))
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 16)
-                                .padding(.vertical, 9)
-                                .background(RidgitsColors.ctaBlack)
-                                .clipShape(Capsule())
-                        }
-                    }
-                    if !hidePoke {
-                        Button(sentPoke ? "Poked" : "Poke", action: sentPoke ? onUnpoke : onPoke)
-                            .font(RidgitsTypography.label(13))
-                            .foregroundStyle(sentPoke ? RidgitsColors.textMuted : RidgitsColors.textHeadline)
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 9)
-                            .contentShape(Capsule())
-                            .overlay(Capsule().stroke(RidgitsColors.border, lineWidth: 1))
-                    }
-                    Spacer(minLength: 0)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 12)
-                .blur(radius: locked ? 6 : 0)
+        VStack(alignment: .leading, spacing: 12) {
+            header
+            photo
+            if let about = match.sanitizedAbout, !locked {
+                Text(about)
+                    .font(RidgitsTypography.body(14))
+                    .foregroundStyle(RidgitsColors.textSecondary)
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if onTakeQuiz == nil,
+               RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled,
+               let messageClosedLabel {
+                Text(messageClosedLabel)
+                    .font(RidgitsTypography.label(13))
+                    .foregroundStyle(RidgitsColors.textMuted)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 9)
+                    .overlay(Capsule().stroke(RidgitsColors.border, lineWidth: 1))
+                    .accessibilityLabel("Conversation \(messageClosedLabel.lowercased())")
             }
         }
+        .padding(16)
+        .background(RidgitsColors.surface)
+        .overlay(
+            RoundedRectangle(cornerRadius: RidgitsRadius.xl)
+                .stroke(RidgitsColors.dashboardBorder, lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
+    }
+
+    private var header: some View {
+        HStack(alignment: .top, spacing: 8) {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    Text(displayName)
+                        .font(RidgitsTypography.headline(20))
+                        .foregroundStyle(RidgitsColors.textHeadline)
+                        .lineLimit(1)
+                    if !locked {
+                        RidgitsProfileTrustBadges(
+                            subscriptionTier: match.subscriptionTier,
+                            profilePhotoVerified: match.isProfilePhotoVerified,
+                            showPhotoVerified: false,
+                            badgeSize: 18
+                        )
+                    }
+                }
+                if !locked, !match.location.isEmpty {
+                    Text(matchLocationSubtitle)
+                        .font(RidgitsTypography.caption(13))
+                        .foregroundStyle(RidgitsColors.textSecondary)
+                        .lineLimit(1)
+                }
+            }
+            Spacer(minLength: 8)
+            if RidgitsFeatureFlags.compatibilityEnabled {
+                RidgitsCompatibilityBadge(percent: match.compatibility.overall)
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { openCard() }
+    }
+
+    /// The photo leads the card. Quiz and poke sit on its bottom-right corner as round buttons;
+    /// they are siblings of the tappable photo, not children, so a tap on one never opens the profile.
+    private var photo: some View {
+        Color.clear
+            .aspectRatio(4.0 / 5.0, contentMode: .fit)
+            .overlay {
+                RidgitsCachedProfileImage(remoteURL: match.image.isEmpty ? nil : match.image) {
+                    RidgitsColors.hoverSurface
+                }
+                .blur(radius: locked ? 24 : 0)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
+            .contentShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
+            .onTapGesture { openCard() }
+            .accessibilityElement()
+            .accessibilityLabel(locked ? "Photo hidden" : "\(displayName)'s photo")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint("Opens profile")
+            .overlay(alignment: .bottomTrailing) {
+                if !locked {
+                    HStack(spacing: 10) {
+                        if let onTakeQuiz {
+                            MatchCardPhotoButton(
+                                systemImage: "questionmark.bubble.fill",
+                                label: "Take \(displayName)'s quiz",
+                                action: onTakeQuiz
+                            )
+                        } else if showsMessageButton {
+                            MatchCardPhotoButton(
+                                systemImage: "bubble.left.fill",
+                                label: "Message \(displayName)",
+                                action: onMessage
+                            )
+                        }
+                        if !hidePoke {
+                            MatchCardPhotoButton(
+                                systemImage: sentPoke ? "hand.point.right.fill" : "hand.point.right",
+                                label: sentPoke ? "Poked \(displayName). Delete poke" : "Poke \(displayName)",
+                                tint: sentPoke ? RidgitsColors.pokeOrange : RidgitsColors.textHeadline,
+                                action: sentPoke ? onUnpoke : onPoke
+                            )
+                        }
+                    }
+                    .padding(12)
+                }
+            }
+    }
+
+    private func openCard() {
+        RidgitsHaptics.play(.light)
+        if locked, RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
+            onMessage()
+        } else {
+            onOpenProfile()
+        }
+    }
+}
+
+/// Round white button that sits on a match photo.
+private struct MatchCardPhotoButton: View {
+    let systemImage: String
+    let label: String
+    var tint: Color = RidgitsColors.textHeadline
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: 19, weight: .medium))
+                .foregroundStyle(tint)
+                .frame(width: 48, height: 48)
+                .background(RidgitsColors.surface, in: Circle())
+                .shadow(color: .black.opacity(0.18), radius: 8, y: 2)
+                .contentShape(Circle())
+        }
+        .buttonStyle(RidgitsHapticPlainButtonStyle())
+        .accessibilityLabel(label)
     }
 }
 
@@ -1339,18 +1403,23 @@ private struct MatchCardPlaceholderList: View {
     var body: some View {
         VStack(spacing: 12) {
             ForEach(0..<count, id: \.self) { _ in
-                RidgitsCard {
-                    HStack(alignment: .top, spacing: 12) {
-                        block(width: 64, height: 64, radius: RidgitsRadius.md)
-                        VStack(alignment: .leading, spacing: 8) {
-                            block(width: 120, height: 14)
-                            block(width: 90, height: 10)
-                            block(width: nil, height: 10)
-                            block(width: 160, height: 10)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        block(width: 130, height: 18)
+                        block(width: 170, height: 11)
                     }
+                    RoundedRectangle(cornerRadius: RidgitsRadius.xl)
+                        .fill(RidgitsColors.hoverSurface)
+                        .aspectRatio(4.0 / 5.0, contentMode: .fit)
+                    block(width: nil, height: 11)
                 }
+                .padding(16)
+                .background(RidgitsColors.surface)
+                .overlay(
+                    RoundedRectangle(cornerRadius: RidgitsRadius.xl)
+                        .stroke(RidgitsColors.dashboardBorder, lineWidth: 1)
+                )
+                .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
             }
         }
         .opacity(dimmed ? 0.55 : 1)
