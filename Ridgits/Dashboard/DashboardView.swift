@@ -380,19 +380,20 @@ struct DashboardView: View {
                         .padding(.horizontal, 16)
                     CommunitySection(
                         userArchetypeName: archetypeName,
-                        part: .inviteAndSuggest,
+                        part: .suggest,
                         statsViewModel: communityStats
                     )
                     .padding(.horizontal, 16)
                 }
                 .onAppear { communityStats.startListening() }
                 .onDisappear { communityStats.stopListening() }
+
                 .ridgitsTabBarScrollTracking()
                 .padding(.top, 12)
                 .ridgitsFloatingTabBarPadding()
             }
             .coordinateSpace(name: "ridgitsTabScroll")
-            .background(RidgitsColors.feedBackground)
+            .background(Color(hex: 0xF2F2F3))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
@@ -540,18 +541,19 @@ struct DashboardView: View {
         return name.split(separator: " ").first.map(String.init) ?? ""
     }
 
+    /// Top bar: who you are on the left, round actions on the right.
     private var homeHeader: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 12) {
             RidgitsCachedProfileImage(remoteURL: (profile?.image.isEmpty == false) ? profile?.image : nil) {
                 RidgitsColors.hoverSurface
             }
-            .frame(width: 48, height: 48)
+            .frame(width: 44, height: 44)
             .clipShape(Circle())
             .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 1) {
                 Text(homeFirstName.isEmpty ? "Welcome back" : homeFirstName)
-                    .font(RidgitsTypography.display(32))
+                    .font(RidgitsTypography.headline(22))
                     .foregroundStyle(RidgitsColors.textHeadline)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
@@ -559,8 +561,28 @@ struct DashboardView: View {
                     profileCodeButton(profileCode)
                 }
             }
+
+            Spacer(minLength: 8)
+
+            ShareLink(
+                item: RidgitsAppLinks.appStoreURL,
+                subject: Text("Ridgits"),
+                message: Text("Take personality quizzes and find compatible people nearby — only on Ridgits.")
+            ) {
+                homeRoundButtonLabel(systemImage: "person.badge.plus")
+            }
+            .accessibilityLabel("Invite a friend")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func homeRoundButtonLabel(systemImage: String) -> some View {
+        Image(systemName: systemImage)
+            .font(.system(size: 17, weight: .medium))
+            .foregroundStyle(RidgitsColors.textHeadline)
+            .frame(width: 44, height: 44)
+            .background(RidgitsColors.surface, in: Circle())
+            .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
     }
 
     /// The code friends use to compare with you. It lives with your name; tapping copies it.
@@ -573,16 +595,15 @@ struct DashboardView: View {
                 didCopyProfileCode = false
             }
         } label: {
-            HStack(spacing: 6) {
-                Text(didCopyProfileCode ? "Copied" : "Code \(code)")
+            HStack(spacing: 5) {
+                Text(didCopyProfileCode ? "Copied" : code)
                     .font(RidgitsTypography.eyebrow(12))
-                    .textCase(.uppercase)
-                    .tracking(1)
+                    .monospacedDigit()
                 Image(systemName: didCopyProfileCode ? "checkmark" : "doc.on.doc")
                     .font(.system(size: 11, weight: .regular))
             }
             .foregroundStyle(RidgitsColors.textSecondary)
-            .padding(.vertical, 6)
+            .padding(.vertical, 3)
             .contentShape(Rectangle())
         }
         .buttonStyle(RidgitsHapticPlainButtonStyle())
@@ -593,16 +614,16 @@ struct DashboardView: View {
     private var archetypeSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             RidgitsSectionLabel(title: "Your archetype")
-            archetypeStatementCard
+            archetypeCard
         }
     }
 
-    /// Names the archetype first, then describes it, with one button to read the rest.
-    private var archetypeStatementCard: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            VStack(alignment: .leading, spacing: 10) {
+    /// Names the archetype, describes it in full, then offers three equal actions.
+    private var archetypeCard: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 8) {
                 Text(archetypeName)
-                    .font(RidgitsTypography.display(32))
+                    .font(RidgitsTypography.headline(24))
                     .foregroundStyle(RidgitsColors.textHeadline)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -610,75 +631,51 @@ struct DashboardView: View {
                     Text(archetypeDescription)
                         .font(RidgitsTypography.body(16))
                         .foregroundStyle(RidgitsColors.textSecondary)
-                        .lineSpacing(4)
+                        .lineSpacing(3)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
 
-            Button {
-                Task { await openFullResults() }
-            } label: {
-                HStack(spacing: 8) {
-                    Text("Full results")
-                        .font(RidgitsTypography.label(15))
-                    Image(systemName: "arrow.right")
-                        .font(.system(size: 13, weight: .medium))
+            HStack(spacing: 8) {
+                archetypeAction("Results", icon: "chart.bar.fill", primary: true) {
+                    Task { await openFullResults() }
                 }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 18)
-                .padding(.vertical, 12)
-                .background(RidgitsColors.ctaBlack, in: Capsule())
-            }
-            .buttonStyle(RidgitsHapticPlainButtonStyle())
-
-            // Secondary actions: always visible, but quieter than the main button.
-            VStack(spacing: 0) {
-                Rectangle()
-                    .fill(RidgitsColors.forestGreen.opacity(0.18))
-                    .frame(height: 1)
-                HStack(spacing: 0) {
-                    archetypeSecondaryAction("Compare", icon: "person.2") {
-                        showCompareProfiles = true
-                    }
-                    Rectangle()
-                        .fill(RidgitsColors.forestGreen.opacity(0.18))
-                        .frame(width: 1, height: 20)
-                    archetypeSecondaryAction("Edit answers", icon: "slider.horizontal.3") {
-                        showModifyQuiz = true
-                    }
+                archetypeAction("Compare", icon: "person.2.fill", primary: false) {
+                    showCompareProfiles = true
+                }
+                archetypeAction("Edit", icon: "slider.horizontal.3", primary: false) {
+                    showModifyQuiz = true
                 }
             }
-            .padding(.bottom, -8)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(22)
-        // A flat tint so the card isn't plain white. No gradients.
-        .background(RidgitsColors.forestGreenLight)
-        .overlay(
-            RoundedRectangle(cornerRadius: 20)
-                .stroke(RidgitsColors.forestGreen.opacity(0.18), lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 20))
+        .padding(20)
+        .ridgitsHomeCard()
     }
 
-    private func archetypeSecondaryAction(
+    /// Icon over label; the primary one is filled, the others are grey.
+    private func archetypeAction(
         _ title: String,
         icon: String,
+        primary: Bool,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            HStack(spacing: 8) {
+            VStack(spacing: 6) {
                 Image(systemName: icon)
-                    .font(.system(size: 14))
+                    .font(.system(size: 16, weight: .medium))
                 Text(title)
-                    .font(RidgitsTypography.label(14))
+                    .font(.system(size: 14, weight: .semibold))
                     .lineLimit(1)
-                    .minimumScaleFactor(0.85)
             }
-            .foregroundStyle(RidgitsColors.forestGreenDark)
+            .foregroundStyle(primary ? .white : RidgitsColors.textHeadline)
             .frame(maxWidth: .infinity)
-            .frame(height: 48)
-            .contentShape(Rectangle())
+            .frame(height: 62)
+            .background(
+                primary ? RidgitsColors.ctaBlack : Color(hex: 0xF0F0F1),
+                in: RoundedRectangle(cornerRadius: 14)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 14))
         }
         .buttonStyle(RidgitsHapticPlainButtonStyle())
     }

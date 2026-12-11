@@ -93,14 +93,9 @@ struct AdditionalArchetypesSection: View {
                 } else if let tier = pack.requiredMembershipTier {
                     // The membership badge shows which plan opens this quiz.
                     HStack(spacing: 6) {
-                        Image(systemName: "lock.fill")
-                            .font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(RidgitsColors.textSecondary)
-                        RidgitsVerifiedBadge(tier: tier, size: 22)
+                        RidgitsVerifiedBadge(tier: tier, size: 20)
+                        RidgitsStatusPill(text: "Locked", tone: .amber, systemImage: "lock.fill")
                     }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .overlay(Capsule().stroke(RidgitsColors.border, lineWidth: 1))
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel("Locked. Needs a membership")
                 } else {
@@ -115,7 +110,7 @@ struct CommunitySection: View {
     /// Home shows the community's numbers at the top and the two ways to take part at the bottom.
     enum Part {
         case stats
-        case inviteAndSuggest
+        case suggest
     }
 
     let userArchetypeName: String
@@ -157,49 +152,11 @@ struct CommunitySection: View {
                     }
                 }
             }
-        case .inviteAndSuggest:
-            VStack(alignment: .leading, spacing: 28) {
-                inviteCard
-                suggestQuestionBlock
-                    .padding(20)
-                    .ridgitsHomeCard()
-            }
+        case .suggest:
+            suggestQuestionBlock
+                .padding(20)
+                .ridgitsHomeCard()
         }
-    }
-
-    /// The one dark block on Home, so the invite stands apart from everything informational.
-    private var inviteCard: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "person.2.fill")
-                .font(.system(size: 19, weight: .medium))
-                .foregroundStyle(RidgitsColors.charcoal)
-                .frame(width: 52, height: 52)
-                .background(RidgitsColors.trieAccent, in: Circle())
-                .accessibilityHidden(true)
-
-            Text("Invite your friends")
-                .font(RidgitsTypography.display(26))
-                .foregroundStyle(.white)
-
-            ShareLink(
-                item: RidgitsAppLinks.appStoreURL,
-                subject: Text("Ridgits"),
-                message: Text("Take personality quizzes and find compatible people nearby — only on Ridgits.")
-            ) {
-                Text("Invite someone")
-                    .font(RidgitsTypography.label(15))
-                    .foregroundStyle(RidgitsColors.charcoal)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 50)
-                    .background(.white, in: Capsule())
-            }
-            .padding(.top, 6)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.horizontal, 20)
-        .padding(.vertical, 26)
-        .background(RidgitsColors.charcoal)
-        .clipShape(RoundedRectangle(cornerRadius: 20))
     }
 
     /// The total, then where you sit in it: the count means more next to your own archetype.
@@ -277,19 +234,11 @@ struct CommunitySection: View {
     }
 
     private var monthlyActivityBadge: some View {
-        HStack(spacing: 8) {
-            Circle()
-                .fill(RidgitsColors.forestGreen)
-                .frame(width: 7, height: 7)
-
-            Text("\(statsViewModel.stats.displayedCompletedThisMonth.formatted()) this month")
-                .font(RidgitsTypography.label(14))
-                .foregroundStyle(RidgitsColors.forestGreenDark)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(RidgitsColors.forestGreenLight)
-        .clipShape(Capsule())
+        RidgitsStatusPill(
+            text: "\(statsViewModel.stats.displayedCompletedThisMonth.formatted()) this month",
+            tone: .green,
+            systemImage: "arrow.up.right"
+        )
     }
 
     private var popularQuestions: [(label: String, question: String)] {
@@ -403,12 +352,7 @@ struct CommunitySection: View {
                     .font(.system(size: 15, weight: isUserArchetype ? .semibold : .regular))
                     .foregroundStyle(isUserArchetype ? RidgitsColors.textHeadline : RidgitsColors.textSecondary)
                 if isUserArchetype {
-                    Text("You")
-                        .font(RidgitsTypography.label(11))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 2)
-                        .background(RidgitsColors.forestGreen, in: Capsule())
+                    RidgitsStatusPill(text: "You", tone: .purple)
                 }
                 Spacer(minLength: 8)
                 Text("\(Int((share * 100).rounded()))%")
@@ -422,7 +366,7 @@ struct CommunitySection: View {
                     Capsule()
                         .fill(RidgitsColors.hoverSurface)
                     Capsule()
-                        .fill(isUserArchetype ? RidgitsColors.forestGreen : Color(hex: 0xCFCFCF))
+                        .fill(isUserArchetype ? Color(hex: 0x7C3AED) : Color(hex: 0xCFCFCF))
                         .frame(width: max(6, geometry.size.width * share))
                 }
             }

@@ -560,8 +560,6 @@ struct MatchesView: View {
             .padding(.bottom, 5)
         }
         .font(RidgitsTypography.eyebrow(11))
-        .textCase(.uppercase)
-        .tracking(0.8)
         .foregroundStyle(RidgitsColors.textMuted)
         .animation(.easeInOut(duration: 0.2), value: viewModel.isLoading)
     }
@@ -1309,8 +1307,6 @@ private struct MatchCard: View {
                 if !locked, let factsSubtitle {
                     Text(factsSubtitle)
                         .font(RidgitsTypography.eyebrow(12))
-                        .textCase(.uppercase)
-                        .tracking(1)
                         .foregroundStyle(RidgitsColors.textSecondary)
                         .lineLimit(1)
                 }
@@ -1345,8 +1341,6 @@ private struct MatchCard: View {
                 if !locked, match.compatibility.overall > 0 {
                     Text("\(match.compatibility.overall)% match")
                         .font(RidgitsTypography.eyebrow(11))
-                        .textCase(.uppercase)
-                        .tracking(1)
                         .foregroundStyle(RidgitsColors.textHeadline)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 7)

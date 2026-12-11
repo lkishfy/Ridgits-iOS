@@ -57,14 +57,15 @@ struct ReferralQuizzesSection: View {
                 icon: pack.icon,
                 color: pack.iconColor,
                 title: pack.title,
-                detail: hasAccess ? nil : RidgitsReferralLimits.referralsRequiredLabel(for: pack.referralSlot ?? 1),
                 locked: !hasAccess,
                 action: { onSelectPack(pack) }
             ) {
                 if hasAccess {
                     QuizPackStatus(kind: .take)
                 } else {
-                    QuizPackStatus(kind: .done)
+                    QuizPackStatus(kind: .locked(
+                        RidgitsReferralLimits.referralsRequiredLabel(for: pack.referralSlot ?? 1)
+                    ))
                 }
             }
         }
@@ -96,20 +97,14 @@ struct QuizPackRow<Trailing: View>: View {
 
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title)
-                        .font(RidgitsTypography.headline(18))
+                        .font(RidgitsTypography.headline(17))
                         .foregroundStyle(RidgitsColors.textHeadline)
                         .multilineTextAlignment(.leading)
                     if let detail {
-                        HStack(spacing: 5) {
-                            if locked {
-                                Image(systemName: "lock.fill")
-                                    .font(.system(size: 10, weight: .semibold))
-                            }
-                            Text(detail)
-                                .font(RidgitsTypography.body(14))
-                                .lineLimit(1)
-                        }
-                        .foregroundStyle(RidgitsColors.textSecondary)
+                        Text(detail)
+                            .font(RidgitsTypography.body(14))
+                            .lineLimit(1)
+                            .foregroundStyle(RidgitsColors.textSecondary)
                     }
                 }
                 .fixedSize(horizontal: false, vertical: true)
@@ -139,28 +134,11 @@ struct QuizPackStatus: View {
     var body: some View {
         switch kind {
         case .take:
-            Text("Take")
-                .font(RidgitsTypography.label(14))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 9)
-                .background(RidgitsColors.ctaBlack, in: Capsule())
+            RidgitsStatusPill(text: "Open", tone: .purple)
         case .locked(let text):
-            HStack(spacing: 5) {
-                Image(systemName: "lock.fill")
-                    .font(.system(size: 10, weight: .semibold))
-                Text(text)
-                    .font(RidgitsTypography.label(13))
-            }
-            .foregroundStyle(RidgitsColors.textSecondary)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .overlay(Capsule().stroke(RidgitsColors.border, lineWidth: 1))
-            .fixedSize()
+            RidgitsStatusPill(text: text, tone: .amber, systemImage: "lock.fill")
         case .done:
-            Image(systemName: "chevron.right")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(RidgitsColors.textMuted)
+            RidgitsStatusPill(text: "Done", tone: .green, systemImage: "checkmark")
         }
     }
 }

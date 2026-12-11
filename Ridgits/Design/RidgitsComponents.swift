@@ -133,25 +133,20 @@ struct RidgitsSectionLabel: View {
 
     var body: some View {
         Text(title)
-            .font(RidgitsTypography.eyebrow(12))
-            .textCase(.uppercase)
-            .tracking(1.2)
-            .foregroundStyle(RidgitsColors.textSecondary)
+            .font(RidgitsTypography.headline(20))
+            .foregroundStyle(RidgitsColors.textHeadline)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityAddTraits(.isHeader)
     }
 }
 
 extension View {
-    /// White rounded card used for each block on Home.
+    /// White rounded card used for each block on Home: no outline, lifted off the grey page by a soft shadow.
     func ridgitsHomeCard() -> some View {
         self
             .background(RidgitsColors.surface)
-            .overlay(
-                RoundedRectangle(cornerRadius: 20)
-                    .stroke(RidgitsColors.dashboardBorder, lineWidth: 1)
-            )
             .clipShape(RoundedRectangle(cornerRadius: 20))
+            .shadow(color: .black.opacity(0.05), radius: 10, y: 2)
     }
 }
 
@@ -175,8 +170,6 @@ struct RidgitsStatementCard: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(label)
                 .font(RidgitsTypography.eyebrow(11))
-                .textCase(.uppercase)
-                .tracking(1.2)
                 .foregroundStyle(RidgitsColors.textSecondary)
             Text(text)
                 .font(RidgitsTypography.display(textSize))
@@ -187,13 +180,8 @@ struct RidgitsStatementCard: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 20)
-        .padding(.vertical, 24)
-        .background(RidgitsColors.surface)
-        .overlay(
-            RoundedRectangle(cornerRadius: RidgitsRadius.xl)
-                .stroke(RidgitsColors.dashboardBorder, lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
+        .padding(.vertical, 22)
+        .ridgitsHomeCard()
         .accessibilityElement(children: .combine)
     }
 }
@@ -227,6 +215,54 @@ struct RidgitsDetailRow: View {
         }
         .padding(.vertical, 14)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Colour-coded status pill. Each status has one soft background and a darker text of the same hue.
+struct RidgitsStatusPill: View {
+    enum Tone {
+        case green
+        case amber
+        case purple
+        case grey
+
+        var background: Color {
+            switch self {
+            case .green: return Color(hex: 0xDCFCE7)
+            case .amber: return Color(hex: 0xFEF3C7)
+            case .purple: return Color(hex: 0xEDE9FE)
+            case .grey: return Color(hex: 0xF0F0F1)
+            }
+        }
+
+        var foreground: Color {
+            switch self {
+            case .green: return Color(hex: 0x166534)
+            case .amber: return Color(hex: 0x92400E)
+            case .purple: return Color(hex: 0x5B21B6)
+            case .grey: return Color(hex: 0x555555)
+            }
+        }
+    }
+
+    let text: String
+    let tone: Tone
+    var systemImage: String? = nil
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if let systemImage {
+                Image(systemName: systemImage)
+                    .font(.system(size: 10, weight: .semibold))
+            }
+            Text(text)
+                .font(.system(size: 13, weight: .semibold))
+        }
+        .foregroundStyle(tone.foreground)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(tone.background, in: Capsule())
+        .fixedSize()
     }
 }
 

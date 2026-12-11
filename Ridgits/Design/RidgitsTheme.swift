@@ -45,25 +45,23 @@ enum RidgitsColors {
 }
 
 enum RidgitsTypography {
-    // Editorial type: serif for anything that reads as a headline or a statement, a small
-    // monospaced uppercase "eyebrow" for labels, and the plain system face for body and controls.
+    // One family (the system sans) at a few weights. Titles are semibold; labels are medium.
 
     static func display(_ size: CGFloat = 32) -> Font {
-        .system(size: size, weight: .regular, design: .serif)
+        .system(size: size, weight: .semibold, design: .default)
     }
 
     static func heroTitle(_ size: CGFloat = 44) -> Font {
-        .system(size: size, weight: .regular, design: .serif)
+        .system(size: size, weight: .regular, design: .default)
     }
 
-    /// Serif. Small sizes get a little more weight so they stay legible.
     static func headline(_ size: CGFloat = 18) -> Font {
-        .system(size: size, weight: size >= 20 ? .regular : .medium, design: .serif)
+        .system(size: size, weight: .semibold, design: .default)
     }
 
-    /// Small monospaced label; set it uppercase with `.textCase(.uppercase)` and wide tracking.
+    /// Small secondary label above or beside content.
     static func eyebrow(_ size: CGFloat = 11) -> Font {
-        .system(size: size, weight: .regular, design: .monospaced)
+        .system(size: size + 2, weight: .medium, design: .default)
     }
 
     static func body(_ size: CGFloat = 15) -> Font {
