@@ -337,7 +337,7 @@ struct HowRidgitsWorksView: View {
                         .contentShape(Capsule())
                 }
                 .buttonStyle(RidgitsHapticPlainButtonStyle())
-                .padding(.top, 20)
+                .padding(.top, 32)
                 .padding(.bottom, 12)
             }
             .padding(.horizontal, 24)
