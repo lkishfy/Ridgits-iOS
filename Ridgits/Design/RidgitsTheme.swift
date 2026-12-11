@@ -2,24 +2,24 @@ import SwiftUI
 
 // MARK: - Ridgits monochromatic palette (matches ridgits web + LinearDesign)
 
-/// Colours for the tile-based Home. Tiles are flat blocks of one colour with black text, on a warm
-/// off-white page; plain cards are white.
+/// Colours for the tile-based Home: a warm off-white page, white cards, and a few deep, quiet
+/// tile colours. Deep tiles carry white text; stone carries black. Nothing here is bright.
 enum RidgitsTile {
     static let page = Color(hex: 0xF4F2EE)
     static let card = Color.white
-    static let lime = Color(hex: 0xDDF38A)
-    static let orange = Color(hex: 0xF29B50)
-    static let lilac = Color(hex: 0xCDC9F7)
-    static let sky = Color(hex: 0xBFD9F6)
-    static let peach = Color(hex: 0xF6D5BF)
-    static let paper = Color(hex: 0xF2F0EA)
     static let ink = Color(hex: 0x0B0B0B)
+    static let graphite = Color(hex: 0x2B2B2D)
+    static let forest = Color(hex: 0x1F3329)
+    static let oxblood = Color(hex: 0x3F1D1D)
+    static let navy = Color(hex: 0x1B2738)
+    /// Light neutral for rows and quiet fills.
+    static let stone = Color(hex: 0xE9E6E0)
     /// Secondary text on the page.
     static let dim = Color.black.opacity(0.55)
 
-    /// Pill colours for rows inside a paper tile, in a fixed repeating order.
-    static func rowColor(_ index: Int) -> Color {
-        [lilac, peach, sky, lime][((index % 4) + 4) % 4]
+    /// The deep tile colours, in a fixed repeating order.
+    static func deep(_ index: Int) -> Color {
+        [forest, graphite, oxblood, navy][((index % 4) + 4) % 4]
     }
 }
 

@@ -610,13 +610,14 @@ struct DashboardView: View {
     private func homeTile<Content: View>(
         _ label: String,
         color: Color,
+        foreground: Color = RidgitsTile.ink,
         minHeight: CGFloat = 0,
         @ViewBuilder content: () -> Content
     ) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(label)
                 .font(.system(size: 15, weight: .regular))
-                .foregroundStyle(RidgitsTile.ink)
+                .foregroundStyle(foreground.opacity(0.8))
             Spacer(minLength: 12)
             content()
         }
@@ -650,7 +651,7 @@ struct DashboardView: View {
                 .padding(.bottom, 6)
 
             HStack(spacing: 10) {
-                homeTile("Quizzes completed", color: RidgitsTile.lime, minHeight: 150) {
+                homeTile("Quizzes completed", color: RidgitsTile.ink, foreground: .white, minHeight: 150) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(communityStats.stats.totalCompleted.formatted())
                             .font(.system(size: 52, weight: .regular))
@@ -660,12 +661,12 @@ struct DashboardView: View {
                         Text("+\(communityStats.stats.displayedCompletedThisMonth.formatted()) this month")
                             .font(.system(size: 15, weight: .medium))
                     }
-                    .foregroundStyle(RidgitsTile.ink)
+                    .foregroundStyle(.white)
                 }
                 .accessibilityElement(children: .combine)
 
                 if let share = communityShare {
-                    homeTile("Share your archetype", color: RidgitsTile.orange, minHeight: 150) {
+                    homeTile("Share your archetype", color: RidgitsTile.forest, foreground: .white, minHeight: 150) {
                         VStack(alignment: .leading, spacing: 2) {
                             Text("\(share.percent)%")
                                 .font(.system(size: 52, weight: .regular))
@@ -673,7 +674,7 @@ struct DashboardView: View {
                             Text("\(share.count.formatted()) people")
                                 .font(.system(size: 15, weight: .medium))
                         }
-                        .foregroundStyle(RidgitsTile.ink)
+                        .foregroundStyle(.white)
                     }
                     .accessibilityElement(children: .combine)
                 }
@@ -727,20 +728,21 @@ struct DashboardView: View {
             if isMine {
                 Text("You")
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(RidgitsTile.ink)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 2)
-                    .background(RidgitsTile.ink, in: Capsule())
+                    .background(.white, in: Capsule())
             }
             Spacer(minLength: 8)
             Text("\(percent)%")
                 .font(.system(size: 17, weight: isMine ? .semibold : .regular))
                 .monospacedDigit()
         }
-        .foregroundStyle(RidgitsTile.ink)
+        // Every row is the same quiet stone; yours is the one black row.
+        .foregroundStyle(isMine ? .white : RidgitsTile.ink)
         .padding(.horizontal, 16)
         .frame(height: 44)
-        .background(RidgitsTile.rowColor(index), in: Capsule())
+        .background(isMine ? RidgitsTile.ink : RidgitsTile.stone, in: Capsule())
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(entry.name)\(isMine ? ", your archetype" : ""): \(percent) percent")
     }
@@ -869,13 +871,8 @@ struct DashboardView: View {
         case color(Color)
         case image(String)
 
-        /// Black on a colour tile, white on a photograph.
-        var foreground: Color {
-            switch self {
-            case .color: return RidgitsTile.ink
-            case .image: return .white
-            }
-        }
+        /// Both the deep colour tiles and the photographs carry white text.
+        var foreground: Color { .white }
     }
 
     /// Photographs alternate with colour tiles. No photograph appears twice on Home: the hero,
@@ -884,13 +881,12 @@ struct DashboardView: View {
     private func quizCardBackdrop(_ index: Int) -> QuizCardBackdrop {
         let images = [
             "AmbientStreet", "AmbientEmber", "AmbientMeadow", "AmbientGlow",
-            "AmbientSky", "AmbientBloom", "AmbientHaze",
+            "AmbientSky", "AmbientBloom", "AmbientHaze", "AmbientDune",
         ]
-        let colors = [RidgitsTile.lilac, RidgitsTile.lime, RidgitsTile.orange, RidgitsTile.sky, RidgitsTile.peach]
         if index % 2 == 0, index / 2 < images.count {
             return .image(images[index / 2])
         }
-        return .color(colors[index % colors.count])
+        return .color(RidgitsTile.deep(index / 2))
     }
 
     private func quizCard(_ pack: RidgitsArchetypePack, backdrop: QuizCardBackdrop) -> some View {
@@ -958,8 +954,7 @@ struct DashboardView: View {
         .accessibilityLabel("\(pack.title)\(status.map { ", \($0.label)" } ?? "")")
     }
 
-    /// Suggest a question, over the pale dunes photograph. It is light enough to carry dark text,
-    /// so it gets a white veil where the others get a dark one.
+    /// Suggest a question, on a plain white card with no photograph.
     private var suggestTile: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("What should we ask next?")
@@ -974,7 +969,7 @@ struct DashboardView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 14)
                     .frame(height: 50)
-                    .background(RidgitsTile.lime, in: Capsule())
+                    .background(RidgitsTile.stone, in: Capsule())
             } else {
                 TextField(
                     "",
@@ -987,7 +982,7 @@ struct DashboardView: View {
                 .foregroundStyle(RidgitsTile.ink)
                 .tint(RidgitsTile.ink)
                 .padding(14)
-                .background(Color.white.opacity(0.75), in: RoundedRectangle(cornerRadius: 16))
+                .background(RidgitsTile.page, in: RoundedRectangle(cornerRadius: 16))
                 .disabled(communityStats.isSubmittingQuestion)
                 .onChange(of: communityStats.questionDraft) { _, newValue in
                     if newValue.count > 500 {
@@ -1018,13 +1013,7 @@ struct DashboardView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .background {
-            Image("AmbientDune")
-                .resizable()
-                .scaledToFill()
-                .overlay(Color.white.opacity(0.2))
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 26))
+        .background(RidgitsTile.card, in: RoundedRectangle(cornerRadius: 26))
     }
 
     private func hasPackAccess(_ pack: RidgitsArchetypePack) -> Bool {
