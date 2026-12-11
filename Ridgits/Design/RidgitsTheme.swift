@@ -26,13 +26,14 @@ enum RidgitsTile {
 }
 
 enum RidgitsColors {
-    static let feedBackground = Color(hex: 0xFAFAFA)
+    // Every page sits on the same warm off-white as Home, with white cards on top.
+    static let feedBackground = Color(hex: 0xF4F2EE)
     static let surface = Color.white
-    static let contextBar = Color(hex: 0xF7F7F7)
-    static let hoverSurface = Color(hex: 0xF5F5F5)
-    static let border = Color(hex: 0xE5E5E5)
+    static let contextBar = Color(hex: 0xF4F2EE)
+    static let hoverSurface = Color(hex: 0xEFEDE8)
+    static let border = Color(hex: 0xE4E1DB)
     static let optionBorder = Color(hex: 0xCCCCCC)
-    static let borderLight = Color(hex: 0xEEEEEE)
+    static let borderLight = Color(hex: 0xECE9E4)
     static let textPrimary = Color(hex: 0x0F1419)
     static let textHeadline = Color(hex: 0x0A0A0A)
     static let textSecondary = Color(hex: 0x666666)
@@ -64,7 +65,8 @@ enum RidgitsColors {
     static let pokeOrange = Color(hex: 0xEA580C)
     static let assistantDark = Color(hex: 0x141414)
     static let assistantPanel = Color(hex: 0x161616)
-    static let dashboardBorder = Color(hex: 0xE0E0E0)
+    /// Card outlines. Cards are borderless now: white on the off-white page is enough.
+    static let dashboardBorder = Color.clear
 }
 
 /// IBM Plex Sans, the app's typeface. The font files live in the asset catalog as data sets and
@@ -101,7 +103,8 @@ enum RidgitsFont {
 }
 
 enum RidgitsTypography {
-    static func display(_ size: CGFloat = 32) -> Font { RidgitsFont.font(size, .semibold) }
+    /// Page titles and large numbers: big and regular weight, as on Home.
+    static func display(_ size: CGFloat = 32) -> Font { RidgitsFont.font(size, .regular) }
 
     static func heroTitle(_ size: CGFloat = 44) -> Font { RidgitsFont.font(size, .regular) }
 
@@ -130,11 +133,12 @@ enum RidgitsTypography {
     }
 }
 
+/// Corner radii. Rounder than before, to match Home's cards and pills.
 enum RidgitsRadius {
-    static let sm: CGFloat = 4
-    static let md: CGFloat = 6
-    static let lg: CGFloat = 8
-    static let xl: CGFloat = 12
+    static let sm: CGFloat = 8
+    static let md: CGFloat = 14
+    static let lg: CGFloat = 20
+    static let xl: CGFloat = 26
 }
 
 extension Color {

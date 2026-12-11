@@ -592,11 +592,13 @@ struct DashboardView: View {
                 subject: Text("Ridgits"),
                 message: Text("Take personality quizzes and find compatible people nearby — only on Ridgits.")
             ) {
-                Image(systemName: "person.badge.plus")
-                    .font(.system(size: 17, weight: .medium))
-                    .foregroundStyle(RidgitsTile.ink)
-                    .frame(width: 44, height: 44)
-                    .background(RidgitsTile.card, in: Circle())
+                // Labelled, because an icon alone didn't say what this does.
+                Text("Invite")
+                    .font(RidgitsFont.font(15, .medium))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 16)
+                    .frame(height: 40)
+                    .background(RidgitsTile.ink, in: Capsule())
             }
             .accessibilityLabel("Invite a friend")
         }

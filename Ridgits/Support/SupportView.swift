@@ -114,32 +114,26 @@ struct SupportView: View {
                 }
     }
 
-    /// Says what this is before anyone picks a person. The full terms are agreed to at booking.
+    /// Says what this is before anyone picks a person, over one of the ambient photographs.
+    /// This image is pale, so the text on it is dark. The full terms are agreed to at booking.
     private var peerSupportNote: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "person.2.wave.2.fill")
-                .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(.white)
-                .frame(width: 40, height: 40)
-                .background(RidgitsColors.ctaBlack, in: Circle())
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Peer support")
-                    .font(RidgitsTypography.headline(17))
-                    .foregroundStyle(RidgitsColors.textHeadline)
-                Text("Talk live with a real person about dating and relationships. Not therapy.")
-                    .font(RidgitsTypography.body(15))
-                    .foregroundStyle(RidgitsColors.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 0)
+        VStack(alignment: .leading, spacing: 6) {
+            Spacer(minLength: 70)
+            Text("Peer support")
+                .font(RidgitsFont.font(34, .regular))
+                .foregroundStyle(RidgitsTile.ink)
+            Text("Talk live with a real person about dating and relationships.")
+                .font(RidgitsFont.font(17, .regular))
+                .foregroundStyle(RidgitsTile.ink.opacity(0.8))
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(16)
-        .background(RidgitsColors.surface)
-        .overlay(
-            RoundedRectangle(cornerRadius: RidgitsRadius.xl)
-                .stroke(RidgitsColors.dashboardBorder, lineWidth: 1)
-        )
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
+        .background {
+            Image("AmbientDune")
+                .resizable()
+                .scaledToFill()
+        }
         .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
         .accessibilityElement(children: .combine)
     }
@@ -147,7 +141,7 @@ struct SupportView: View {
     /// Pinned title in the navigation bar's place, left aligned.
     private var header: some View {
         Text("Situationship Support")
-            .font(RidgitsTypography.headline(22))
+            .font(RidgitsTypography.display(30))
             .foregroundStyle(RidgitsColors.textHeadline)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 16)
