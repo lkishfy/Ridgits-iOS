@@ -3,7 +3,7 @@ import SwiftUI
 /// One fixed offer for now: a 30-minute, audio-only call.
 enum SupportSession {
     static let durationMinutes = 30
-    static let priceCents = 9499
+    static let priceCents = 5999
 
     /// Shown until the App Store returns its own price for the call.
     static var priceLabel: String {
