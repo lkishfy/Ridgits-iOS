@@ -73,6 +73,7 @@ struct HomeInboxView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .modifier(InboxTabChrome(isEmbeddedInTab: isEmbeddedInTab))
         .background(RidgitsColors.feedBackground.ignoresSafeArea())
         .toolbar {
             if !isEmbeddedInTab {
@@ -104,7 +105,6 @@ struct HomeInboxView: View {
         .onChange(of: pokeInbox.receivedRidgitPasses.map(\.id)) { _, _ in
             Task { await refreshPasserRidgitIds() }
         }
-        .modifier(InboxTabChrome(isEmbeddedInTab: isEmbeddedInTab))
     }
 
     // MARK: - List

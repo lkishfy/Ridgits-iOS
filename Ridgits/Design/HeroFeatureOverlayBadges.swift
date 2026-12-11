@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Colorful floating chips over hero image stacks — Anti-AI + Solve Quizzes without extra scroll height.
+/// Colorful floating chips over hero image stacks — AI Matching + Solve Quizzes without extra scroll height.
 struct HeroFeatureOverlayBadges: View {
     enum Layout {
         case login
@@ -34,7 +34,7 @@ struct HeroFeatureOverlayBadges: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Anti-AI community matching. Solve quizzes to unlock social handles.")
+        .accessibilityLabel("AI matching. Solve quizzes to unlock social handles.")
     }
 
     private var antiAIOffset: CGPoint {
@@ -53,7 +53,7 @@ struct HeroFeatureOverlayBadges: View {
 
     private var antiAIBadge: some View {
         HeroFloatingFeatureBadge(
-            title: "Anti-AI",
+            title: "AI Matching",
             textColor: Color(hex: 0x991B1B),
             backgroundColor: Color(hex: 0xFEF2F2),
             borderColor: Color(hex: 0xFCA5A5),

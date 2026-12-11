@@ -30,7 +30,6 @@
 		1A5C964897FC7DDD36A97B05 /* RidgitsMatchesCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4CB0164D01E94A6B2916050 /* RidgitsMatchesCache.swift */; };
 		1ADCDA08BB13CB55A44888BD /* RidgitsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EBEB969F4453F62BD799982 /* RidgitsStore.swift */; };
 		1B8CAC4E4DF4487447995199 /* HomeInboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59A0A7990AA86D635D213761 /* HomeInboxView.swift */; };
-		7C4E2A1B9D3F8E6A5B0C1D2E /* QuizMutualSocialUnlockSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C4E2A1B9D3F8E6A5B0C1D2F /* QuizMutualSocialUnlockSheet.swift */; };
 		1B958AD78DD0AC7EAEA508C0 /* RidgitsIdentityModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60672608DF345ACE678E5992 /* RidgitsIdentityModels.swift */; };
 		1C21C8852CB6354FD9FA3B5C /* RidgitsFirestoreIndexErrorLogging.swift in Sources */ = {isa = PBXBuildFile; fileRef = E823C10648E78C933F94314F /* RidgitsFirestoreIndexErrorLogging.swift */; };
 		1D592B846B14F405668EE84A /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 252F8418EE1CC2484B211CDD /* ContentView.swift */; };
@@ -87,7 +86,7 @@
 		7B14CBDA8361B02455CA7181 /* AuthManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = D77B6CA24E9F62CF6C8C185C /* AuthManager.swift */; };
 		7C1E037BE4FC362F863C212C /* RidgitsAppLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90E0634B98D5BB9A09E6BE19 /* RidgitsAppLinks.swift */; };
 		7C226DE1737EE2F0FE71E8A9 /* StartConversationSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 046E227683D0E1EE438F12A6 /* StartConversationSheet.swift */; };
-		A1B2C3D4E5F60718293A4B5C /* NoQuizAvailableSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F60718293A4B5C6D /* NoQuizAvailableSheet.swift */; };
+		7C4E2A1B9D3F8E6A5B0C1D2E /* QuizMutualSocialUnlockSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C4E2A1B9D3F8E6A5B0C1D2F /* QuizMutualSocialUnlockSheet.swift */; };
 		7D5B214325FF9EA90A2F850D /* RidgitsModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = C885678211DF9A31049C50DC /* RidgitsModels.swift */; };
 		7E0CD284A9E4C83CC738F086 /* messaging.json in Resources */ = {isa = PBXBuildFile; fileRef = 60B356C301BEF70E0088F297 /* messaging.json */; };
 		82997486DD1023518B5D27B2 /* RidgitsPushNotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA72A5B2CF06E521CEA03330 /* RidgitsPushNotificationService.swift */; };
@@ -107,6 +106,7 @@
 		9F1F84F51DC47CF186859BE1 /* QuizCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF8E8203096BA9734713E5FD /* QuizCatalog.swift */; };
 		A166DD4CD2AF2D0B3C1D13D5 /* RidgitsProfilePhotoPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDDC9CE126FFE8BC00343B43 /* RidgitsProfilePhotoPicker.swift */; };
 		A16CEB06F5A2954E5F296C49 /* ReferralWelcomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F4FE552E8A7042D5A4C3152 /* ReferralWelcomeView.swift */; };
+		A1B2C3D4E5F60718293A4B5C /* NoQuizAvailableSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F60718293A4B5C6D /* NoQuizAvailableSheet.swift */; };
 		A5E33D43545C5FFD2ED50AA3 /* RidgitsLogoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27F37C73DF3EB87F2610A164 /* RidgitsLogoView.swift */; };
 		A5FBA220D46B16BFFC996BF0 /* PackAnalysisView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2E8FB7ED1D4C6AE2CBE8530 /* PackAnalysisView.swift */; };
 		A9362BA7DCF4934A973DD06A /* RidgitsReferralModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7346F52F2E5187AC4863F2CF /* RidgitsReferralModels.swift */; };
@@ -169,8 +169,7 @@
 		02DB0A4D50FB0F377B744060 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		02E2DF763297D22FAA413008 /* RidgitsArchetypePack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RidgitsArchetypePack.swift; sourceTree = "<group>"; };
 		046E227683D0E1EE438F12A6 /* StartConversationSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StartConversationSheet.swift; sourceTree = "<group>"; };
-		B2C3D4E5F60718293A4B5C6D /* NoQuizAvailableSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoQuizAvailableSheet.swift; sourceTree = "<group>"; };
-		07DF792BAD9B3D9AD4656B0B /* Ridgits.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Ridgits.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		07DF792BAD9B3D9AD4656B0B /* Ridgits.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Ridgits.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		0C1D8E4F95CACE2E9C676B09 /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
 		0DE96CD61DDD21D94F89E0C1 /* RidgitsComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RidgitsComponents.swift; sourceTree = "<group>"; };
 		1168AC77C397F24F9864845A /* RidgitsCachedProfileImage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RidgitsCachedProfileImage.swift; sourceTree = "<group>"; };
@@ -216,7 +215,6 @@
 		581BD4A52A7A1CA4A9D6D76F /* identity-performance.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "identity-performance.json"; sourceTree = "<group>"; };
 		599E990B8C2F56A791C7B814 /* referral-first-spark.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "referral-first-spark.json"; sourceTree = "<group>"; };
 		59A0A7990AA86D635D213761 /* HomeInboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeInboxView.swift; sourceTree = "<group>"; };
-		7C4E2A1B9D3F8E6A5B0C1D2F /* QuizMutualSocialUnlockSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuizMutualSocialUnlockSheet.swift; sourceTree = "<group>"; };
 		5BA7CBA03EC9DB6F415C5C7C /* RidgitsHeroImageStack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RidgitsHeroImageStack.swift; sourceTree = "<group>"; };
 		5CE4F6BC981EF46C7DAD390A /* dealbreaker-map.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "dealbreaker-map.json"; sourceTree = "<group>"; };
 		5DF0B1EFC36A9E53EB62C5BE /* ReferralProfileSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReferralProfileSection.swift; sourceTree = "<group>"; };
@@ -236,6 +234,7 @@
 		7A72990588E4661A760608CD /* Ridgits.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Ridgits.entitlements; sourceTree = "<group>"; };
 		7AD5A4902272D4AADC2BE62C /* CompareProfilesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompareProfilesView.swift; sourceTree = "<group>"; };
 		7AE03420C987C04FD9093F84 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		7C4E2A1B9D3F8E6A5B0C1D2F /* QuizMutualSocialUnlockSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuizMutualSocialUnlockSheet.swift; sourceTree = "<group>"; };
 		7E1EB790AD6FF8894A5E3E70 /* QuizIntroView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuizIntroView.swift; sourceTree = "<group>"; };
 		8115EC12E8BFCAA9645155D5 /* IdentityVerificationStatusCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdentityVerificationStatusCard.swift; sourceTree = "<group>"; };
 		81E3815F13C4EEB0F3D68137 /* ProfileSettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileSettingsView.swift; sourceTree = "<group>"; };
@@ -258,6 +257,7 @@
 		ACAA319A356BC1DDD352399C /* RidgitsProfileCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RidgitsProfileCache.swift; sourceTree = "<group>"; };
 		AF2709D96472719DA2B74733 /* love-language.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "love-language.json"; sourceTree = "<group>"; };
 		AF953DAAEE1D664710A92940 /* QuizFullResultsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuizFullResultsView.swift; sourceTree = "<group>"; };
+		B2C3D4E5F60718293A4B5C6D /* NoQuizAvailableSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoQuizAvailableSheet.swift; sourceTree = "<group>"; };
 		B428FC9FF54F28CB4AA60D28 /* NearbyPaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NearbyPaywallView.swift; sourceTree = "<group>"; };
 		B4D6F24F8093075BEE5CEC6D /* QuizArchetypeCalculator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuizArchetypeCalculator.swift; sourceTree = "<group>"; };
 		B7375A6184FEB706725CA53C /* IdentityVerificationSuccessSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IdentityVerificationSuccessSheet.swift; sourceTree = "<group>"; };
@@ -733,8 +733,6 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1600;
-				TargetAttributes = {
-				};
 			};
 			buildConfigurationList = 028A8F07BE442E1637F2A2F5 /* Build configuration list for PBXProject "Ridgits" */;
 			developmentRegion = en;
@@ -997,14 +995,22 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Ridgits/Ridgits.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 4;
+				DEVELOPMENT_TEAM = TMFW88P8NL;
 				INFOPLIST_FILE = Ridgits/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Ridgits;
 				INFOPLIST_KEY_CFBundleIconName = AppIcon;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				MARKETING_VERSION = 3.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ridgits.app;
 				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -1072,14 +1078,22 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Ridgits/Ridgits.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CURRENT_PROJECT_VERSION = 4;
+				DEVELOPMENT_TEAM = TMFW88P8NL;
 				INFOPLIST_FILE = Ridgits/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Ridgits;
 				INFOPLIST_KEY_CFBundleIconName = AppIcon;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
+				MARKETING_VERSION = 3.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.ridgits.app;
 				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
 			};

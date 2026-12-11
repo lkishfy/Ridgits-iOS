@@ -51,26 +51,29 @@ struct DashboardView: View {
     }
 
     var body: some View {
-        tabContent
-            .environmentObject(tabBarScroll)
-            .environmentObject(messagingViewModel)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay(alignment: .bottom) {
-                RidgitsGlassTabBar(
-                    selectedTab: RidgitsTab(rawValue: selectedTab) ?? .home,
-                    onSelect: { tab in
-                        selectedTab = tab.rawValue
-                        tabBarScroll.reset()
-                    },
-                    compactProgress: tabBarScroll.compactProgress,
-                    profileImageURL: profile?.image,
-                    inboxBadge: pokeInbox.unseenCount,
-                    matchesBadge: 0,
-                    messagesBadge: messagesTabBadge
-                )
-                .padding(.bottom, 6)
-            }
-            .background(RidgitsColors.feedBackground)
+        ZStack {
+            RidgitsColors.feedBackground.ignoresSafeArea()
+
+            tabContent
+                .environmentObject(tabBarScroll)
+                .environmentObject(messagingViewModel)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .overlay(alignment: .bottom) {
+                    RidgitsGlassTabBar(
+                        selectedTab: RidgitsTab(rawValue: selectedTab) ?? .home,
+                        onSelect: { tab in
+                            selectedTab = tab.rawValue
+                            tabBarScroll.reset()
+                        },
+                        compactProgress: tabBarScroll.compactProgress,
+                        profileImageURL: profile?.image,
+                        inboxBadge: pokeInbox.unseenCount,
+                        matchesBadge: 0,
+                        messagesBadge: messagesTabBadge
+                    )
+                    .padding(.bottom, 6)
+                }
+        }
         .onChange(of: selectedTab) { _, newValue in
             tabBarScroll.reset()
             RidgitsPosthog.capture("tab_selected", properties: [
@@ -95,7 +98,6 @@ struct DashboardView: View {
                 messagingViewModel.startListening()
             }
             await loadDashboardData()
-            await referralStore.loadReferral()
             refreshNearbyPresence()
             if let uid = authManager.currentUser?.uid {
                 pokeInbox.startListening(userId: uid)
