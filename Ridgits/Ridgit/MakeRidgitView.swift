@@ -161,7 +161,7 @@ struct MakeRidgitView: View {
         }
     }
 
-    /// Start a new Ridgit: a photograph card that says what a Ridgit is, with one button.
+    /// Start a new Ridgit: a dashed outline with a plus, which reads as "add one here".
     private var createCard: some View {
         Button {
             guard canCreateMoreRidgits else {
@@ -171,58 +171,84 @@ struct MakeRidgitView: View {
             editingRidgit = nil
             showEditor = true
         } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                Spacer(minLength: 90)
-                Text("Make a Ridgit")
-                    .font(RidgitsFont.font(36, .regular))
-                    .foregroundStyle(.white)
-                Text("A quiz that unlocks your socials for people who pass.")
-                    .font(RidgitsFont.font(17, .regular))
-                    .foregroundStyle(.white.opacity(0.92))
-                    .multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .shadow(color: .black.opacity(0.35), radius: 6, y: 1)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(18)
-            .background {
-                Image("AmbientLights")
-                    .resizable()
-                    .scaledToFill()
-                    .overlay(Color.black.opacity(0.25))
-            }
-            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
-            .overlay(alignment: .topTrailing) {
+            VStack(spacing: 14) {
                 Image(systemName: "plus")
-                    .font(.system(size: 20, weight: .medium))
-                    .foregroundStyle(RidgitsTile.ink)
-                    .frame(width: 48, height: 48)
-                    .background(.white, in: Circle())
-                    .padding(14)
+                    .font(.system(size: 22, weight: .medium))
+                    .foregroundStyle(.white)
+                    .frame(width: 56, height: 56)
+                    .background(RidgitsTile.ink, in: RoundedRectangle(cornerRadius: RidgitsRadius.md))
+                VStack(spacing: 4) {
+                    Text("Create new Ridgit")
+                        .font(RidgitsTypography.headline(18))
+                        .foregroundStyle(RidgitsColors.textHeadline)
+                    Text("A quiz that unlocks your socials for people who pass.")
+                        .font(RidgitsTypography.body(15))
+                        .foregroundStyle(RidgitsColors.textSecondary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 28)
+            .padding(.horizontal, 16)
+            .background(RidgitsColors.surface)
+            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
+            .overlay(
+                RoundedRectangle(cornerRadius: RidgitsRadius.xl)
+                    .strokeBorder(RidgitsColors.optionBorder, style: StrokeStyle(lineWidth: 1.5, dash: [6, 5]))
+            )
             .contentShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
         }
         .buttonStyle(RidgitsHapticPlainButtonStyle())
-        .accessibilityLabel("Make a Ridgit")
     }
 
     private func ridgitRow(_ ridgit: RidgitChallenge, isActive: Bool) -> some View {
         VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
+            // Title, with the two management actions as quiet text links beside it.
+            HStack(alignment: .firstTextBaseline, spacing: 16) {
                 Text(ridgit.title)
-                    .font(RidgitsFont.font(26, .regular))
+                    .font(RidgitsTypography.headline(20))
                     .foregroundStyle(RidgitsColors.textHeadline)
                     .fixedSize(horizontal: false, vertical: true)
-                if !isActive {
-                    Text("Inactive. Upgrade to share or edit it.")
-                        .font(RidgitsTypography.body(15))
+                Spacer(minLength: 8)
+                if deleteConfirmId == ridgit.id {
+                    Button("Delete") {
+                        Task { await deleteRidgit(ridgit.id) }
+                    }
+                    .font(RidgitsTypography.label(15))
+                    .foregroundStyle(RidgitsColors.destructive)
+                    Button("Cancel") { deleteConfirmId = nil }
+                        .font(RidgitsTypography.label(15))
+                        .foregroundStyle(RidgitsColors.textSecondary)
+                } else {
+                    if isActive {
+                        Button("Edit") {
+                            editingRidgit = ridgit
+                            showEditor = true
+                        }
+                        .font(RidgitsTypography.label(15))
+                        .foregroundStyle(RidgitsColors.textSecondary)
+                    }
+                    Button("Delete") { deleteConfirmId = ridgit.id }
+                        .font(RidgitsTypography.label(15))
                         .foregroundStyle(RidgitsColors.textSecondary)
                 }
             }
 
-            VStack(alignment: .leading, spacing: 8) {
+            if deleteConfirmId == ridgit.id {
+                Text("Delete this Ridgit? This can't be undone.")
+                    .font(RidgitsTypography.body(15))
+                    .foregroundStyle(RidgitsColors.destructive)
+            } else if !isActive {
+                Text("Inactive. Upgrade to share or edit it.")
+                    .font(RidgitsTypography.body(15))
+                    .foregroundStyle(RidgitsColors.textSecondary)
+            }
+
+            VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(ridgit.questions.prefix(3).enumerated()), id: \.offset) { index, question in
-                    HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    if index > 0 { RidgitsSectionDivider() }
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
                         Text("\(index + 1)")
                             .font(RidgitsTypography.body(15))
                             .monospacedDigit()
@@ -233,62 +259,51 @@ struct MakeRidgitView: View {
                             .foregroundStyle(RidgitsColors.textHeadline)
                             .lineLimit(1)
                     }
+                    .padding(.vertical, 11)
                 }
                 if ridgit.questions.count > 3 {
+                    RidgitsSectionDivider()
                     Text("+\(ridgit.questions.count - 3) more")
                         .font(RidgitsTypography.body(15))
                         .foregroundStyle(RidgitsColors.textSecondary)
-                        .padding(.leading, 24)
+                        .padding(.vertical, 11)
+                        .padding(.leading, 26)
                 }
             }
 
             if isActive {
-                Button {
-                    nearbySharePayload = sharePayload(for: ridgit)
-                } label: {
-                    Text("Share nearby")
-                        .font(RidgitsFont.font(16, .medium))
+                // One row: the main action takes the width, Preview sits beside it.
+                HStack(spacing: 10) {
+                    Button {
+                        nearbySharePayload = sharePayload(for: ridgit)
+                    } label: {
+                        HStack(spacing: 8) {
+                            Image(systemName: "dot.radiowaves.left.and.right")
+                                .font(.system(size: 14, weight: .medium))
+                            Text("Share nearby")
+                                .font(RidgitsFont.font(16, .medium))
+                        }
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity)
                         .frame(height: 50)
-                        .background(RidgitsTile.ink, in: Capsule())
-                }
-                .buttonStyle(RidgitsHapticPlainButtonStyle())
-                .accessibilityHint("Shares by bumping phones with someone nearby")
-            }
+                        .background(RidgitsTile.ink, in: RoundedRectangle(cornerRadius: RidgitsRadius.md))
+                    }
+                    .buttonStyle(RidgitsHapticPlainButtonStyle())
+                    .accessibilityHint("Shares by bumping phones with someone nearby")
 
-            HStack(spacing: 8) {
-                if isActive {
                     NavigationLink {
                         RidgitQuizView(ridgitId: ridgit.id)
                     } label: {
-                        ridgitSecondaryLabel("Preview")
-                    }
-                    .buttonStyle(RidgitsHapticPlainButtonStyle())
-
-                    Button {
-                        editingRidgit = ridgit
-                        showEditor = true
-                    } label: {
-                        ridgitSecondaryLabel("Edit")
-                    }
-                    .buttonStyle(RidgitsHapticPlainButtonStyle())
-                }
-
-                if deleteConfirmId == ridgit.id {
-                    Button {
-                        Task { await deleteRidgit(ridgit.id) }
-                    } label: {
-                        ridgitSecondaryLabel("Confirm delete", color: RidgitsColors.destructive)
-                    }
-                    .buttonStyle(RidgitsHapticPlainButtonStyle())
-                    Button { deleteConfirmId = nil } label: {
-                        ridgitSecondaryLabel("Cancel")
-                    }
-                    .buttonStyle(RidgitsHapticPlainButtonStyle())
-                } else {
-                    Button { deleteConfirmId = ridgit.id } label: {
-                        ridgitSecondaryLabel("Delete", color: RidgitsColors.destructive)
+                        Text("Preview")
+                            .font(RidgitsFont.font(16, .medium))
+                            .foregroundStyle(RidgitsColors.textHeadline)
+                            .padding(.horizontal, 22)
+                            .frame(height: 50)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: RidgitsRadius.md)
+                                    .strokeBorder(RidgitsColors.optionBorder, lineWidth: 1)
+                            )
+                            .contentShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
                     }
                     .buttonStyle(RidgitsHapticPlainButtonStyle())
                 }
@@ -298,18 +313,6 @@ struct MakeRidgitView: View {
         .padding(18)
         .ridgitsHomeCard()
         .opacity(isActive ? 1 : 0.6)
-    }
-
-    private func ridgitSecondaryLabel(_ title: String, color: Color = RidgitsTile.ink) -> some View {
-        Text(title)
-            .font(RidgitsFont.font(15, .medium))
-            .foregroundStyle(color)
-            .lineLimit(1)
-            .minimumScaleFactor(0.85)
-            .frame(maxWidth: .infinity)
-            .frame(height: 44)
-            .background(RidgitsTile.stone, in: Capsule())
-            .contentShape(Capsule())
     }
 
     private var senderDisplayName: String {
