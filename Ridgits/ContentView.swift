@@ -21,6 +21,10 @@ struct ContentView: View {
     @State private var showQuizIntro = true
     @State private var hasExistingQuizProgress = false
     @State private var hasFiredOnboardingCompleted = false
+    /// True once the person finishes the quiz or profile step in this session, which is what
+    /// separates someone new from an existing member signing in.
+    @State private var finishedOnboardingThisSession = false
+    @State private var showHowRidgitsWorks = false
 
     var body: some View {
         Group {
@@ -53,12 +57,14 @@ struct ContentView: View {
                     .onAppear { RidgitsPosthog.capture("onboarding_step_viewed", properties: ["step": "quiz_intro"]) }
                 } else {
                     QuizView(mode: .onboarding) {
+                        finishedOnboardingThisSession = true
                         quizCompleted = true
                     }
                     .onAppear { RidgitsPosthog.capture("onboarding_step_viewed", properties: ["step": "quiz"]) }
                 }
             } else if !profileComplete {
                 ProfileSetupView {
+                    finishedOnboardingThisSession = true
                     profileComplete = true
                 }
                 .onAppear { RidgitsPosthog.capture("onboarding_step_viewed", properties: ["step": "profile_setup"]) }
@@ -69,6 +75,7 @@ struct ContentView: View {
                             hasFiredOnboardingCompleted = true
                             RidgitsPosthog.capture("onboarding_completed")
                         }
+                        presentHowRidgitsWorksIfNew()
                     }
             }
         }
@@ -83,6 +90,8 @@ struct ContentView: View {
                 showQuizIntro = true
                 hasExistingQuizProgress = false
                 hasFiredOnboardingCompleted = false
+                finishedOnboardingThisSession = false
+                showHowRidgitsWorks = false
                 ridgitsStore.reset()
                 referralStore.reset()
             }
@@ -91,6 +100,9 @@ struct ContentView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(errorMessage ?? "Something went wrong.")
+        }
+        .fullScreenCover(isPresented: $showHowRidgitsWorks) {
+            HowRidgitsWorksView()
         }
         .sheet(isPresented: $showEmailAuthSheet) {
             EmailAuthSheet(
@@ -115,6 +127,19 @@ struct ContentView: View {
             onGoogleSignIn: signInWithGoogle,
             onEmailSignIn: { showEmailAuthSheet = true }
         )
+    }
+
+    /// Shows the intro once per account on this device, and only to someone who has just finished
+    /// onboarding. Accounts that skip onboarding (App Review) never get it automatically; anyone
+    /// can reopen it from Settings.
+    private func presentHowRidgitsWorksIfNew() {
+        guard finishedOnboardingThisSession,
+              !ridgitsStore.skipsOnboarding,
+              let uid = authManager.currentUser?.uid,
+              !HowRidgitsWorksStorage.hasSeen(firebaseUid: uid) else { return }
+        // Marked as seen when it is shown, so it can never come up a second time.
+        HowRidgitsWorksStorage.markSeen(firebaseUid: uid)
+        showHowRidgitsWorks = true
     }
 
     private func bootstrapSession() async {
@@ -238,5 +263,122 @@ struct ContentView: View {
         }
 
         return error.localizedDescription
+    }
+}
+
+// MARK: - How Ridgits works
+
+/// Remembers, per account on this device, that the "How Ridgits works" intro has been shown.
+enum HowRidgitsWorksStorage {
+    private static func seenKey(firebaseUid: String) -> String {
+        "ridgits_how_it_works_seen_\(firebaseUid)"
+    }
+
+    static func markSeen(firebaseUid: String) {
+        UserDefaults.standard.set(true, forKey: seenKey(firebaseUid: firebaseUid))
+    }
+
+    static func hasSeen(firebaseUid: String) -> Bool {
+        UserDefaults.standard.bool(forKey: seenKey(firebaseUid: firebaseUid))
+    }
+}
+
+/// Full-screen intro shown once after onboarding, and again any time from Settings.
+/// One photograph, three short points and a single button.
+struct HowRidgitsWorksView: View {
+    @Environment(\.dismiss) private var dismiss
+
+    private struct Point: Identifiable {
+        let id: Int
+        let title: String
+        let detail: String
+    }
+
+    private let points = [
+        Point(id: 1, title: "Make your quiz", detail: "Write a few questions only your kind of person would get right."),
+        Point(id: 2, title: "Pass theirs", detail: "When you both pass each other's quiz, you see each other's socials."),
+        Point(id: 3, title: "Talk it through", detail: "Peer support is a live call with a real person about dating and relationships."),
+    ]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            // Sits at the bottom of the photograph when it fits, and scrolls when it doesn't.
+            ViewThatFits(in: .vertical) {
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    text
+                }
+                ScrollView(showsIndicators: false) {
+                    text
+                }
+            }
+
+            Button {
+                dismiss()
+            } label: {
+                Text("Got it")
+                    .font(RidgitsFont.font(17, .medium))
+                    .foregroundStyle(RidgitsTile.ink)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 56)
+                    .background(Color.white, in: Capsule())
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(RidgitsHapticPlainButtonStyle())
+            .padding(.top, 16)
+            .padding(.bottom, 12)
+        }
+        .padding(.horizontal, 24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            Color.black
+                .overlay {
+                    Image("AmbientLights")
+                        .resizable()
+                        .scaledToFill()
+                }
+                .overlay(Color.black.opacity(0.5))
+                .clipped()
+                .ignoresSafeArea()
+                .accessibilityHidden(true)
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private var text: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("How Ridgits works")
+                .font(RidgitsFont.font(40, .regular))
+                .foregroundStyle(.white)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+
+            VStack(alignment: .leading, spacing: 24) {
+                ForEach(points) { point in
+                    HStack(alignment: .firstTextBaseline, spacing: 16) {
+                        Text("\(point.id)")
+                            .font(RidgitsFont.font(22, .regular))
+                            .foregroundStyle(.white.opacity(0.7))
+                            .frame(width: 18, alignment: .leading)
+
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(point.title)
+                                .font(RidgitsFont.font(22, .regular))
+                                .foregroundStyle(.white)
+                            Text(point.detail)
+                                .font(RidgitsFont.font(17, .regular))
+                                .foregroundStyle(.white.opacity(0.9))
+                                .lineSpacing(3)
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(point.id). \(point.title). \(point.detail)")
+                }
+            }
+            .padding(.top, 28)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 24)
     }
 }

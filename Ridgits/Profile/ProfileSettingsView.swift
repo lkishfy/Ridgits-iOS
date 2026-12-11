@@ -20,6 +20,7 @@ struct ProfileSettingsView: View {
     @State private var showIdentityVerification = false
     @State private var showSubscriptionPaywall = false
     @State private var showAddPhotoFirstAlert = false
+    @State private var showHowRidgitsWorks = false
 
     private var requiresPassword: Bool {
         authManager.currentUser?.providerData.contains { $0.providerID == EmailAuthProviderID } == true
@@ -101,6 +102,19 @@ struct ProfileSettingsView: View {
                             RidgitsSectionDivider()
                         }
 
+                        Button {
+                            showHowRidgitsWorks = true
+                        } label: {
+                            settingsLinkRow(
+                                title: "How Ridgits works",
+                                subtitle: "Quizzes, socials and peer support"
+                            )
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(RidgitsHapticPlainButtonStyle())
+
+                        RidgitsSectionDivider()
+
                         legalLinkRow(
                             title: "Terms & Conditions",
                             subtitle: "How you can use Ridgits",
@@ -162,6 +176,9 @@ struct ProfileSettingsView: View {
         }
         .sheet(isPresented: $showDeleteFlow) {
             deleteAccountSheet
+        }
+        .fullScreenCover(isPresented: $showHowRidgitsWorks) {
+            HowRidgitsWorksView()
         }
         .sheet(isPresented: $showIdentityVerification) {
             IdentityVerificationView(autoStart: true) { success in
