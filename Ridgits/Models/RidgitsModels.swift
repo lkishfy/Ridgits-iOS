@@ -246,6 +246,9 @@ struct RidgitsMatch: Identifiable, Equatable, Codable, Hashable {
     let profilePhotoVerified: Bool?
     /// The first active Ridgit ID for this user, if they have one. Nil means no quiz created yet.
     let activeRidgitId: String?
+    /// Optional so match lists saved before these existed still load.
+    var interests: [String]? = nil
+    var age: Int? = nil
 
     var isProfilePhotoVerified: Bool {
         profilePhotoVerified == true
@@ -264,7 +267,9 @@ struct RidgitsMatch: Identifiable, Equatable, Codable, Hashable {
             about: about,
             subscriptionTier: subscriptionTier,
             profilePhotoVerified: profilePhotoVerified,
-            activeRidgitId: activeRidgitId
+            activeRidgitId: activeRidgitId,
+            interests: interests,
+            age: age
         )
     }
 
@@ -281,7 +286,9 @@ struct RidgitsMatch: Identifiable, Equatable, Codable, Hashable {
             about: about,
             subscriptionTier: subscriptionTier,
             profilePhotoVerified: profilePhotoVerified,
-            activeRidgitId: id
+            activeRidgitId: id,
+            interests: interests,
+            age: age
         )
     }
 
@@ -298,7 +305,9 @@ struct RidgitsMatch: Identifiable, Equatable, Codable, Hashable {
             about: about,
             subscriptionTier: subscriptionTier,
             profilePhotoVerified: profilePhotoVerified,
-            activeRidgitId: activeRidgitId
+            activeRidgitId: activeRidgitId,
+            interests: interests,
+            age: age
         )
     }
 }
@@ -753,7 +762,11 @@ extension RidgitsMatch {
                 plan: dict["subscriptionPlan"] as? String
             ),
             profilePhotoVerified: dict["profilePhotoVerified"] as? Bool,
-            activeRidgitId: activeRidgitId
+            activeRidgitId: activeRidgitId,
+            interests: (dict["interests"] as? [String])?
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty },
+            age: (dict["age"] as? NSNumber)?.intValue
         )
     }
 

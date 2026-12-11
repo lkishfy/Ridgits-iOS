@@ -615,106 +615,104 @@ struct MatchesView: View {
     }
 
     private var closeMatchesTeaser: some View {
-        HStack(alignment: .center, spacing: 10) {
-            VStack(alignment: .leading, spacing: 6) {
-                if !viewModel.closeMatchPreviews.isEmpty {
-                    closeMatchAvatarStack
-                }
-
-                Text(closeMatchesTeaserMessage)
-                    .font(RidgitsTypography.caption(13))
-                    .foregroundStyle(RidgitsColors.forestGreenDark.opacity(0.9))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Spacer(minLength: 8)
-
-            Button("See nearby matches") {
-                guard shouldPresentSubscriptionPaywall(requiredTier: .plus) else { return }
-                presentSubscriptionPaywall(
-                    requiredTier: .plus,
-                    headline: "See nearby matches",
-                    subheadline: "Free members search 30–150 mi. Ridgits+ unlocks 10–150 mi by distance."
-                )
-            }
-            .font(RidgitsTypography.caption(13))
-            .fontWeight(.semibold)
-            .foregroundStyle(RidgitsColors.forestGreenDark)
-            .buttonStyle(RidgitsHapticPlainButtonStyle())
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(RidgitsColors.forestGreenLight)
-        .overlay(
-            RoundedRectangle(cornerRadius: RidgitsRadius.md)
-                .stroke(RidgitsColors.forestGreen.opacity(0.35), lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
-    }
-
-    private var closeMatchAvatarStack: some View {
-        HStack(spacing: -8) {
-            ForEach(viewModel.closeMatchPreviews.prefix(5)) { preview in
-                RidgitsCachedProfileImage(remoteURL: preview.image.isEmpty ? nil : preview.image) {
-                    RidgitsColors.border
-                }
-                .frame(width: 28, height: 28)
-                .clipShape(Circle())
-                .overlay(Circle().stroke(RidgitsColors.forestGreenLight, lineWidth: 2))
-            }
-        }
-        .accessibilityLabel("Nearby match photos")
-    }
-
-    private var closeMatchesTeaserMessage: String {
+        let count = viewModel.closeMatchCount
         let radius = viewModel.closeMatchPreviewRadiusMiles
-        if viewModel.closeMatchCount > 0 {
-            let noun = viewModel.closeMatchCount == 1 ? "match" : "matches"
-            return "\(viewModel.closeMatchCount) \(noun) within \(radius) mi by distance."
+        return closeMatchTeaserCard(
+            title: count > 0
+                ? "\(count) \(count == 1 ? "match" : "matches") within \(radius) mi"
+                : "See matches closer to you",
+            subtitle: count > 0 ? "Unlock with Ridgits+" : "Ridgits+ searches from 10 mi",
+            buttonTitle: "See them"
+        ) {
+            guard shouldPresentSubscriptionPaywall(requiredTier: .plus) else { return }
+            presentSubscriptionPaywall(
+                requiredTier: .plus,
+                headline: "See nearby matches",
+                subheadline: "Free members search 30–150 mi. Ridgits+ unlocks 10–150 mi by distance."
+            )
         }
-        return "Subscribe to see matches from 10 miles and closer by distance."
     }
 
     private var premiumCloseMatchesTeaser: some View {
-        HStack(alignment: .center, spacing: 10) {
-            VStack(alignment: .leading, spacing: 6) {
+        let count = viewModel.closeMatchCount
+        return closeMatchTeaserCard(
+            title: "\(count) \(count == 1 ? "match" : "matches") in your metro area",
+            subtitle: "Unlock with Premium",
+            buttonTitle: "Unlock"
+        ) {
+            presentSubscriptionPaywall(
+                requiredTier: .premium,
+                headline: "Unlock metro search",
+                subheadline: RidgitsNearbyAccess.premiumMetroTeaserSubheadline() + " Upgrade to Premium to see and message metro matches."
+            )
+        }
+    }
+
+    /// Faces on the left, one line saying what is hidden and how to unlock it, one button.
+    /// The whole card is the button, so the photos and text are tappable too.
+    private func closeMatchTeaserCard(
+        title: String,
+        subtitle: String,
+        buttonTitle: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(alignment: .center, spacing: 12) {
                 if !viewModel.closeMatchPreviews.isEmpty {
                     closeMatchAvatarStack
                 }
 
-                Text(premiumCloseMatchesTeaserMessage)
-                    .font(RidgitsTypography.caption(13))
-                    .foregroundStyle(RidgitsSubscriptionTier.premium.accentColorDark.opacity(0.9))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(RidgitsTypography.headline(16))
+                        .foregroundStyle(RidgitsColors.textHeadline)
+                    Text(subtitle)
+                        .font(RidgitsTypography.caption(13))
+                        .foregroundStyle(RidgitsColors.textSecondary)
+                }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
 
-            Spacer(minLength: 8)
+                Spacer(minLength: 8)
 
-            Button("Unlock metro") {
-                presentSubscriptionPaywall(
-                    requiredTier: .premium,
-                    headline: "Unlock metro search",
-                    subheadline: RidgitsNearbyAccess.premiumMetroTeaserSubheadline() + " Upgrade to Premium to see and message metro matches."
-                )
+                Text(buttonTitle)
+                    .font(RidgitsTypography.label(14))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(RidgitsColors.ctaBlack)
+                    .clipShape(Capsule())
+                    .fixedSize()
             }
-            .font(RidgitsTypography.caption(13))
-            .fontWeight(.semibold)
-            .foregroundStyle(RidgitsSubscriptionTier.premium.accentColorDark)
-            .buttonStyle(RidgitsHapticPlainButtonStyle())
+            .padding(16)
+            .background(RidgitsColors.surface)
+            .overlay(
+                RoundedRectangle(cornerRadius: RidgitsRadius.xl)
+                    .stroke(RidgitsColors.dashboardBorder, lineWidth: 1)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
+            .contentShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(RidgitsSubscriptionTier.premium.accentColorLight)
-        .overlay(
-            RoundedRectangle(cornerRadius: RidgitsRadius.md)
-                .stroke(RidgitsSubscriptionTier.premium.accentColor.opacity(0.25), lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
+        .buttonStyle(RidgitsHapticPlainButtonStyle())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(title). \(subtitle)")
+        .accessibilityHint(buttonTitle)
+        .accessibilityAddTraits(.isButton)
     }
 
-    private var premiumCloseMatchesTeaserMessage: String {
-        let noun = viewModel.closeMatchCount == 1 ? "match is" : "matches are"
-        return "\(viewModel.closeMatchCount) \(noun) in your metro area — \(RidgitsNearbyAccess.premiumMetroTeaserSubheadline())"
+    private var closeMatchAvatarStack: some View {
+        HStack(spacing: -12) {
+            ForEach(viewModel.closeMatchPreviews.prefix(3)) { preview in
+                RidgitsCachedProfileImage(remoteURL: preview.image.isEmpty ? nil : preview.image) {
+                    RidgitsColors.border
+                }
+                .frame(width: 36, height: 36)
+                .clipShape(Circle())
+                .overlay(Circle().stroke(RidgitsColors.surface, lineWidth: 2))
+            }
+        }
+        .accessibilityHidden(true)
     }
 
     private var nearbyRadiusRangeLabel: String {
@@ -1230,11 +1228,17 @@ private struct MatchCard: View {
     let onUnpoke: () -> Void
     var onTakeQuiz: (() -> Void)? = nil
 
-    /// Distance only: cities are not shown on match cards.
-    private var distanceSubtitle: String? {
-        guard let miles = match.distanceMiles else { return nil }
-        return "\(Int(miles.rounded())) mi away"
+    /// Age and distance ("27 · 48 mi away"). Cities are not shown on match cards.
+    private var factsSubtitle: String? {
+        var parts: [String] = []
+        if let age = match.age, age > 0 { parts.append("\(age)") }
+        if let miles = match.distanceMiles { parts.append("\(Int(miles.rounded())) mi away") }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
+
+    private static let maxTagsShown = 5
+
+    private var tags: [String] { match.interests ?? [] }
 
     private var displayName: String {
         locked ? "Someone nearby" : match.displayFirstName
@@ -1250,21 +1254,20 @@ private struct MatchCard: View {
         VStack(alignment: .leading, spacing: 12) {
             header
             photo
-            if let about = match.sanitizedAbout, !locked {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("About \(displayName)")
-                        .font(RidgitsTypography.label(13))
-                        .foregroundStyle(RidgitsColors.textSecondary)
-                    Text(about)
-                        .font(.system(size: 19, weight: .semibold))
-                        .foregroundStyle(RidgitsColors.textHeadline)
-                        .lineSpacing(2)
-                        .lineLimit(3)
+            if !locked, !tags.isEmpty {
+                RidgitsFlowLayout(spacing: 8) {
+                    ForEach(tags.prefix(Self.maxTagsShown), id: \.self) { tag in
+                        MatchTagChip(text: tag)
+                    }
+                    if tags.count > Self.maxTagsShown {
+                        MatchTagChip(text: "+\(tags.count - Self.maxTagsShown)")
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 4)
                 .contentShape(Rectangle())
                 .onTapGesture { openCard() }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Interests: \(tags.joined(separator: ", "))")
             }
             if onTakeQuiz == nil,
                RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled,
@@ -1304,8 +1307,8 @@ private struct MatchCard: View {
                         )
                     }
                 }
-                if !locked, let distanceSubtitle {
-                    Text(distanceSubtitle)
+                if !locked, let factsSubtitle {
+                    Text(factsSubtitle)
                         .font(RidgitsTypography.caption(13))
                         .foregroundStyle(RidgitsColors.textSecondary)
                         .lineLimit(1)
@@ -1378,8 +1381,23 @@ private struct MatchCard: View {
     }
 }
 
+private struct MatchTagChip: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(RidgitsTypography.label(13))
+            .foregroundStyle(RidgitsColors.textHeadline)
+            .lineLimit(1)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(RidgitsColors.hoverSurface)
+            .clipShape(Capsule())
+    }
+}
+
 /// Round white button that sits on a match photo.
-private struct MatchCardPhotoButton: View {
+struct MatchCardPhotoButton: View {
     let systemImage: String
     let label: String
     var tint: Color = RidgitsColors.textHeadline

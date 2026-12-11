@@ -28,45 +28,40 @@ struct PokePackPaywallView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 20) {
-                    header
+        // No Close button: the sheet is dismissed by dragging it down.
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 12) {
+                header
+                    .padding(.bottom, 4)
 
-                    if canPurchasePokePacks {
-                        ForEach(PokePackOption.catalog) { option in
-                            packRow(option)
-                        }
-                    } else {
-                        subscriptionRequiredCard
+                if canPurchasePokePacks {
+                    ForEach(PokePackOption.catalog) { option in
+                        packRow(option)
                     }
+                } else {
+                    subscriptionRequiredCard
+                }
 
-                    if let error = ridgitsStore.purchaseError {
-                        Text(error)
-                            .font(RidgitsTypography.caption(12))
-                            .foregroundStyle(RidgitsColors.destructive)
-                    }
+                if let error = ridgitsStore.purchaseError {
+                    Text(error)
+                        .font(RidgitsTypography.caption(12))
+                        .foregroundStyle(RidgitsColors.destructive)
+                }
 
+                if let footerNote {
                     Text(footerNote)
-                        .font(RidgitsTypography.caption(11))
+                        .font(RidgitsTypography.caption(12))
                         .foregroundStyle(RidgitsColors.textMuted)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
-                }
-                .padding(.horizontal, 20)
-                .padding(.top, 12)
-                .padding(.bottom, 32)
-            }
-            .background(RidgitsColors.feedBackground)
-            .navigationTitle("Get poke credits")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Close") { dismiss() }
-                        .foregroundStyle(RidgitsColors.textSecondary)
+                        .padding(.top, 4)
                 }
             }
+            .padding(.horizontal, 20)
+            .padding(.top, 32)
+            .padding(.bottom, 24)
         }
+        .background(RidgitsColors.feedBackground)
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
         .onAppear {
@@ -87,30 +82,18 @@ struct PokePackPaywallView: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("Say hi without the pressure of a message")
-                .font(RidgitsTypography.headline(22))
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Get pokes")
+                .font(RidgitsTypography.headline(24))
                 .foregroundStyle(RidgitsColors.textHeadline)
-            Text(
-                canPurchasePokePacks
-                    ? "Each poke uses one credit. New accounts start with a few free pokes."
-                    : (RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled
-                       ? "Subscribe to Ridgits+ to unlock poke pack purchases."
-                       : "Buy poke credits to say hi without the pressure of a message.")
-            )
-            .font(RidgitsTypography.body(14))
-            .foregroundStyle(RidgitsColors.textSecondary)
+            Text(canPurchasePokePacks ? "One poke says hi to one person." : "Poke packs come with Ridgits+.")
+                .font(RidgitsTypography.body(15))
+                .foregroundStyle(RidgitsColors.textSecondary)
         }
     }
 
-    private var footerNote: String {
-        if canPurchasePokePacks {
-            return "Poke credits are used when you tap Poke on a match."
-        }
-        if RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
-            return "Free starter pokes are included for new accounts. Extra packs require Ridgits+."
-        }
-        return "Free starter pokes are included for new accounts."
+    private var footerNote: String? {
+        canPurchasePokePacks ? "One-time purchase, not a subscription." : nil
     }
 
     private var subscriptionRequiredCard: some View {
@@ -119,9 +102,6 @@ struct PokePackPaywallView: View {
                 Text("Ridgits+ required")
                     .font(RidgitsTypography.label(14))
                     .foregroundStyle(RidgitsColors.textHeadline)
-                Text("Poke packs are available to Ridgits+ members. Subscribe first, then come back to buy more credits.")
-                    .font(RidgitsTypography.caption(12))
-                    .foregroundStyle(RidgitsColors.textSecondary)
                 RidgitsSquareButton(title: "Subscribe to Ridgits+", style: .filled) {
                     showSubscriptionPaywall = true
                 }
@@ -168,9 +148,11 @@ struct PokePackPaywallView: View {
                                 .clipShape(Capsule())
                         }
                     }
-                    Text("One-time purchase · consumable")
-                        .font(RidgitsTypography.caption(12))
-                        .foregroundStyle(RidgitsColors.textSecondary)
+                    if let product {
+                        Text("\((product.price / Decimal(option.credits)).formatted(product.priceFormatStyle)) each")
+                            .font(RidgitsTypography.caption(13))
+                            .foregroundStyle(RidgitsColors.textSecondary)
+                    }
                 }
 
                 Spacer(minLength: 0)
@@ -180,13 +162,14 @@ struct PokePackPaywallView: View {
                     .fontWeight(.semibold)
                     .foregroundStyle(RidgitsColors.textHeadline)
             }
-            .padding(16)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 16)
             .background(RidgitsColors.surface)
             .overlay(
-                RoundedRectangle(cornerRadius: RidgitsRadius.lg)
+                RoundedRectangle(cornerRadius: RidgitsRadius.xl)
                     .stroke(RidgitsColors.dashboardBorder, lineWidth: 1)
             )
-            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.lg))
+            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
         }
         .buttonStyle(RidgitsHapticPlainButtonStyle())
         .disabled(ridgitsStore.isPurchasing)
