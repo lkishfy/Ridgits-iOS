@@ -658,7 +658,7 @@ struct MatchesView: View {
         }
     }
 
-    /// What is hidden and how to unlock it, in white over a photograph, with the faces beside it.
+    /// What is hidden and how to unlock it, in white over the matches' own photographs, side by side.
     /// The whole card is the button.
     private func closeMatchTeaserCard(
         title: String,
@@ -668,10 +668,7 @@ struct MatchesView: View {
     ) -> some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 0) {
-                if !viewModel.closeMatchPreviews.isEmpty {
-                    closeMatchAvatarStack
-                }
-                Spacer(minLength: 44)
+                Spacer(minLength: 0)
                 HStack(alignment: .bottom, spacing: 12) {
                     VStack(alignment: .leading, spacing: 3) {
                         Text(title)
@@ -691,15 +688,11 @@ struct MatchesView: View {
                         .background(.white, in: Circle())
                 }
             }
-            .shadow(color: .black.opacity(0.35), radius: 6, y: 1)
+            .shadow(color: .black.opacity(0.45), radius: 6, y: 1)
             .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(height: 240, alignment: .bottom)
             .padding(18)
-            .background {
-                Image("AmbientPair")
-                    .resizable()
-                    .scaledToFill()
-                    .overlay(Color.black.opacity(0.28))
-            }
+            .background { closeMatchPhotoStrip }
             .clipped()
             .contentShape(Rectangle())
         }
@@ -710,19 +703,33 @@ struct MatchesView: View {
         .accessibilityAddTraits(.isButton)
     }
 
-    private var closeMatchAvatarStack: some View {
-        HStack(spacing: -10) {
-            ForEach(viewModel.closeMatchPreviews.prefix(3)) { preview in
-                RidgitsCachedProfileImage(remoteURL: preview.image.isEmpty ? nil : preview.image) {
-                    RidgitsColors.border
+    /// Up to three of the hidden matches' photographs filling the card edge to edge. With no
+    /// photographs yet, it falls back to the stock image of two people.
+    @ViewBuilder
+    private var closeMatchPhotoStrip: some View {
+        let photos = viewModel.closeMatchPreviews.filter { !$0.image.isEmpty }.prefix(3)
+        if photos.isEmpty {
+            Image("AmbientPair")
+                .resizable()
+                .scaledToFill()
+                .overlay(Color.black.opacity(0.28))
+        } else {
+            HStack(spacing: 2) {
+                ForEach(Array(photos)) { preview in
+                    Color.clear
+                        .overlay {
+                            RidgitsCachedProfileImage(remoteURL: preview.image) {
+                                RidgitsTile.graphite
+                            }
+                        }
+                        .clipped()
                 }
-                .frame(width: 40, height: 40)
-                .clipShape(Circle())
-                .overlay(Circle().stroke(.white, lineWidth: 2))
             }
+            // Darker at the bottom half only where the words sit would need a gradient; a flat
+            // veil keeps faces visible and the text readable.
+            .overlay(Color.black.opacity(0.22))
+            .accessibilityHidden(true)
         }
-        .fixedSize()
-        .accessibilityHidden(true)
     }
 
     private var nearbyRadiusRangeLabel: String {

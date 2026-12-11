@@ -53,6 +53,7 @@ struct CompareProfilesView: View {
                     RoundedRectangle(cornerRadius: RidgitsRadius.md)
                         .stroke(RidgitsColors.border, lineWidth: 1)
                 )
+                .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
 
             if let errorMessage {
                 Text(errorMessage)

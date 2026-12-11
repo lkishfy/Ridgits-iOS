@@ -1,5 +1,12 @@
 import Foundation
 
+// The scoring in this file is pure logic and is compiled directly by the command-line tests in
+// Tests/QuizLogicTests. Anything that needs Firebase or app models goes inside the
+// `#if canImport(FirebaseFirestore)` block at the bottom.
+//
+// `calculate` must stay in step with `calculateCompatibility` in the API
+// (src/lib/matching/compatibility.ts): matches are scored there, and here for profile comparison.
+
 struct RidgitsCompatibilityScores: Equatable {
     let communication: Int
     let intimacy: Int
@@ -296,23 +303,9 @@ enum RidgitsQuizCompatibility {
         return false
     }
 
+    /// The ID prefix decides the category, exactly as on the server.
     private static func questionCategory(for questionId: String) -> String? {
-        let id = questionId.replacingOccurrences(of: "ll_", with: "")
-        if id.hasPrefix("comm_") || id.hasPrefix("spicy_comm_") { return "communication" }
-        if id.hasPrefix("intm_") || id.hasPrefix("msg_") || id.hasPrefix("bnd_") { return "intimacy" }
-        if id.hasPrefix("vals_") || id.hasPrefix("spicy_vals_") { return "values" }
-        if id.hasPrefix("socl_") { return "social" }
-        if id.hasPrefix("comt_") { return "commitment" }
-
-        if let question = QuizCatalog.questions.first(where: { $0.id == questionId }) {
-            let category = question.category.lowercased()
-            if category.contains("communication") { return "communication" }
-            if category.contains("intimacy") { return "intimacy" }
-            if category.contains("values") { return "values" }
-            if category.contains("social") { return "social" }
-            if category.contains("commitment") { return "commitment" }
-        }
-        return nil
+        QuizCatalog.scoringCategory(forQuestionID: questionId)
     }
 
     private static func matchesPreference(answer: CompatAnswer, preference: CompatAnswer) -> Bool {
@@ -335,6 +328,7 @@ enum RidgitsQuizCompatibility {
     }
 }
 
+#if canImport(FirebaseFirestore)
 extension RidgitsCompatibilityScores {
     var asRidgitsCompatibility: RidgitsCompatibility {
         RidgitsCompatibility(
@@ -367,3 +361,4 @@ extension RidgitsQuizCompatibility {
         }
     }
 }
+#endif

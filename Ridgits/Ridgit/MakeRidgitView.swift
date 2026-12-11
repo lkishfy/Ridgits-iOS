@@ -205,7 +205,13 @@ struct MakeRidgitView: View {
     private func ridgitRow(_ ridgit: RidgitChallenge, isActive: Bool) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             // Title, with the two management actions as quiet text links beside it.
-            HStack(alignment: .firstTextBaseline, spacing: 16) {
+            HStack(alignment: .center, spacing: 12) {
+                Image(ridgit.resolvedBackdrop.imageName)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 44, height: 56)
+                    .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.sm))
+                    .accessibilityHidden(true)
                 Text(ridgit.title)
                     .font(RidgitsTypography.headline(20))
                     .foregroundStyle(RidgitsColors.textHeadline)
@@ -431,6 +437,7 @@ private struct RidgitEditorView: View {
     @State private var questions: [RidgitQuestion] = [RidgitQuestion(question: "", options: ["", "", "", ""], correctAnswer: 0, numOptions: 4)]
     @State private var isSaving = false
     @State private var errorMessage: String?
+    @State private var backdropId = RidgitBackdrop.all[0].id
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -440,6 +447,8 @@ private struct RidgitEditorView: View {
                         RidgitsFormStyle.fieldLabel("Ridgit Title", required: true)
                         RidgitsTextField(placeholder: "My NYC Food Quiz", text: $title)
                     }
+
+                    backdropPicker
 
                     ForEach(Array(questions.enumerated()), id: \.offset) { index, _ in
                         questionEditor(index: index)
@@ -475,14 +484,56 @@ private struct RidgitEditorView: View {
             RidgitPreviewCard(
                 profile: profile,
                 title: title.isEmpty ? "Your Ridgit Title" : title,
-                questions: questions
+                questions: questions,
+                backdrop: RidgitBackdrop.resolve(saved: backdropId, ridgitId: existing?.id ?? "")
             )
         }
         .onAppear {
             if let existing {
                 title = existing.title
                 questions = existing.questions
+                backdropId = existing.resolvedBackdrop.id
             }
+        }
+    }
+
+    /// Pick the photograph people see behind this quiz.
+    private var backdropPicker: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            RidgitsFormStyle.fieldLabel("Backdrop")
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(RidgitBackdrop.all) { option in
+                        let isSelected = option.id == backdropId
+                        Button {
+                            backdropId = option.id
+                        } label: {
+                            Image(option.imageName)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 72, height: 96)
+                                .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: RidgitsRadius.md)
+                                        .strokeBorder(isSelected ? RidgitsTile.ink : Color.clear, lineWidth: 3)
+                                )
+                                .overlay(alignment: .topTrailing) {
+                                    if isSelected {
+                                        Image(systemName: "checkmark.circle.fill")
+                                            .font(.system(size: 18))
+                                            .foregroundStyle(.white, RidgitsTile.ink)
+                                            .padding(6)
+                                    }
+                                }
+                        }
+                        .buttonStyle(RidgitsHapticPlainButtonStyle())
+                        .accessibilityLabel("Backdrop \(option.id)")
+                        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
+            .padding(.horizontal, -16)
         }
     }
 
@@ -576,6 +627,7 @@ private struct RidgitEditorView: View {
                 title: title.trimmingCharacters(in: .whitespacesAndNewlines),
                 questions: questions,
                 profile: profile,
+                backdrop: backdropId,
                 activeSlotLimit: existing == nil ? ridgitLimit : nil
             )
             await onSaved()
@@ -585,75 +637,58 @@ private struct RidgitEditorView: View {
     }
 }
 
+/// A small version of what people see when they open this Ridgit: the backdrop, the title, and
+/// the first question.
 struct RidgitPreviewCard: View {
     let profile: RidgitsUserProfile
     let title: String
     let questions: [RidgitQuestion]
+    var backdrop: RidgitBackdrop = RidgitBackdrop.all[0]
 
     var body: some View {
-        RidgitsDashboardCard {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 12) {
-                    previewImage
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(profile.name.isEmpty ? "Your Name" : profile.name)
-                            .font(RidgitsTypography.label(15))
-                            .foregroundStyle(RidgitsColors.textHeadline)
-                        Text(profile.location.isEmpty ? "Your City" : profile.location)
-                            .font(RidgitsTypography.caption(12))
-                            .foregroundStyle(RidgitsColors.textSecondary)
-                    }
-                }
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Preview")
+                .font(RidgitsFont.font(14, .medium))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(.white.opacity(0.2), in: Capsule())
 
-                Text(title)
-                    .font(RidgitsTypography.headline(16))
-                    .foregroundStyle(RidgitsColors.textHeadline)
+            Spacer(minLength: 40)
 
-                if let first = questions.first(where: { !$0.question.isEmpty }) {
-                    Text(first.question)
-                        .font(RidgitsTypography.body(13))
-                        .foregroundStyle(RidgitsColors.textSecondary)
+            Text(title)
+                .font(RidgitsFont.font(30, .regular))
+                .foregroundStyle(.white)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if let first = questions.first(where: { !$0.question.isEmpty }) {
+                Text(first.question)
+                    .font(RidgitsFont.font(17, .regular))
+                    .foregroundStyle(.white.opacity(0.92))
+                    .fixedSize(horizontal: false, vertical: true)
+                VStack(spacing: 8) {
                     ForEach(Array(first.activeOptions.enumerated()), id: \.offset) { _, option in
                         Text(option.isEmpty ? "Option" : option)
-                            .font(RidgitsTypography.caption(12))
+                            .font(RidgitsFont.font(16, .regular))
+                            .foregroundStyle(.white)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.vertical, 8)
-                            .padding(.horizontal, 10)
-                            .background(RidgitsColors.feedBackground)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: RidgitsRadius.sm)
-                                    .stroke(RidgitsColors.border, lineWidth: 1)
-                            )
-                            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.sm))
+                            .padding(.horizontal, 16)
+                            .frame(minHeight: 46)
+                            .background(.white.opacity(0.18), in: RoundedRectangle(cornerRadius: RidgitsRadius.md))
                     }
                 }
-
-                Text("Preview")
-                    .font(RidgitsTypography.caption(11))
-                    .foregroundStyle(RidgitsColors.textMuted)
-            }
-            .padding(16)
-        }
-    }
-
-    @ViewBuilder
-    private var previewImage: some View {
-        Group {
-            if let url = URL(string: profile.image), !profile.image.isEmpty {
-                AsyncImage(url: url) { phase in
-                    if case .success(let image) = phase {
-                        image.resizable().scaledToFill()
-                    } else {
-                        Color(hex: 0xF5F5F5)
-                    }
-                }
-            } else {
-                Color(hex: 0xF5F5F5)
-                    .overlay(Image(systemName: "person.fill").foregroundStyle(RidgitsColors.textMuted))
+                .padding(.top, 4)
             }
         }
-        .frame(width: 56, height: 56)
-        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
-        .overlay(RoundedRectangle(cornerRadius: RidgitsRadius.md).stroke(RidgitsColors.border, lineWidth: 1))
+        .shadow(color: .black.opacity(0.3), radius: 6, y: 1)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
+        .background {
+            Image(backdrop.imageName)
+                .resizable()
+                .scaledToFill()
+                .overlay(Color.black.opacity(0.4))
+        }
+        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
     }
 }

@@ -305,16 +305,13 @@ struct QuizFullResultsView: View {
     }
 
     private func sectionBadge(_ title: String) -> some View {
-        Text(title.uppercased())
-            .font(RidgitsTypography.sectionLabel(11))
-            .foregroundStyle(RidgitsColors.textSecondary)
-            .tracking(0.8)
+        Text(title)
+            .font(RidgitsTypography.sectionLabel(12))
+            .foregroundStyle(RidgitsTile.ink)
             .padding(.horizontal, 8)
             .padding(.vertical, 4)
-            .overlay(
-                RoundedRectangle(cornerRadius: RidgitsRadius.sm)
-                    .stroke(RidgitsColors.border, lineWidth: 1)
-            )
+            .background(RidgitsTile.stone)
+            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.sm))
     }
 }
 

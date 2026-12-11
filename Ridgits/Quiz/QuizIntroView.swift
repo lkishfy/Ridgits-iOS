@@ -45,8 +45,6 @@ struct QuizIntroView: View {
             Text("Ridgits Archetype Quiz")
                 .font(RidgitsFont.font(12, .medium))
                 .foregroundStyle(Color.black)
-                .textCase(.uppercase)
-                .tracking(1.6)
 
             Spacer()
 
@@ -56,7 +54,7 @@ struct QuizIntroView: View {
                 Image(systemName: "xmark")
                     .font(.system(size: 16, weight: .medium))
                     .foregroundStyle(Color.black)
-                    .frame(width: 40, height: 40)
+                    .frame(width: 44, height: 44)
             }
             .buttonStyle(.plain)
             .disabled(isSigningOut)
@@ -107,19 +105,15 @@ struct QuizIntroView: View {
         HStack(spacing: 8) {
             Image(systemName: "heart")
                 .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(Color(hex: 0xDB2777))
+                .foregroundStyle(RidgitsTile.oxblood)
 
             Text("Over 465 quizzes complete this month")
                 .font(RidgitsFont.font(13, .medium))
-                .foregroundStyle(Color(hex: 0x9D174D))
+                .foregroundStyle(RidgitsTile.ink)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
-        .background(Color(hex: 0xFDF2F8))
-        .overlay(
-            Capsule()
-                .stroke(Color(hex: 0xFBCFE8), lineWidth: 1)
-        )
+        .background(RidgitsTile.stone)
         .clipShape(Capsule())
     }
 
@@ -128,8 +122,6 @@ struct QuizIntroView: View {
             Text("Begin Quiz")
                 .font(RidgitsFont.font(14, .medium))
                 .foregroundStyle(Color.white)
-                .textCase(.uppercase)
-                .tracking(1.12)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 18)
                 .background(Color.black)
@@ -191,9 +183,7 @@ struct QuizIntroView: View {
 
             Text(label)
                 .font(RidgitsFont.font(11, .regular))
-                .foregroundStyle(Color(hex: 0x999999))
-                .textCase(.uppercase)
-                .tracking(1.1)
+                .foregroundStyle(RidgitsTile.dim)
         }
     }
 

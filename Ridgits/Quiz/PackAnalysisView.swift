@@ -88,10 +88,9 @@ struct PackAnalysisView: View {
 
     private var heroSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("YOUR ARCHETYPE")
-                .font(RidgitsTypography.sectionLabel(11))
-                .foregroundStyle(RidgitsColors.textSecondary)
-                .tracking(0.8)
+            Text("Your archetype")
+                .font(RidgitsTypography.sectionLabel(13))
+                .foregroundStyle(RidgitsTile.dim)
             Text(result.name)
                 .font(RidgitsTypography.headline(24))
                 .foregroundStyle(RidgitsColors.textHeadline)

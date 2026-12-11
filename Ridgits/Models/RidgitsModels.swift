@@ -206,6 +206,9 @@ struct RidgitChallenge: Identifiable, Equatable, Codable {
     var profile: RidgitsUserProfile
     var shareableLink: String?
     var createdAt: Date?
+    /// The backdrop its creator chose (a `RidgitBackdrop` id). Nil for Ridgits made before this
+    /// existed, which get one picked for them.
+    var backdrop: String? = nil
 
     static func from(id: String, data: [String: Any]) -> RidgitChallenge? {
         guard let userId = data["userId"] as? String else { return nil }
@@ -220,7 +223,8 @@ struct RidgitChallenge: Identifiable, Equatable, Codable {
             questions: questions,
             profile: RidgitsUserProfile.from(uid: userId, data: profileData),
             shareableLink: data["shareableLink"] as? String,
-            createdAt: (data["createdAt"] as? Timestamp)?.ridgitsDate
+            createdAt: (data["createdAt"] as? Timestamp)?.ridgitsDate,
+            backdrop: data["backdrop"] as? String
         )
     }
 
@@ -802,5 +806,42 @@ extension RidgitsMatch {
         default:
             return nil
         }
+    }
+}
+
+/// The photographs a Ridgit quiz can be set against. The id is what gets saved, so ids must not
+/// change; the image behind an id can.
+struct RidgitBackdrop: Identifiable, Equatable {
+    let id: String
+    let imageName: String
+
+    /// All dark enough to carry white text.
+    static let all: [RidgitBackdrop] = [
+        RidgitBackdrop(id: "lights", imageName: "AmbientLights"),
+        RidgitBackdrop(id: "ember", imageName: "AmbientEmber"),
+        RidgitBackdrop(id: "prism", imageName: "AmbientPrism"),
+        RidgitBackdrop(id: "aurora", imageName: "AmbientAurora"),
+        RidgitBackdrop(id: "plum", imageName: "AmbientPlum"),
+        RidgitBackdrop(id: "street", imageName: "AmbientStreet"),
+        RidgitBackdrop(id: "city", imageName: "AmbientCity"),
+        RidgitBackdrop(id: "iris", imageName: "AmbientIris"),
+        RidgitBackdrop(id: "hand", imageName: "AmbientHand"),
+        RidgitBackdrop(id: "silhouette", imageName: "AmbientSilhouette"),
+    ]
+
+    /// The saved choice, or, for a Ridgit with none, one picked from its id so the same Ridgit
+    /// always gets the same backdrop on every device.
+    static func resolve(saved: String?, ridgitId: String) -> RidgitBackdrop {
+        if let saved, let match = all.first(where: { $0.id == saved }) {
+            return match
+        }
+        let seed = ridgitId.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0x7FFFFFFF }
+        return all[seed % all.count]
+    }
+}
+
+extension RidgitChallenge {
+    var resolvedBackdrop: RidgitBackdrop {
+        RidgitBackdrop.resolve(saved: backdrop, ridgitId: id)
     }
 }
