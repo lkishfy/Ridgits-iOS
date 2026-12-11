@@ -256,7 +256,7 @@ struct MatchProfileView: View {
                                     .foregroundStyle(RidgitsColors.textHeadline)
                                     .padding(.horizontal, 12)
                                     .padding(.vertical, 7)
-                                    .background(RidgitsColors.hoverSurface)
+                                    .background(RidgitsPalette.thistle)
                                     .clipShape(Capsule())
                             }
                         }

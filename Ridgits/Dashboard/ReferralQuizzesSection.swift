@@ -45,7 +45,7 @@ struct ReferralQuizzesSection: View {
         if let result = packProfile.result(for: pack), hasAccess {
             QuizPackRow(
                 icon: pack.icon,
-                colors: pack.iconColors,
+                tile: pack.paletteTile,
                 title: pack.title,
                 detail: result.name,
                 action: { onViewAnalysis(pack) }
@@ -55,7 +55,7 @@ struct ReferralQuizzesSection: View {
         } else {
             QuizPackRow(
                 icon: pack.icon,
-                colors: pack.iconColors,
+                tile: pack.paletteTile,
                 title: pack.title,
                 detail: hasAccess ? nil : RidgitsReferralLimits.referralsRequiredLabel(for: pack.referralSlot ?? 1),
                 locked: !hasAccess,
@@ -74,8 +74,8 @@ struct ReferralQuizzesSection: View {
 /// One quiz in a list on Home: icon, title, a line of detail, and its state on the right.
 struct QuizPackRow<Trailing: View>: View {
     let icon: String
-    /// The quiz's own two colours, for its icon tile.
-    let colors: [Color]
+    /// Fill and icon colour for the tile, from the brand palette.
+    let tile: (fill: Color, icon: Color)
     let title: String
     /// One short line at most: your result, or what unlocks it. Descriptions live on the quiz itself.
     var detail: String? = nil
@@ -88,12 +88,9 @@ struct QuizPackRow<Trailing: View>: View {
             HStack(alignment: .center, spacing: 14) {
                 Image(systemName: icon)
                     .font(.system(size: 17, weight: .medium))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(tile.icon)
                     .frame(width: 44, height: 44)
-                    .background(
-                        LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing),
-                        in: RoundedRectangle(cornerRadius: 12)
-                    )
+                    .background(tile.fill, in: RoundedRectangle(cornerRadius: 12))
                     .opacity(locked ? 0.55 : 1)
                     .accessibilityHidden(true)
 
@@ -169,7 +166,9 @@ struct QuizPackStatus: View {
 }
 
 extension RidgitsArchetypePack {
-    var iconColors: [Color] {
-        [Color(hex: gradientStart), Color(hex: gradientEnd)]
+    /// A palette tile chosen by the quiz's position, so each quiz keeps the same colour every time.
+    var paletteTile: (fill: Color, icon: Color) {
+        let all = RidgitsArchetypePack.referralCatalog + RidgitsArchetypePack.catalog
+        return RidgitsPalette.tile(all.firstIndex(where: { $0.id == id }) ?? 0)
     }
 }

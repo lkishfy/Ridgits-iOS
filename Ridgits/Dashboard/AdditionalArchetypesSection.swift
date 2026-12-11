@@ -73,7 +73,7 @@ struct AdditionalArchetypesSection: View {
         if let result = packProfile.result(for: pack), hasAccess {
             QuizPackRow(
                 icon: pack.icon,
-                colors: pack.iconColors,
+                tile: pack.paletteTile,
                 title: pack.title,
                 detail: result.name,
                 action: { onViewAnalysis(pack) }
@@ -83,7 +83,7 @@ struct AdditionalArchetypesSection: View {
         } else {
             QuizPackRow(
                 icon: pack.icon,
-                colors: pack.iconColors,
+                tile: pack.paletteTile,
                 title: pack.title,
                 locked: !hasAccess,
                 action: { onSelectPack(pack) }
@@ -149,9 +149,9 @@ struct CommunitySection: View {
         VStack(spacing: 14) {
             Image(systemName: "person.2.fill")
                 .font(.system(size: 19, weight: .medium))
-                .foregroundStyle(RidgitsColors.charcoal)
+                .foregroundStyle(RidgitsPalette.black)
                 .frame(width: 52, height: 52)
-                .background(RidgitsColors.trieAccent, in: Circle())
+                .background(RidgitsPalette.gold, in: Circle())
                 .accessibilityHidden(true)
 
             Text("Invite your friends")
@@ -232,16 +232,16 @@ struct CommunitySection: View {
     private var monthlyActivityBadge: some View {
         HStack(spacing: 8) {
             Circle()
-                .fill(RidgitsColors.forestGreen)
+                .fill(RidgitsPalette.orange)
                 .frame(width: 7, height: 7)
 
             Text(statsViewModel.stats.monthlyActivityLabel)
                 .font(RidgitsTypography.label(14))
-                .foregroundStyle(RidgitsColors.forestGreenDark)
+                .foregroundStyle(RidgitsPalette.black)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(RidgitsColors.forestGreenLight)
+        .background(RidgitsPalette.thistle)
         .clipShape(Capsule())
     }
 
@@ -358,10 +358,10 @@ struct CommunitySection: View {
                 if isUserArchetype {
                     Text("You")
                         .font(RidgitsTypography.label(11))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(RidgitsPalette.black)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 2)
-                        .background(RidgitsColors.forestGreen, in: Capsule())
+                        .background(RidgitsPalette.gold, in: Capsule())
                 }
                 Spacer(minLength: 8)
                 Text("\(Int((share * 100).rounded()))%")
@@ -375,7 +375,7 @@ struct CommunitySection: View {
                     Capsule()
                         .fill(RidgitsColors.hoverSurface)
                     Capsule()
-                        .fill(isUserArchetype ? RidgitsColors.forestGreen : Color(hex: 0xCFCFCF))
+                        .fill(isUserArchetype ? RidgitsPalette.orange : RidgitsPalette.black20)
                         .frame(width: max(6, geometry.size.width * share))
                 }
             }
