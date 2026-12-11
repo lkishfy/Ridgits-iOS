@@ -122,6 +122,21 @@ struct CommunitySection: View {
     let part: Part
     /// Owned by Home so both parts share one live feed.
     @ObservedObject var statsViewModel: CommunityStatsViewModel
+    @State private var showsAllArchetypes = false
+
+    private static let collapsedArchetypeCount = 3
+
+    /// The biggest few, always including yours, until "Show all" is tapped.
+    private var visibleArchetypes: [ArchetypeDistributionEntry] {
+        let all = statsViewModel.archetypeDistribution
+        guard !showsAllArchetypes, all.count > Self.collapsedArchetypeCount else { return all }
+        var top = Array(all.prefix(Self.collapsedArchetypeCount))
+        if !top.contains(where: { $0.name == userArchetypeName }),
+           let mine = all.first(where: { $0.name == userArchetypeName }) {
+            top.append(mine)
+        }
+        return top
+    }
 
     var body: some View {
         switch part {
@@ -219,11 +234,35 @@ struct CommunitySection: View {
             if !statsViewModel.archetypeDistribution.isEmpty {
                 RidgitsFullWidthDivider()
                 VStack(spacing: 16) {
-                    ForEach(statsViewModel.archetypeDistribution) { entry in
+                    ForEach(visibleArchetypes) { entry in
                         archetypeRow(entry)
                     }
+                    if statsViewModel.archetypeDistribution.count > visibleArchetypes.count || showsAllArchetypes {
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.2)) {
+                                showsAllArchetypes.toggle()
+                            }
+                        } label: {
+                            HStack(spacing: 6) {
+                                Text(showsAllArchetypes
+                                     ? "Show fewer"
+                                     : "Show all \(statsViewModel.archetypeDistribution.count)")
+                                    .font(RidgitsTypography.label(15))
+                                Image(systemName: "chevron.down")
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .rotationEffect(.degrees(showsAllArchetypes ? 180 : 0))
+                            }
+                            .foregroundStyle(RidgitsColors.textHeadline)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 44)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(RidgitsHapticPlainButtonStyle())
+                    }
                 }
-                .padding(20)
+                .padding(.horizontal, 20)
+                .padding(.top, 20)
+                .padding(.bottom, 8)
             }
         }
         .ridgitsHomeCard()
@@ -243,7 +282,7 @@ struct CommunitySection: View {
                 .fill(RidgitsColors.forestGreen)
                 .frame(width: 7, height: 7)
 
-            Text(statsViewModel.stats.monthlyActivityLabel)
+            Text("\(statsViewModel.stats.displayedCompletedThisMonth.formatted()) this month")
                 .font(RidgitsTypography.label(14))
                 .foregroundStyle(RidgitsColors.forestGreenDark)
         }
