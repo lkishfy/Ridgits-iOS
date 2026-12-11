@@ -759,9 +759,9 @@ struct MatchesView: View {
                     } label: {
                         HStack(spacing: 6) {
                             Image(systemName: "line.3.horizontal.decrease")
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.system(size: 12, weight: .semibold))
                             Text("Filter")
-                                .font(RidgitsTypography.label(11))
+                                .font(RidgitsTypography.label(13))
                             if viewModel.compatibilityFilter.isActive {
                                 Circle()
                                     .fill(RidgitsColors.ctaBlack)
@@ -769,8 +769,8 @@ struct MatchesView: View {
                             }
                         }
                         .foregroundStyle(RidgitsColors.textHeadline)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 7)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 10)
                         .background(RidgitsColors.surface)
                         .overlay(
                             RoundedRectangle(cornerRadius: RidgitsRadius.sm)
@@ -793,7 +793,7 @@ struct MatchesView: View {
 
             VStack(alignment: .leading, spacing: 8) {
                 Text("Search radius (miles)")
-                    .font(RidgitsTypography.caption(10))
+                    .font(RidgitsTypography.caption(11))
                     .foregroundStyle(RidgitsColors.textMuted)
                     .textCase(.uppercase)
                     .tracking(0.6)
@@ -833,10 +833,10 @@ struct MatchesView: View {
                         .font(.system(size: 8, weight: .semibold))
                 }
             }
-            .font(RidgitsTypography.caption(11))
+            .font(RidgitsTypography.label(13))
             .foregroundStyle(isSelected ? .white : (isLocked ? RidgitsColors.textMuted : RidgitsColors.textSecondary))
             .padding(.horizontal, 4)
-            .padding(.vertical, 7)
+            .padding(.vertical, 11)
             .frame(maxWidth: .infinity)
             .background(isSelected ? RidgitsColors.ctaBlack : RidgitsColors.hoverSurface)
             .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.sm))
@@ -857,13 +857,13 @@ struct MatchesView: View {
         } label: {
             HStack(spacing: 5) {
                 Image(systemName: "arrow.up.arrow.down")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 12, weight: .semibold))
                 Text("Sort")
-                    .font(RidgitsTypography.label(11))
+                    .font(RidgitsTypography.label(13))
             }
             .foregroundStyle(RidgitsColors.textHeadline)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
             .background(RidgitsColors.surface)
             .overlay(
                 RoundedRectangle(cornerRadius: RidgitsRadius.sm)

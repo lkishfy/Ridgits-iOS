@@ -715,30 +715,43 @@ struct DashboardView: View {
         await matchesViewModel.load(access: RidgitsNearbySearchAccess.from(store: ridgitsStore))
     }
 
+    /// Each piece is independent, so they load together and Home fills in as fast as its slowest
+    /// request instead of the sum of all of them.
     private func loadDashboardData() async {
         lastDashboardLoad = Date()
-        await loadProfile()
-        await ridgitsStore.refreshAccessInBackground()
-        guard let uid = authManager.currentUser?.uid else { return }
+        guard let uid = authManager.currentUser?.uid else {
+            await ridgitsStore.refreshAccessInBackground()
+            return
+        }
 
+        if profileCode == nil, let cachedCode = RidgitsProfileCache.shared.profileCode(for: uid) {
+            profileCode = cachedCode
+        }
+
+        async let profileLoad: Void = loadProfile()
+        async let accessLoad: Void = ridgitsStore.refreshAccessInBackground()
+        async let archetypeLoad: Void = loadArchetype(uid: uid)
+        async let codeLoad = RidgitsFirebaseClient.shared.fetchProfileCode(uid: uid)
+        async let packLoad = RidgitsFirebaseClient.shared.fetchPackProfile(uid: uid)
+
+        if let code = await codeLoad {
+            profileCode = code
+        }
+        packProfile = await packLoad
+        _ = await (profileLoad, accessLoad, archetypeLoad)
+
+        refreshNearbyPresence()
+    }
+
+    /// The archetype is read from the quiz record, so any repair to that record has to land first.
+    private func loadArchetype(uid: String) async {
         _ = try? await RidgitsFirebaseClient.shared.ensureQuizCompletionRecorded(uid: uid)
-
         if let archetype = await RidgitsFirebaseClient.shared.fetchQuizArchetype(uid: uid) {
             archetypeName = archetype.name
             if !archetype.description.isEmpty {
                 archetypeDescription = archetype.description
             }
         }
-
-        if profileCode == nil, let cachedCode = RidgitsProfileCache.shared.profileCode(for: uid) {
-            profileCode = cachedCode
-        }
-        if let code = await RidgitsFirebaseClient.shared.fetchProfileCode(uid: uid) {
-            profileCode = code
-        }
-        packProfile = await RidgitsFirebaseClient.shared.fetchPackProfile(uid: uid)
-
-        refreshNearbyPresence()
     }
 
     private func refreshNearbyPresence() {
