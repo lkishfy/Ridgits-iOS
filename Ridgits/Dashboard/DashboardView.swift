@@ -920,20 +920,22 @@ struct DashboardView: View {
         var foreground: Color { .white }
     }
 
-    /// Two photographs, then a deep colour card, repeating. No photograph appears twice on Home:
-    /// the hero and the question cards have their own, and each of these is used for one quiz card.
-    /// They are ordered darkest first, since the title on a card is white. Once they run out, the
-    /// remaining cards are colour.
+    /// Every quiz card has its own photograph, in the order the quizzes are listed, so no image
+    /// appears twice on Home (the hero and the question cards use others). The first few are matched
+    /// to their quiz by theme. If there are ever more quizzes than photographs, the extra cards are
+    /// deep colour tiles.
     private func quizCardBackdrop(_ index: Int) -> QuizCardBackdrop {
         let images = [
-            "AmbientPrism", "AmbientStreet", "AmbientEmber", "AmbientIris", "AmbientGlow",
-            "AmbientMeadow", "AmbientSky", "AmbientBloom", "AmbientHaze",
+            // Unlock with friends: First Spark, Slow Burn vs Fast Flame, Trust Timeline
+            "AmbientPrism", "AmbientEmber", "AmbientStreet",
+            // More archetypes
+            "AmbientPortrait", "AmbientIris", "AmbientCity", "AmbientSilhouette", "AmbientGlow",
+            "AmbientMotion", "AmbientMeadow", "AmbientSky", "AmbientBloom", "AmbientHaze",
         ]
-        let imageIndex = index - index / 3
-        if index % 3 != 2, imageIndex < images.count {
-            return .image(images[imageIndex])
+        if index < images.count {
+            return .image(images[index])
         }
-        return .color(RidgitsTile.deep(index / 3))
+        return .color(RidgitsTile.deep(index))
     }
 
     private func quizCard(_ pack: RidgitsArchetypePack, backdrop: QuizCardBackdrop) -> some View {
@@ -974,6 +976,8 @@ struct DashboardView: View {
                 }
                 Spacer(minLength: 12)
                 Text(result?.name ?? pack.title)
+                    // A soft shadow keeps the title readable where a photograph is pale at the bottom.
+                    .shadow(color: .black.opacity(0.45), radius: 6, y: 1)
                     .font(RidgitsFont.font(22, .regular))
                     .lineSpacing(1)
                     .multilineTextAlignment(.leading)
