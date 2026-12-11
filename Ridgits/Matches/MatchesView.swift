@@ -832,13 +832,13 @@ struct MatchesView: View {
                         .font(.system(size: 8, weight: .semibold))
                 }
             }
-            .font(RidgitsTypography.label(13))
-            .foregroundStyle(isSelected ? .white : (isLocked ? RidgitsColors.textMuted : RidgitsColors.textSecondary))
+            .font(RidgitsTypography.label(14))
+            .foregroundStyle(isSelected ? .white : (isLocked ? RidgitsColors.textMuted : RidgitsColors.textHeadline))
             .padding(.horizontal, 4)
-            .padding(.vertical, 11)
             .frame(maxWidth: .infinity)
-            .background(isSelected ? RidgitsColors.ctaBlack : RidgitsColors.hoverSurface)
-            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.sm))
+            .frame(height: 44)
+            .background(isSelected ? RidgitsTile.ink : RidgitsTile.stone)
+            .clipShape(Capsule())
         }
         .buttonStyle(RidgitsHapticPlainButtonStyle())
         .disabled(viewModel.isLoadingNearby)
@@ -861,14 +861,9 @@ struct MatchesView: View {
                     .font(RidgitsTypography.label(13))
             }
             .foregroundStyle(RidgitsColors.textHeadline)
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .background(RidgitsColors.surface)
-            .overlay(
-                RoundedRectangle(cornerRadius: RidgitsRadius.sm)
-                    .stroke(RidgitsColors.border, lineWidth: 1)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.sm))
+            .padding(.horizontal, 16)
+            .frame(height: 40)
+            .background(RidgitsTile.stone, in: Capsule())
         }
     }
 
