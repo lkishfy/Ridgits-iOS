@@ -54,6 +54,8 @@
 	<string>Ridgits uses Bluetooth and the local network to discover nearby members and alert you when someone is close.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Ridgits uses your location to find compatible people near you.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Ridgits calls are audio only and do not use the camera. This is listed because the calling component can support video.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Ridgits uses the microphone so you can talk with your coach on a Situationship Support call.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
