@@ -402,14 +402,14 @@ struct MatchesView: View {
     private var subscriptionPaywallSubheadline: String {
         switch subscriptionPaywallHighlight {
         case .plus:
-            return "Free members search 30–150 mi. Ridgits+ unlocks 10–150 mi by distance."
+            return "Free members search 30–200 mi. Ridgits+ unlocks 10–200 mi by distance."
         case .premium:
             if RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
                 return RidgitsNearbyAccess.premiumMetroTeaserSubheadline() + " Upgrade to Premium to unlock metro search and messaging."
             }
             return RidgitsNearbyAccess.premiumMetroTeaserSubheadline() + " Upgrade to Premium to unlock metro search."
         case .ultra, .ultimate:
-            return "Ultra includes metro search and the full 0–150 mile range."
+            return "Ultra includes metro search and the full 0–200 mile range."
         default:
             return "Upgrade to search closer."
         }
@@ -624,7 +624,7 @@ struct MatchesView: View {
             presentSubscriptionPaywall(
                 requiredTier: .plus,
                 headline: "See nearby matches",
-                subheadline: "Free members search 30–150 mi. Ridgits+ unlocks 10–150 mi by distance."
+                subheadline: "Free members search 30–200 mi. Ridgits+ unlocks 10–200 mi by distance."
             )
         }
     }

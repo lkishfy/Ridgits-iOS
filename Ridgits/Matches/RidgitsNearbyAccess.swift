@@ -60,10 +60,10 @@ enum RidgitsNearbyAccess {
     /// Free users cannot see matches closer than this.
     static let closeMatchesThresholdMiles = 30
 
-    /// Free members search from 30 to 150 miles.
+    /// Free members search from 30 to 200 miles.
     static let freeMinRadiusMiles = 30
 
-    /// Ridgits+ searches from 10 to 150 miles.
+    /// Ridgits+ searches from 10 to 200 miles.
     static let plusMinRadiusMiles = 10
 
     /// Only the 0 mi metro preset requires Premium or Ultra (10 mi is Ridgits+).
@@ -77,12 +77,12 @@ enum RidgitsNearbyAccess {
         premiumOnlyPresetMiles.contains(preset)
     }
 
-    static let maxRadiusMiles = 150
+    static let maxRadiusMiles = 200
 
     static let defaultRadiusMiles = 50
 
     /// Quick-select chips (mi). Tier rules gate which values are selectable.
-    static let radiusPresetMiles = [0, 10, 25, 30, 50, 150]
+    static let radiusPresetMiles = [0, 10, 25, 30, 50, 200]
 
     static func snapToPresetMiles(_ radius: Int, access: RidgitsNearbySearchAccess) -> Int {
         radiusPresetMiles.min(by: { abs($0 - radius) < abs($1 - radius) }) ?? radius
@@ -207,9 +207,9 @@ enum RidgitsNearbyAccess {
         let headline = "Upgrade to message this person"
         let subheadline: String
         if tier == .premium {
-            subheadline = "This match is in your metro area (same city/region). Premium unlocks metro messaging — Ridgits+ covers 10–150 miles by distance."
+            subheadline = "This match is in your metro area (same city/region). Premium unlocks metro messaging — Ridgits+ covers 10–200 miles by distance."
         } else if let miles, miles < Double(freeMinRadiusMiles) {
-            subheadline = "Ridgits+ lets you message matches 10–150 miles away by distance."
+            subheadline = "Ridgits+ lets you message matches 10–200 miles away by distance."
         } else {
             subheadline = "Subscribe to send message requests on Ridgits."
         }
@@ -226,7 +226,7 @@ enum RidgitsNearbyAccess {
 
         if isMetroPreset(preset) {
             var subheadline =
-                "Metro shows people in your same city or region — separate from distance search. Ridgits+ searches 10–150 mi; Premium unlocks metro."
+                "Metro shows people in your same city or region — separate from distance search. Ridgits+ searches 10–200 mi; Premium unlocks metro."
             if closeMatchCount > 0 {
                 let noun = closeMatchCount == 1 ? "person is" : "people are"
                 subheadline = "\(closeMatchCount) \(noun) in your metro area. \(subheadline)"
@@ -234,7 +234,7 @@ enum RidgitsNearbyAccess {
             return ("Unlock metro search", subheadline, .premium)
         }
 
-        var subheadline = "Free members search 30–150 mi. Ridgits+ unlocks 10–150 mi by distance."
+        var subheadline = "Free members search 30–200 mi. Ridgits+ unlocks 10–200 mi by distance."
         if closeMatchCount > 0 {
             let noun = closeMatchCount == 1 ? "person" : "people"
             subheadline += " · \(closeMatchCount) \(noun) within \(preset) mi"
