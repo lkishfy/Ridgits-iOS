@@ -421,14 +421,19 @@ struct DashboardView: View {
                                 LinearGradient(
                                     stops: [
                                         .init(color: .black, location: 0),
-                                        .init(color: .black, location: 0.68),
+                                        // Solid behind the bar, then an eased tail: still mostly
+                                        // covering just under the bar, thinning out gradually.
+                                        .init(color: .black, location: 0.56),
+                                        .init(color: .black.opacity(0.8), location: 0.68),
+                                        .init(color: .black.opacity(0.5), location: 0.8),
+                                        .init(color: .black.opacity(0.2), location: 0.91),
                                         .init(color: .clear, location: 1),
                                     ],
                                     startPoint: .top,
                                     endPoint: .bottom
                                 )
                             )
-                            .padding(.bottom, -30)
+                            .padding(.bottom, -52)
                             .ignoresSafeArea(edges: .top)
                             .allowsHitTesting(false)
                     }

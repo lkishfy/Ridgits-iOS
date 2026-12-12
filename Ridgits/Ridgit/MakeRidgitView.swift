@@ -99,7 +99,8 @@ struct MakeRidgitView: View {
         }
         .coordinateSpace(name: "ridgitsTabScroll")
         .background(RidgitsColors.feedBackground)
-        .ridgitsLogoNavBar()
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .navigationBar)
         .task {
             applyCachedIfAvailable()
             await reload(forceRefresh: false)
