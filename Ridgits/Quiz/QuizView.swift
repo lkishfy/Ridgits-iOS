@@ -927,7 +927,7 @@ struct QuizView: View {
         } label: {
             preferenceCollapsedBarLabel
                 .padding(.bottom, lap)
-                .background(Color(hex: 0xDAD7D1), in: tab)
+                .background(Self.idealAnswerTone, in: tab)
                 .overlay(alignment: .bottom) {
                     // The top of the white container, drawn here so it overlaps the tab.
                     tab.fill(RidgitsColors.surface)
@@ -990,6 +990,9 @@ struct QuizView: View {
         }
     }
 
+    /// The deeper warm grey shared by the ideal-answer tab and the sheet it opens.
+    private static let idealAnswerTone = Color(hex: 0xDAD7D1)
+
     private var preferenceFullScreenPanel: some View {
         VStack(spacing: 0) {
             preferenceFullScreenHeader
@@ -1011,7 +1014,8 @@ struct QuizView: View {
                 topLeadingRadius: RidgitsRadius.lg,
                 topTrailingRadius: RidgitsRadius.lg
             )
-            .fill(RidgitsColors.feedBackground)
+            // The same tone as the tab that opens it, so the tab reads as growing into the sheet.
+            .fill(Self.idealAnswerTone)
             .ignoresSafeArea(edges: .bottom)
         )
     }
@@ -1026,7 +1030,7 @@ struct QuizView: View {
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundStyle(RidgitsTile.ink)
                         .frame(width: 36, height: 36)
-                        .background(RidgitsTile.stone)
+                        .background(RidgitsColors.surface)
                         .clipShape(Circle())
                         .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
