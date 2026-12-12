@@ -416,19 +416,19 @@ struct DashboardView: View {
                         // scrolls beneath; only a short strip under it fades.
                         Rectangle()
                             .fill(.regularMaterial)
-                            .overlay(RidgitsColors.feedBackground.opacity(0.7))
+                            .overlay(RidgitsColors.feedBackground.opacity(0.94))
                             .mask(
                                 LinearGradient(
                                     stops: [
                                         .init(color: .black, location: 0),
-                                        .init(color: .black, location: 0.82),
+                                        .init(color: .black, location: 0.68),
                                         .init(color: .clear, location: 1),
                                     ],
                                     startPoint: .top,
                                     endPoint: .bottom
                                 )
                             )
-                            .padding(.bottom, -18)
+                            .padding(.bottom, -30)
                             .ignoresSafeArea(edges: .top)
                             .allowsHitTesting(false)
                     }

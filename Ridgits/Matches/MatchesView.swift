@@ -74,7 +74,8 @@ struct MatchesView: View {
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         .coordinateSpace(name: "ridgitsTabScroll")
         .background(RidgitsColors.feedBackground)
-        .ridgitsLogoNavBar()
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .navigationBar)
         .refreshable {
             await ridgitsStore.refreshAccessInBackground()
             await viewModel.load(access: nearbyAccess, forceRefresh: true)

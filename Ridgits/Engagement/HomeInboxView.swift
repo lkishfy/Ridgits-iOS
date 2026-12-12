@@ -83,7 +83,7 @@ struct HomeInboxView: View {
                 }
             }
         }
-        .modifier(RidgitsLogoNavBar(enabled: isEmbeddedInTab))
+        .toolbar(isEmbeddedInTab ? .hidden : .visible, for: .navigationBar)
         .sheet(isPresented: Binding(
             get: { activeQuizRidgitId != nil },
             set: { if !$0 { activeQuizRidgitId = nil } }

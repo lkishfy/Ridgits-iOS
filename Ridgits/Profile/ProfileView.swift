@@ -39,14 +39,7 @@ struct ProfileView: View {
         .background(RidgitsColors.feedBackground)
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                RidgitsNavLogoView(
-                    membershipTier: ridgitsStore.membershipTier,
-                    isMembershipActive: ridgitsStore.isMembershipActive
-                )
-            }
-        }
+        .toolbar(.hidden, for: .navigationBar)
         .task { await loadProfile() }
         .onAppear {
             guard let uid = authManager.currentUser?.uid,
