@@ -995,12 +995,15 @@ struct QuizView: View {
             preferencePanelSaveFooter
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(RidgitsColors.feedBackground.ignoresSafeArea())
-        .clipShape(
+        // The rounded sheet shape is the background itself and runs to the bottom of the screen.
+        // Clipping the panel instead cut the fill off above the home indicator, leaving a grey band.
+        .background(
             UnevenRoundedRectangle(
                 topLeadingRadius: RidgitsRadius.lg,
                 topTrailingRadius: RidgitsRadius.lg
             )
+            .fill(RidgitsColors.feedBackground)
+            .ignoresSafeArea(edges: .bottom)
         )
     }
 
