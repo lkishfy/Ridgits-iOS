@@ -265,37 +265,29 @@ struct HomeInboxView: View {
         }
     }
 
+    /// Plain page title, the same as the Ridgits and Peer support pages, with one line under it.
     private var inboxHero: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if pokeInbox.unseenCount > 0 {
-                Text("\(pokeInbox.unseenCount) new")
-                    .font(RidgitsFont.font(14, .medium))
-                    .foregroundStyle(RidgitsTile.ink)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(.white, in: Capsule())
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text("Inbox")
+                    .font(RidgitsTypography.display(34))
+                    .foregroundStyle(RidgitsColors.textHeadline)
+                    .accessibilityAddTraits(.isHeader)
+                if pokeInbox.unseenCount > 0 {
+                    Text("\(pokeInbox.unseenCount) new")
+                        .font(RidgitsFont.font(13, .medium))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(RidgitsTile.ink, in: Capsule())
+                }
             }
-            Spacer(minLength: 0)
-            Text("Inbox")
-                .font(RidgitsFont.font(36, .regular))
-                .foregroundStyle(.white)
-                .accessibilityAddTraits(.isHeader)
             Text("Pokes and quiz passes")
-                .font(RidgitsFont.font(17, .regular))
-                .foregroundStyle(.white.opacity(0.9))
+                .font(RidgitsTypography.body(15))
+                .foregroundStyle(RidgitsColors.textSecondary)
         }
-        .shadow(color: .black.opacity(0.35), radius: 6, y: 1)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(18)
-        // A fixed height, so the card can't stretch to fill an empty page.
-        .frame(height: 220, alignment: .bottomLeading)
-        .background {
-            Image("AmbientHand")
-                .resizable()
-                .scaledToFill()
-                .overlay(Color.black.opacity(0.2))
-        }
-        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
+        .padding(.bottom, 2)
     }
 
     // MARK: - Empty states
