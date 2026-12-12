@@ -419,7 +419,8 @@ struct DashboardView: View {
                                 LinearGradient(
                                     stops: [
                                         .init(color: RidgitsColors.feedBackground, location: 0),
-                                        .init(color: RidgitsColors.feedBackground.opacity(0.85), location: 0.35),
+                                        .init(color: RidgitsColors.feedBackground.opacity(0.8), location: 0.45),
+                                        .init(color: RidgitsColors.feedBackground.opacity(0.45), location: 0.75),
                                         .init(color: RidgitsColors.feedBackground.opacity(0), location: 1),
                                     ],
                                     startPoint: .top,
@@ -429,15 +430,18 @@ struct DashboardView: View {
                             .mask(
                                 LinearGradient(
                                     stops: [
+                                        // The blur stays full behind the bar's own contents, so text
+                                        // passing under them can't be read, and lets go below the bar.
                                         .init(color: .black, location: 0),
-                                        .init(color: .black, location: 0.6),
+                                        .init(color: .black, location: 0.76),
+                                        .init(color: .black.opacity(0.5), location: 0.89),
                                         .init(color: .clear, location: 1),
                                     ],
                                     startPoint: .top,
                                     endPoint: .bottom
                                 )
                             )
-                            .padding(.bottom, -10)
+                            .padding(.bottom, -26)
                             .ignoresSafeArea(edges: .top)
                             .allowsHitTesting(false)
                     }
