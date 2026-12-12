@@ -32,7 +32,7 @@ struct MatchesView: View {
     /// Lets the filled segment slide between radii instead of jumping.
     @Namespace private var radiusSelection
     @State private var radiusTrackWidth: CGFloat = 0
-    /// The finer 50–200 scale, opened by holding the 50 segment.
+    /// The finer 50–250 scale, opened by holding the 50 segment.
     @State private var showsFineRadius = false
 
     private var nearbyAccess: RidgitsNearbySearchAccess {
@@ -404,14 +404,14 @@ struct MatchesView: View {
     private var subscriptionPaywallSubheadline: String {
         switch subscriptionPaywallHighlight {
         case .plus:
-            return "Free members search 30–200 mi. Ridgits+ unlocks 10–200 mi by distance."
+            return "Free members search 30–250 mi. Ridgits+ unlocks 10–250 mi by distance."
         case .premium:
             if RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
                 return RidgitsNearbyAccess.premiumMetroTeaserSubheadline() + " Upgrade to Premium to unlock metro search and messaging."
             }
             return RidgitsNearbyAccess.premiumMetroTeaserSubheadline() + " Upgrade to Premium to unlock metro search."
         case .ultra, .ultimate:
-            return "Ultra includes metro search and the full 0–200 mile range."
+            return "Ultra includes metro search and the full 0–250 mile range."
         default:
             return "Upgrade to search closer."
         }
@@ -626,7 +626,7 @@ struct MatchesView: View {
             presentSubscriptionPaywall(
                 requiredTier: .plus,
                 headline: "See nearby matches",
-                subheadline: "Free members search 30–200 mi. Ridgits+ unlocks 10–200 mi by distance."
+                subheadline: "Free members search 30–250 mi. Ridgits+ unlocks 10–250 mi by distance."
             )
         }
     }
@@ -818,7 +818,7 @@ struct MatchesView: View {
             }
 
             // One track with a segment per radius, in miles; the chosen one is filled. Holding 50
-            // turns it into a dark, finer scale from 50 to 200, with a button to go back.
+            // turns it into a dark, finer scale from 50 to 250, with a button to go back.
             HStack(spacing: 6) {
                 if isFineRadius {
                     Button {
@@ -886,7 +886,7 @@ struct MatchesView: View {
         let isSelected = !isLocked && viewModel.maxDistance == preset
         let isMetro = RidgitsNearbyAccess.isMetroPreset(preset)
         let fine = isFineRadius
-        // On the main scale, 50 opens the finer scale when held; three dots under it say so.
+        // On the main scale, 50 opens the finer scale when held.
         let opensFineScale = !fine && preset == RidgitsNearbyAccess.defaultRadiusMiles && !isLocked
         // The fine scale is inverted: a white thumb on a black track.
         let textColor: Color = fine
@@ -910,15 +910,6 @@ struct MatchesView: View {
             .padding(.horizontal, 2)
             .frame(maxWidth: .infinity)
             .frame(height: 40)
-            .overlay(alignment: .bottom) {
-                if opensFineScale {
-                    Image(systemName: "ellipsis")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(textColor.opacity(0.7))
-                        .padding(.bottom, 3)
-                        .accessibilityHidden(true)
-                }
-            }
             .background {
                 if isSelected {
                     Capsule()
@@ -937,7 +928,7 @@ struct MatchesView: View {
             }
         )
         .accessibilityLabel(isMetro ? "Metro area" : "\(preset) miles")
-        .accessibilityHint(isLocked ? "Requires upgrade" : (opensFineScale ? "Hold for 75, 100 and 150 miles" : ""))
+        .accessibilityHint(isLocked ? "Requires upgrade" : (opensFineScale ? "Hold for 75, 100, 150 and 200 miles" : ""))
         .accessibilityAction(named: "More distances") {
             guard opensFineScale else { return }
             showsFineRadius = true
