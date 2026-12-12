@@ -404,21 +404,21 @@ struct DashboardView: View {
                     // Frosted, not solid: the page blurs as it scrolls under the bar, and the blur
                     // fades out below the bar's edge so there is no hard line.
                     .background {
-                        // Thick enough that text passing underneath can't be read through the bar.
+                        // A lighter frost with a long, soft fade, so the bar has no visible bottom edge.
                         Rectangle()
-                            .fill(.thickMaterial)
+                            .fill(.regularMaterial)
                             .mask(
                                 LinearGradient(
                                     stops: [
                                         .init(color: .black, location: 0),
-                                        .init(color: .black, location: 0.8),
+                                        .init(color: .black, location: 0.5),
                                         .init(color: .clear, location: 1),
                                     ],
                                     startPoint: .top,
                                     endPoint: .bottom
                                 )
                             )
-                            .padding(.bottom, -22)
+                            .padding(.bottom, -44)
                             .ignoresSafeArea(edges: .top)
                             .allowsHitTesting(false)
                     }
