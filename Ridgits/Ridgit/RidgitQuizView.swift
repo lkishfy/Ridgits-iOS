@@ -109,7 +109,8 @@ struct RidgitQuizView: View {
                 .foregroundStyle(.white)
                 .fixedSize(horizontal: false, vertical: true)
 
-            Text("\(ridgit.questions.count) \(ridgit.questions.count == 1 ? "question" : "questions"). Get them all right to pass.")
+            // The creator's own description; the plain rule only when they didn't write one.
+            Text(ridgit.about ?? "\(ridgit.questions.count) \(ridgit.questions.count == 1 ? "question" : "questions"). Get them all right to pass.")
                 .font(RidgitsFont.font(17, .regular))
                 .foregroundStyle(.white.opacity(0.9))
                 .fixedSize(horizontal: false, vertical: true)

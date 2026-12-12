@@ -209,6 +209,8 @@ struct RidgitChallenge: Identifiable, Equatable, Codable {
     /// The backdrop its creator chose (a `RidgitBackdrop` id). Nil for Ridgits made before this
     /// existed, which get one picked for them.
     var backdrop: String? = nil
+    /// A line the creator wrote about this Ridgit, shown on its cover. Nil when they left it blank.
+    var about: String? = nil
 
     static func from(id: String, data: [String: Any]) -> RidgitChallenge? {
         guard let userId = data["userId"] as? String else { return nil }
@@ -224,7 +226,11 @@ struct RidgitChallenge: Identifiable, Equatable, Codable {
             profile: RidgitsUserProfile.from(uid: userId, data: profileData),
             shareableLink: data["shareableLink"] as? String,
             createdAt: (data["createdAt"] as? Timestamp)?.ridgitsDate,
-            backdrop: data["backdrop"] as? String
+            backdrop: data["backdrop"] as? String,
+            about: (data["description"] as? String).flatMap { text in
+                let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                return trimmed.isEmpty ? nil : trimmed
+            }
         )
     }
 

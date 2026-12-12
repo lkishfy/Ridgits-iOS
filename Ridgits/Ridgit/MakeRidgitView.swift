@@ -446,6 +446,9 @@ private struct RidgitEditorView: View {
     @State private var isSaving = false
     @State private var errorMessage: String?
     @State private var backdropId = RidgitBackdrop.all[0].id
+    @State private var about = ""
+
+    private static let aboutLimit = 120
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -454,6 +457,16 @@ private struct RidgitEditorView: View {
                     VStack(alignment: .leading, spacing: 8) {
                         RidgitsFormStyle.fieldLabel("Ridgit Title", required: true)
                         RidgitsTextField(placeholder: "My NYC Food Quiz", text: $title)
+                    }
+
+                    VStack(alignment: .leading, spacing: 8) {
+                        RidgitsFormStyle.fieldLabel("Description", required: false)
+                        RidgitsTextField(placeholder: "Pass this and we'll get along", text: $about)
+                            .onChange(of: about) { _, newValue in
+                                if newValue.count > Self.aboutLimit {
+                                    about = String(newValue.prefix(Self.aboutLimit))
+                                }
+                            }
                     }
 
                     backdropPicker
@@ -493,7 +506,8 @@ private struct RidgitEditorView: View {
                 profile: profile,
                 title: title.isEmpty ? "Your Ridgit Title" : title,
                 questions: questions,
-                backdrop: RidgitBackdrop.resolve(saved: backdropId, ridgitId: existing?.id ?? "")
+                backdrop: RidgitBackdrop.resolve(saved: backdropId, ridgitId: existing?.id ?? ""),
+                about: about
             )
         }
         .onAppear {
@@ -501,6 +515,7 @@ private struct RidgitEditorView: View {
                 title = existing.title
                 questions = existing.questions
                 backdropId = existing.resolvedBackdrop.id
+                about = existing.about ?? ""
             }
         }
     }
@@ -636,6 +651,7 @@ private struct RidgitEditorView: View {
                 questions: questions,
                 profile: profile,
                 backdrop: backdropId,
+                about: about.trimmingCharacters(in: .whitespacesAndNewlines),
                 activeSlotLimit: existing == nil ? ridgitLimit : nil
             )
             await onSaved()
@@ -652,6 +668,7 @@ struct RidgitPreviewCard: View {
     let title: String
     let questions: [RidgitQuestion]
     var backdrop: RidgitBackdrop = RidgitBackdrop.all[0]
+    var about: String = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -668,6 +685,13 @@ struct RidgitPreviewCard: View {
                 .font(RidgitsFont.font(30, .regular))
                 .foregroundStyle(.white)
                 .fixedSize(horizontal: false, vertical: true)
+
+            if !about.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Text(about)
+                    .font(RidgitsFont.font(16, .regular))
+                    .foregroundStyle(.white.opacity(0.9))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             if let first = questions.first(where: { !$0.question.isEmpty }) {
                 Text(first.question)

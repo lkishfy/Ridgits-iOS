@@ -736,6 +736,7 @@ final class RidgitsFirebaseClient {
         questions: [RidgitQuestion],
         profile: RidgitsUserProfile,
         backdrop: String? = nil,
+        about: String? = nil,
         activeSlotLimit: Int? = nil
     ) async throws -> RidgitChallenge {
         let docRef = id.map { db.collection("ridgits").document($0) } ?? db.collection("ridgits").document()
@@ -750,6 +751,8 @@ final class RidgitsFirebaseClient {
             "createdAt": FieldValue.serverTimestamp(),
         ]
         if let backdrop { payload["backdrop"] = backdrop }
+        // An empty string is written too, so clearing the description sticks through the merge.
+        if let about { payload["description"] = about }
         try await docRef.setData(payload, merge: true)
         if isNew, let activeSlotLimit {
             try await addActiveRidgitId(uid: userId, ridgitId: docRef.documentID, limit: activeSlotLimit)
