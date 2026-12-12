@@ -1,5 +1,14 @@
 import Foundation
 import UIKit
+import FirebaseAuth
+
+/// What the Support tab last showed, saved so the tab opens instantly next time.
+private struct SupportSnapshot: Codable {
+    var coaches: [SupportCoach]
+    var slotsByCoach: [String: [SupportSlot]]
+    var callCredits: Int
+    var bookings: [SupportBooking]
+}
 
 @MainActor
 final class SupportStore: ObservableObject {
@@ -47,9 +56,49 @@ final class SupportStore: ObservableObject {
         bookings.sorted { $0.slot.start < $1.slot.start }
     }
 
+    private var lastLoadedAt: Date?
+    private static let refreshInterval: TimeInterval = 5 * 60
+
+    /// Called when the dashboard opens, when the Support tab opens, and when the app comes forward.
+    /// Shows what was saved last time straight away, then fetches fresh availability in the
+    /// background unless it was fetched in the last few minutes. The spinner only ever shows on a
+    /// first visit with nothing saved.
     func loadIfNeeded() async {
-        guard !hasLoaded else { return }
+        if !hasLoaded { restoreSnapshot() }
+        if let lastLoadedAt, Date().timeIntervalSince(lastLoadedAt) < Self.refreshInterval { return }
         await load()
+    }
+
+    private var snapshotURL: URL? {
+        guard service.chargesCallCredits, let uid = Auth.auth().currentUser?.uid else { return nil }
+        let directory = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Ridgits/Support", isDirectory: true)
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        return directory.appendingPathComponent("\(uid).json")
+    }
+
+    private func restoreSnapshot() {
+        guard let url = snapshotURL,
+              let data = try? Data(contentsOf: url),
+              let snapshot = try? JSONDecoder().decode(SupportSnapshot.self, from: data) else { return }
+        coaches = snapshot.coaches
+        slotsByCoach = snapshot.slotsByCoach
+        callCredits = snapshot.callCredits
+        bookings = snapshot.bookings
+        hasLoaded = true
+    }
+
+    private func saveSnapshot() {
+        guard let url = snapshotURL else { return }
+        let snapshot = SupportSnapshot(
+            coaches: coaches,
+            slotsByCoach: slotsByCoach,
+            callCredits: callCredits,
+            bookings: bookings
+        )
+        if let data = try? JSONEncoder().encode(snapshot) {
+            try? data.write(to: url, options: .atomic)
+        }
     }
 
     func load() async {
@@ -66,6 +115,8 @@ final class SupportStore: ObservableObject {
             // Sample data has no server copy of bookings, so keep what was booked this session.
             if service.chargesCallCredits { bookings = loadedBookings }
             hasLoaded = true
+            lastLoadedAt = Date()
+            saveSnapshot()
             pastCalls = (try? await service.fetchPastCalls()) ?? pastCalls
             // The coach schedule is extra; a failure here must not hide the rest of the tab.
             coachSchedule = (try? await service.fetchCoachSchedule()) ?? coachSchedule

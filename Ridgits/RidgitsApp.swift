@@ -69,6 +69,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
+        RidgitsFont.registerAll()
         RidgitsFirebaseBootstrap.configureAppCheck()
         FirebaseApp.configure()
         configureGoogleSignIn()

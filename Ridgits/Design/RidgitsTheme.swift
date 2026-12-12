@@ -1,15 +1,39 @@
 import SwiftUI
+import UIKit
+import CoreText
 
 // MARK: - Ridgits monochromatic palette (matches ridgits web + LinearDesign)
 
+/// Colours for the tile-based Home: a warm off-white page, white cards, and a few deep, quiet
+/// tile colours. Deep tiles carry white text; stone carries black. Nothing here is bright.
+enum RidgitsTile {
+    static let page = Color(hex: 0xF1F0ED)
+    static let card = Color.white
+    static let ink = Color(hex: 0x0B0B0B)
+    static let graphite = Color(hex: 0x2B2B2D)
+    static let forest = Color(hex: 0x1F3329)
+    static let oxblood = Color(hex: 0x3F1D1D)
+    static let navy = Color(hex: 0x1B2738)
+    /// Light neutral for rows and quiet fills.
+    static let stone = Color(hex: 0xE6E4E0)
+    /// Secondary text on the page.
+    static let dim = Color.black.opacity(0.55)
+
+    /// The deep tile colours, in a fixed repeating order.
+    static func deep(_ index: Int) -> Color {
+        [forest, graphite, oxblood, navy][((index % 4) + 4) % 4]
+    }
+}
+
 enum RidgitsColors {
-    static let feedBackground = Color(hex: 0xFAFAFA)
+    // Every page sits on the same warm off-white as Home, with white cards on top.
+    static let feedBackground = Color(hex: 0xF1F0ED)
     static let surface = Color.white
-    static let contextBar = Color(hex: 0xF7F7F7)
-    static let hoverSurface = Color(hex: 0xF5F5F5)
-    static let border = Color(hex: 0xE5E5E5)
+    static let contextBar = Color(hex: 0xF1F0ED)
+    static let hoverSurface = Color(hex: 0xEBE9E5)
+    static let border = Color(hex: 0xE0DEDA)
     static let optionBorder = Color(hex: 0xCCCCCC)
-    static let borderLight = Color(hex: 0xEEEEEE)
+    static let borderLight = Color(hex: 0xECE9E4)
     static let textPrimary = Color(hex: 0x0F1419)
     static let textHeadline = Color(hex: 0x0A0A0A)
     static let textSecondary = Color(hex: 0x666666)
@@ -41,60 +65,81 @@ enum RidgitsColors {
     static let pokeOrange = Color(hex: 0xEA580C)
     static let assistantDark = Color(hex: 0x141414)
     static let assistantPanel = Color(hex: 0x161616)
-    static let dashboardBorder = Color(hex: 0xE0E0E0)
+    /// Card outlines. Cards are borderless now: white on the off-white page is enough.
+    static let dashboardBorder = Color.clear
+}
+
+/// IBM Plex Sans, the app's typeface. The font files live in the asset catalog as data sets and
+/// are registered once at launch (see `RidgitsFont.registerAll`), so nothing needs listing in Info.plist.
+enum RidgitsFont {
+    private static let files = [
+        "IBMPlexSans-Light", "IBMPlexSans-Regular", "IBMPlexSans-Medium", "IBMPlexSans-SemiBold",
+    ]
+
+    /// Call once before any view is drawn.
+    static func registerAll() {
+        for file in files {
+            guard let asset = NSDataAsset(name: file),
+                  let provider = CGDataProvider(data: asset.data as CFData),
+                  let font = CGFont(provider) else { continue }
+            CTFontManagerRegisterGraphicsFont(font, nil)
+        }
+    }
+
+    /// Plex ships four weights here; heavier requests use SemiBold and lighter ones use Light.
+    private static func name(for weight: Font.Weight) -> String {
+        switch weight {
+        case .ultraLight, .thin, .light: return "IBMPlexSans-Light"
+        case .medium: return "IBMPlexSans-Medm"
+        case .semibold, .bold, .heavy, .black: return "IBMPlexSans-SmBld"
+        default: return "IBMPlexSans"
+        }
+    }
+
+    /// Fixed-size text in the app's typeface. Sizes are fixed because the layouts were built around them.
+    static func font(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font {
+        .custom(name(for: weight), fixedSize: size)
+    }
 }
 
 enum RidgitsTypography {
-    static func display(_ size: CGFloat = 32) -> Font {
-        .system(size: size, weight: .light, design: .default)
-    }
+    /// Page titles and large numbers: big and regular weight, as on Home.
+    static func display(_ size: CGFloat = 32) -> Font { RidgitsFont.font(size, .regular) }
 
-    static func heroTitle(_ size: CGFloat = 44) -> Font {
-        .system(size: size, weight: .regular, design: .default)
-    }
+    static func heroTitle(_ size: CGFloat = 44) -> Font { RidgitsFont.font(size, .regular) }
 
-    static func headline(_ size: CGFloat = 18) -> Font {
-        .system(size: size, weight: .semibold, design: .default)
-    }
+    static func headline(_ size: CGFloat = 18) -> Font { RidgitsFont.font(size, .semibold) }
 
-    static func body(_ size: CGFloat = 15) -> Font {
-        .system(size: size, weight: .regular, design: .default)
-    }
+    /// Small secondary label above or beside content.
+    static func eyebrow(_ size: CGFloat = 11) -> Font { RidgitsFont.font(size + 2, .medium) }
 
-    static func caption(_ size: CGFloat = 12) -> Font {
-        .system(size: size, weight: .regular, design: .default)
-    }
+    static func body(_ size: CGFloat = 15) -> Font { RidgitsFont.font(size, .regular) }
 
-    static func label(_ size: CGFloat = 13) -> Font {
-        .system(size: size, weight: .medium, design: .default)
-    }
+    static func caption(_ size: CGFloat = 12) -> Font { RidgitsFont.font(size, .regular) }
 
-    static func navLabel(_ size: CGFloat = 13) -> Font {
-        .system(size: size, weight: .medium, design: .default)
-    }
+    static func label(_ size: CGFloat = 13) -> Font { RidgitsFont.font(size, .medium) }
 
-    static func banner(_ size: CGFloat = 10) -> Font {
-        .system(size: size, weight: .medium, design: .default)
-    }
+    static func navLabel(_ size: CGFloat = 13) -> Font { RidgitsFont.font(size, .medium) }
 
-    static func cta(_ size: CGFloat = 15) -> Font {
-        .system(size: size, weight: .medium, design: .default)
-    }
+    static func banner(_ size: CGFloat = 10) -> Font { RidgitsFont.font(size, .medium) }
 
-    static func sectionLabel(_ size: CGFloat = 13) -> Font {
-        .system(size: size, weight: .medium, design: .default)
-    }
+    static func cta(_ size: CGFloat = 15) -> Font { RidgitsFont.font(size, .medium) }
 
+    static func sectionLabel(_ size: CGFloat = 13) -> Font { RidgitsFont.font(size, .medium) }
+
+    /// Codes and other fixed-width text stay in the system monospaced face.
     static func mono(_ size: CGFloat = 18) -> Font {
         .system(size: size, weight: .bold, design: .monospaced)
     }
 }
 
+/// Corner radii. One step rounder than the app's original set, and shared by every page
+/// including Home, so cards look the same everywhere.
 enum RidgitsRadius {
-    static let sm: CGFloat = 4
-    static let md: CGFloat = 6
-    static let lg: CGFloat = 8
-    static let xl: CGFloat = 12
+    static let sm: CGFloat = 6
+    static let md: CGFloat = 10
+    static let lg: CGFloat = 14
+    static let xl: CGFloat = 18
 }
 
 extension Color {

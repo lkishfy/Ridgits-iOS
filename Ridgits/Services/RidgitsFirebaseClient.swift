@@ -180,7 +180,8 @@ final class RidgitsFirebaseClient {
             var record = answers[questionId] ?? QuizAnswerRecord(
                 preferredAnswers: parseIntArray(preferredAnswers[questionId] ?? preferredAnswers[rawKey]) ?? [],
                 importance: parseInt(importanceMap[questionId] ?? importanceMap[rawKey]) ?? QuizImportance.somewhat.rawValue,
-                dealbreaker: dealbreakers[questionId] == true || dealbreakers[rawKey] == true
+                // The id key wins: an explicit false there must not be overridden by an old numbered key.
+                dealbreaker: dealbreakers[questionId] ?? dealbreakers[rawKey] ?? false
             )
 
             if let rawValue = flatAnswers[questionId] ?? flatAnswers[rawKey],
@@ -253,19 +254,31 @@ final class RidgitsFirebaseClient {
         var importance: [String: Int] = [:]
         var dealbreakers: [String: Bool] = [:]
 
+        // This is written with `merge: true`, which keeps any key that is left out. So turning a
+        // dealbreaker off, or clearing an answer, has to be written explicitly or the old value
+        // survives: dealbreakers are always written as true or false, and a cleared answer is
+        // written as a delete. Demographic answers are never deleted here; they are preserved below.
+        let demographicIds = Set(QuizCatalog.demographicQuestionIDs)
         for (questionId, record) in answers {
+            let hasAnswer: Bool
             if let multi = record.answers, !multi.isEmpty {
                 flatAnswers[questionId] = multi
+                hasAnswer = true
             } else if let single = record.answer {
                 flatAnswers[questionId] = single
+                hasAnswer = true
+            } else {
+                hasAnswer = false
+                if !demographicIds.contains(questionId) {
+                    flatAnswers[questionId] = FieldValue.delete()
+                    preferredAnswers[questionId] = FieldValue.delete()
+                }
             }
-            if !record.preferredAnswers.isEmpty {
+            if hasAnswer, !record.preferredAnswers.isEmpty {
                 preferredAnswers[questionId] = record.preferredAnswers
             }
             importance[questionId] = record.importance
-            if record.dealbreaker {
-                dealbreakers[questionId] = true
-            }
+            dealbreakers[questionId] = record.dealbreaker && hasAnswer
         }
 
         let existingSnap = try await db.collection("quizProgress").document(uid).getDocument()
@@ -722,12 +735,14 @@ final class RidgitsFirebaseClient {
         title: String,
         questions: [RidgitQuestion],
         profile: RidgitsUserProfile,
+        backdrop: String? = nil,
+        about: String? = nil,
         activeSlotLimit: Int? = nil
     ) async throws -> RidgitChallenge {
         let docRef = id.map { db.collection("ridgits").document($0) } ?? db.collection("ridgits").document()
         let isNew = id == nil
         let shareableLink = RidgitsAppLinks.ridgitURL(id: docRef.documentID).absoluteString
-        let payload: [String: Any] = [
+        var payload: [String: Any] = [
             "title": title,
             "userId": userId,
             "questions": questions.map { $0.firestorePayload() },
@@ -735,6 +750,9 @@ final class RidgitsFirebaseClient {
             "shareableLink": shareableLink,
             "createdAt": FieldValue.serverTimestamp(),
         ]
+        if let backdrop { payload["backdrop"] = backdrop }
+        // An empty string is written too, so clearing the description sticks through the merge.
+        if let about { payload["description"] = about }
         try await docRef.setData(payload, merge: true)
         if isNew, let activeSlotLimit {
             try await addActiveRidgitId(uid: userId, ridgitId: docRef.documentID, limit: activeSlotLimit)

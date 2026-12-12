@@ -16,6 +16,9 @@ struct MatchProfileView: View {
     @State private var isLoadingProfile = true
     @State private var viewerHasCompletedQuiz = false
     @State private var unlockedSocialInfo: RidgitsSocialInfo?
+    @State private var quizRidgitId: String?
+    @State private var isFindingQuiz = false
+    @State private var showNoQuizAlert = false
 
     private var sentPoke: Bool {
         pokeInbox.sentPokeIdsByUser[match.userId] != nil
@@ -32,13 +35,11 @@ struct MatchProfileView: View {
                     compatibilitySection
                 }
                 aboutSection
-                if !displayInterests.isEmpty {
-                    interestsSection
-                }
-                socialInfoSection
+                detailsSection
                 if !displayAspirations.isEmpty {
                     aspirationsSection
                 }
+                socialInfoSection
                 actionButtons
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -52,6 +53,46 @@ struct MatchProfileView: View {
             await loadProfile()
             await messagingViewModel.prefetchConversationStatus(for: [match.userId])
         }
+        .sheet(isPresented: Binding(
+            get: { quizRidgitId != nil },
+            set: { if !$0 { quizRidgitId = nil } }
+        )) {
+            if let quizRidgitId {
+                NavigationStack {
+                    RidgitQuizView(ridgitId: quizRidgitId)
+                        .toolbar {
+                            ToolbarItem(placement: .topBarTrailing) {
+                                Button("Done") { self.quizRidgitId = nil }
+                            }
+                        }
+                }
+            }
+        }
+        .alert("No quiz yet", isPresented: $showNoQuizAlert) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("\(match.displayFirstName) hasn't made a Ridgit quiz yet.")
+        }
+    }
+
+    private func openQuiz() async {
+        if let ridgitId = match.activeRidgitId {
+            quizRidgitId = ridgitId
+            return
+        }
+        guard !isFindingQuiz else { return }
+        isFindingQuiz = true
+        defer { isFindingQuiz = false }
+        let ridgits = await RidgitsFirebaseClient.shared.fetchRidgits(userId: match.userId, policy: .cacheFirst)
+        if let ridgitId = ridgits.first?.id {
+            quizRidgitId = ridgitId
+        } else {
+            showNoQuizAlert = true
+        }
+    }
+
+    private var isPhotoVerified: Bool {
+        match.isProfilePhotoVerified || (profile?.profilePhotoVerified == true)
     }
 
     private var displayAbout: String {
@@ -73,16 +114,45 @@ struct MatchProfileView: View {
 
     private var heroSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            RidgitsCachedProfileImage(remoteURL: match.image.isEmpty ? nil : match.image) {
-                RidgitsColors.border
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: 280)
-            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.lg))
-            .ridgitsProfilePhotoVerifiedOverlay(
-                show: match.isProfilePhotoVerified || (profile?.profilePhotoVerified == true),
-                size: 28
-            )
+            Color.clear
+                .aspectRatio(4.0 / 5.0, contentMode: .fit)
+                .overlay {
+                    RidgitsCachedProfileImage(remoteURL: match.image.isEmpty ? nil : match.image) {
+                        RidgitsColors.hoverSurface
+                    }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
+                .accessibilityElement()
+                .accessibilityLabel("\(match.displayFirstName)'s photo")
+                // The verified badge sits top-right so it stays clear of the buttons below.
+                .overlay(alignment: .topTrailing) {
+                    if isPhotoVerified, RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
+                        RidgitsPhotoVerifiedBadge(size: 28)
+                            .background(Circle().fill(RidgitsColors.surface))
+                            .padding(12)
+                    }
+                }
+                // Same quiz and poke buttons, in the same corner, as the cards on the Matches page.
+                .overlay(alignment: .bottomTrailing) {
+                    HStack(spacing: 10) {
+                        MatchCardPhotoButton(
+                            systemImage: "questionmark.bubble.fill",
+                            label: "Take \(match.displayFirstName)'s quiz",
+                            action: { Task { await openQuiz() } }
+                        )
+                        if !messagingViewModel.messagingIsExpired(for: match) {
+                            MatchCardPhotoButton(
+                                systemImage: sentPoke ? "hand.point.right.fill" : "hand.point.right",
+                                label: sentPoke
+                                    ? "Poked \(match.displayFirstName). Delete poke"
+                                    : "Poke \(match.displayFirstName)",
+                                tint: sentPoke ? RidgitsColors.pokeOrange : RidgitsColors.textHeadline,
+                                action: sentPoke ? onUnpoke : onPoke
+                            )
+                        }
+                    }
+                    .padding(12)
+                }
 
             HStack(spacing: 8) {
                 Text(match.displayFirstName)
@@ -92,7 +162,7 @@ struct MatchProfileView: View {
                     .minimumScaleFactor(0.85)
                 RidgitsProfileTrustBadges(
                     subscriptionTier: match.subscriptionTier,
-                    profilePhotoVerified: match.isProfilePhotoVerified || (profile?.profilePhotoVerified == true),
+                    profilePhotoVerified: isPhotoVerified,
                     showPhotoVerified: false,
                     badgeSize: 18
                 )
@@ -102,17 +172,6 @@ struct MatchProfileView: View {
                 }
             }
 
-            if let miles = match.distanceMiles {
-                Text(String(format: "%.0f mi away · %@", miles, match.location))
-                    .font(RidgitsTypography.body(14))
-                    .foregroundStyle(RidgitsColors.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            } else if !match.location.isEmpty {
-                Text(match.location)
-                    .font(RidgitsTypography.body(14))
-                    .foregroundStyle(RidgitsColors.textSecondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
         }
     }
 
@@ -140,138 +199,139 @@ struct MatchProfileView: View {
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
             } else if !displayAbout.isEmpty {
-                profileTextSection(title: "About", body: displayAbout)
-            }
-        }
-    }
-
-    private var interestsSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            sectionBadge("Interests")
-            FlowLayout(spacing: 8) {
-                ForEach(displayInterests, id: \.self) { interest in
-                    Text(interest)
-                        .font(RidgitsTypography.caption(12))
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 7)
-                        .background(RidgitsColors.ctaBlack)
-                        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.sm))
-                }
+                RidgitsStatementCard(label: "About \(match.displayFirstName)", text: displayAbout)
             }
         }
     }
 
     private var aspirationsSection: some View {
-        profileTextSection(title: "Aspirations", body: displayAspirations)
+        RidgitsStatementCard(label: "What \(match.displayFirstName) is working toward", text: displayAspirations)
+    }
+
+    private struct ProfileDetail: Identifiable {
+        let id: String
+        let systemImage: String
+        let title: String
+        var detail: String? = nil
+    }
+
+    private var profileDetails: [ProfileDetail] {
+        var rows: [ProfileDetail] = []
+        if let age = profile?.age, age > 0 {
+            rows.append(ProfileDetail(id: "age", systemImage: "birthday.cake", title: "\(age)"))
+        }
+        // Distance only: the city is not shown.
+        if let miles = match.distanceMiles {
+            rows.append(ProfileDetail(
+                id: "distance",
+                systemImage: "mappin.and.ellipse",
+                title: String(format: "%.0f mi away", miles)
+            ))
+        }
+        return rows
+    }
+
+    /// Facts about the person as an icon list, with interests as the last row.
+    @ViewBuilder
+    private var detailsSection: some View {
+        let rows = profileDetails
+        if !rows.isEmpty || !displayInterests.isEmpty {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                    if index > 0 { RidgitsSectionDivider() }
+                    RidgitsDetailRow(systemImage: row.systemImage, title: row.title, detail: row.detail)
+                }
+                if !displayInterests.isEmpty {
+                    if !rows.isEmpty { RidgitsSectionDivider() }
+                    HStack(alignment: .top, spacing: 14) {
+                        Image(systemName: "tag")
+                            .font(.system(size: 17, weight: .regular))
+                            .foregroundStyle(RidgitsColors.textHeadline)
+                            .frame(width: 24, height: 30)
+                            .accessibilityHidden(true)
+                        RidgitsFlowLayout(spacing: 8) {
+                            ForEach(displayInterests, id: \.self) { interest in
+                                Text(interest)
+                                    .font(RidgitsTypography.label(13))
+                                    .foregroundStyle(RidgitsColors.textHeadline)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 7)
+                                    .background(RidgitsColors.hoverSurface)
+                                    .clipShape(Capsule())
+                            }
+                        }
+                    }
+                    .padding(.vertical, 14)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("Interests: \(displayInterests.joined(separator: ", "))")
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 6)
+            .background(RidgitsColors.surface)
+            .overlay(
+                RoundedRectangle(cornerRadius: RidgitsRadius.xl)
+                    .stroke(RidgitsColors.dashboardBorder, lineWidth: 1)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
+        }
     }
 
     @ViewBuilder
     private var socialInfoSection: some View {
-        if isLoadingProfile {
-            EmptyView()
-        } else if let unlockedSocialInfo, !unlockedSocialInfo.isEmpty {
-            profileTextSection(title: "Social", body: unlockedSocialInfo.displayText)
-        } else {
-            VStack(alignment: .leading, spacing: 8) {
-                sectionBadge("Social")
-                Text(
-                    viewerHasCompletedQuiz
-                        ? "Instagram and TikTok unlock when you both pass each other's Ridgit quiz."
-                        : "Complete your Ridgits quiz, then pass each other's Ridgit quiz to unlock social handles."
-                )
-                    .font(RidgitsTypography.body(14))
-                    .foregroundStyle(RidgitsColors.textSecondary)
-                    .lineSpacing(3)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-    }
-
-    private var actionButtons: some View {
-        Group {
-            if RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
-                messagingActionButtons
-            } else {
-                pokeOnlyActionButtons
-            }
-        }
-        .padding(.top, 4)
-    }
-
-    private var messagingActionButtons: some View {
-        HStack(spacing: 10) {
-            if let closedLabel = messagingViewModel.messagingClosedLabel(for: match) {
-                Text(closedLabel)
-                    .font(RidgitsTypography.label(14))
-                    .foregroundStyle(RidgitsColors.textMuted)
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 48)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: RidgitsRadius.md)
-                            .stroke(RidgitsColors.border, lineWidth: 1)
+        if !isLoadingProfile {
+            Group {
+                if let unlockedSocialInfo, !unlockedSocialInfo.isEmpty {
+                    RidgitsDetailRow(
+                        systemImage: "at",
+                        title: "Social",
+                        detail: unlockedSocialInfo.displayText
                     )
-                    .accessibilityLabel("Conversation \(closedLabel.lowercased())")
-            } else {
-                RidgitsPrimaryButton(title: "Message") {
-                    onMessage()
-                    dismiss()
+                } else {
+                    RidgitsDetailRow(
+                        systemImage: "lock",
+                        title: "Social handles are locked",
+                        detail: viewerHasCompletedQuiz
+                            ? "Instagram and TikTok unlock when you both pass each other's Ridgit quiz."
+                            : "Complete your Ridgits quiz, then pass each other's Ridgit quiz to unlock social handles."
+                    )
                 }
             }
-            if !messagingViewModel.messagingIsExpired(for: match) {
-                pokeActionButton
-                    .frame(maxWidth: .infinity)
-            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 6)
+            .background(RidgitsColors.surface)
+            .overlay(
+                RoundedRectangle(cornerRadius: RidgitsRadius.xl)
+                    .stroke(RidgitsColors.dashboardBorder, lineWidth: 1)
+            )
+            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
         }
     }
 
-    private var pokeOnlyActionButtons: some View {
-        HStack(spacing: 10) {
-            pokeActionButton
-            Spacer(minLength: 0)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
+    /// Poke and quiz live on the photo; only messaging keeps a button down here.
     @ViewBuilder
-    private var pokeActionButton: some View {
-        if sentPoke {
-            Button("Poked") {
-                onUnpoke()
+    private var actionButtons: some View {
+        if RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
+            Group {
+                if let closedLabel = messagingViewModel.messagingClosedLabel(for: match) {
+                    Text(closedLabel)
+                        .font(RidgitsTypography.label(14))
+                        .foregroundStyle(RidgitsColors.textMuted)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 48)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: RidgitsRadius.md)
+                                .stroke(RidgitsColors.border, lineWidth: 1)
+                        )
+                        .accessibilityLabel("Conversation \(closedLabel.lowercased())")
+                } else {
+                    RidgitsPrimaryButton(title: "Message") {
+                        onMessage()
+                        dismiss()
+                    }
+                }
             }
-            .font(RidgitsTypography.label(14))
-            .foregroundStyle(RidgitsColors.textMuted)
-            .padding(.horizontal, 24)
-            .frame(height: 48)
-            .overlay(
-                RoundedRectangle(cornerRadius: RidgitsRadius.md)
-                    .stroke(RidgitsColors.border, lineWidth: 1)
-            )
-        } else {
-            Button("Poke") {
-                onPoke()
-            }
-            .font(RidgitsTypography.label(14))
-            .foregroundStyle(RidgitsColors.textHeadline)
-            .padding(.horizontal, 24)
-            .frame(height: 48)
-            .overlay(
-                RoundedRectangle(cornerRadius: RidgitsRadius.md)
-                    .stroke(RidgitsColors.border, lineWidth: 1)
-            )
-        }
-    }
-
-    private func profileTextSection(title: String, body: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            sectionBadge(title)
-            Text(body)
-                .font(RidgitsTypography.body(14))
-                .foregroundStyle(RidgitsColors.textSecondary)
-                .lineSpacing(3)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 4)
         }
     }
 
@@ -306,19 +366,6 @@ struct MatchProfileView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func sectionBadge(_ title: String) -> some View {
-        Text(title.uppercased())
-            .font(RidgitsTypography.sectionLabel(11))
-            .foregroundStyle(RidgitsColors.textSecondary)
-            .tracking(0.8)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .overlay(
-                RoundedRectangle(cornerRadius: RidgitsRadius.sm)
-                    .stroke(RidgitsColors.border, lineWidth: 1)
-            )
-    }
-
     @MainActor
     private func loadProfile() async {
         isLoadingProfile = true
@@ -348,7 +395,7 @@ struct MatchProfileView: View {
     }
 }
 
-private struct FlowLayout: Layout {
+struct RidgitsFlowLayout: Layout {
     var spacing: CGFloat = 8
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {

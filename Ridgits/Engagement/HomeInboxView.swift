@@ -122,7 +122,7 @@ struct HomeInboxView: View {
                 Section {
                     if !newQuizPasses.isEmpty {
                         quizUnlockHint
-                            .listRowBackground(Color(hex: 0xF5F3FF))
+                            .listRowBackground(RidgitsTile.stone)
                             .listRowInsets(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 16))
                             .listRowSeparator(.hidden)
                     }
@@ -249,21 +249,10 @@ struct HomeInboxView: View {
 
     // MARK: - Header
 
+    /// The page's title over a photograph, with the unread count as a chip, then the filter.
     private var inboxPageHeader: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Inbox")
-                    .font(.system(size: 28, weight: .bold))
-                    .foregroundStyle(RidgitsColors.textHeadline)
-
-                Spacer(minLength: 8)
-
-                if pokeInbox.unseenCount > 0 {
-                    Text("\(pokeInbox.unseenCount) new")
-                        .font(RidgitsTypography.label(13))
-                        .foregroundStyle(RidgitsColors.destructive)
-                }
-            }
+            inboxHero
 
             if hasAnyActivity {
                 Picker("Filter", selection: $filter) {
@@ -276,28 +265,63 @@ struct HomeInboxView: View {
         }
     }
 
+    /// Plain page title, the same as the Ridgits and Peer support pages, with one line under it.
+    private var inboxHero: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text("Inbox")
+                    .font(RidgitsTypography.display(34))
+                    .foregroundStyle(RidgitsColors.textHeadline)
+                    .accessibilityAddTraits(.isHeader)
+                if pokeInbox.unseenCount > 0 {
+                    Text("\(pokeInbox.unseenCount) new")
+                        .font(RidgitsFont.font(13, .medium))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(RidgitsTile.ink, in: Capsule())
+                }
+            }
+            Text("Pokes and quiz passes")
+                .font(RidgitsTypography.body(15))
+                .foregroundStyle(RidgitsColors.textSecondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.bottom, 2)
+    }
+
     // MARK: - Empty states
 
     private var emptyState: some View {
-        VStack(spacing: 16) {
-            Spacer(minLength: 0)
-            Image(systemName: "tray")
-                .font(.system(size: 44, weight: .light))
-                .foregroundStyle(RidgitsColors.textMuted)
-
-            VStack(spacing: 6) {
-                Text("No activity yet")
-                    .font(RidgitsTypography.headline(17))
+        VStack(alignment: .leading, spacing: 16) {
+            inboxHero
+            // A white card with the tray icon, so an empty Inbox still looks like the rest of the app.
+            HStack(alignment: .center, spacing: 14) {
+                Image(systemName: "tray")
+                    .font(.system(size: 18, weight: .regular))
                     .foregroundStyle(RidgitsColors.textHeadline)
-                Text("When someone pokes you or passes your quiz, it shows up here.")
-                    .font(RidgitsTypography.body(15))
-                    .foregroundStyle(RidgitsColors.textSecondary)
-                    .multilineTextAlignment(.center)
+                    .frame(width: 44, height: 44)
+                    .background(RidgitsTile.stone, in: Circle())
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Nothing yet")
+                        .font(RidgitsFont.font(17, .medium))
+                        .foregroundStyle(RidgitsColors.textHeadline)
+                    Text("Pokes and quiz passes show up here.")
+                        .font(RidgitsTypography.body(15))
+                        .foregroundStyle(RidgitsColors.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
             }
+            .padding(16)
+            .ridgitsHomeCard()
+            .accessibilityElement(children: .combine)
             Spacer(minLength: 0)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.horizontal, 32)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
     }
 
     private var filteredEmptyState: some View {
@@ -324,21 +348,21 @@ struct HomeInboxView: View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: "puzzlepiece.extension.fill")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color(hex: 0x7C3AED))
-                .frame(width: 28, height: 28)
-                .background(Color(hex: 0xEDE9FE))
+                .foregroundStyle(.white)
+                .frame(width: 30, height: 30)
+                .background(RidgitsTile.ink)
                 .clipShape(Circle())
 
-            Text("Pass each other's Ridgit quiz to unlock Instagram or TikTok in the app.")
-                .font(RidgitsTypography.caption(12))
-                .foregroundStyle(Color(hex: 0x5B21B6))
+            Text("Pass each other's quiz to unlock socials.")
+                .font(RidgitsTypography.body(15))
+                .foregroundStyle(RidgitsColors.textHeadline)
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
 
     private func sectionLabel(_ title: String) -> some View {
         Text(title)
-            .font(RidgitsTypography.label(12))
+            .font(RidgitsTypography.label(15))
             .foregroundStyle(RidgitsColors.textSecondary)
             .textCase(nil)
             .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 4, trailing: 0))

@@ -25,13 +25,22 @@ struct RidgitsNavLogoView: View {
     let membershipTier: RidgitsSubscriptionTier
     let isMembershipActive: Bool
     var size: CGFloat = 22
+    /// Use the white mark when the bar behind it is dark.
+    var onDarkBackground = false
 
     var body: some View {
-        RidgitsLogoView.onLight(size: size)
+        Group {
+            if onDarkBackground {
+                RidgitsLogoView.onDark(size: size)
+            } else {
+                RidgitsLogoView.onLight(size: size)
+            }
+        }
             .overlay(alignment: .bottomTrailing) {
                 if let badgeTier {
+                    // No backing disc: a white circle behind the scalloped seal showed as white
+                    // spots around its edge once anything dark scrolled under the bar.
                     RidgitsVerifiedBadge(tier: badgeTier, size: badgeSize)
-                        .background(Circle().fill(RidgitsColors.surface))
                         .offset(x: 5, y: 5)
                 }
             }
@@ -53,5 +62,37 @@ struct RidgitsNavLogoView: View {
             return "Ridgits, \(badgeTier.displayName) subscriber"
         }
         return "Ridgits"
+    }
+}
+
+
+/// Puts the Ridgits logo, with the member's badge, in the centre of the navigation bar: the same
+/// top of page on every tab.
+struct RidgitsLogoNavBar: ViewModifier {
+    var enabled = true
+    @EnvironmentObject private var ridgitsStore: RidgitsStore
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar(.visible, for: .navigationBar)
+                .toolbar {
+                    ToolbarItem(placement: .principal) {
+                        RidgitsNavLogoView(
+                            membershipTier: ridgitsStore.membershipTier,
+                            isMembershipActive: ridgitsStore.isMembershipActive
+                        )
+                    }
+                }
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    func ridgitsLogoNavBar() -> some View {
+        modifier(RidgitsLogoNavBar())
     }
 }

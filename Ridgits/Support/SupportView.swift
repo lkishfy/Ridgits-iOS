@@ -17,6 +17,8 @@ struct SupportView: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(alignment: .leading, spacing: 20) {
+                header
+
                 if store.coachSchedule != nil {
                     Picker("Side", selection: $consultantMode) {
                         Text("Consultant").tag(true)
@@ -50,7 +52,6 @@ struct SupportView: View {
         .coordinateSpace(name: "ridgitsTabScroll")
         .background(RidgitsColors.feedBackground)
         .toolbar(.hidden, for: .navigationBar)
-        .safeAreaInset(edge: .top, spacing: 0) { header }
         .task {
             store.attach(ridgitsStore)
             await store.loadIfNeeded()
@@ -110,25 +111,23 @@ struct SupportView: View {
                             }
                         )
                     }
-
-                    Text("You talk live with a real person, not an AI. This is peer support, not therapy. Calls are private, audio only, and happen here in the app. They are recorded and transcribed. You pay when you book; calls can be rescheduled for free but not refunded.")
-                        .font(RidgitsTypography.caption(12))
-                        .foregroundStyle(RidgitsColors.textMuted)
-                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
     }
 
-    /// Pinned title in the navigation bar's place, left aligned.
+    /// Plain page title, the same as the Ridgits page, with one line saying what this is.
     private var header: some View {
-        Text("Situationship Support")
-            .font(RidgitsTypography.headline(22))
-            .foregroundStyle(RidgitsColors.textHeadline)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
-            .padding(.bottom, 10)
-            .background(RidgitsColors.feedBackground)
-            .accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Peer support")
+                .font(RidgitsTypography.display(34))
+                .foregroundStyle(RidgitsColors.textHeadline)
+                .accessibilityAddTraits(.isHeader)
+            Text("Talk live with a real person about dating and relationships.")
+                .font(RidgitsTypography.body(15))
+                .foregroundStyle(RidgitsColors.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.bottom, 2)
     }
 
     @ViewBuilder
@@ -731,7 +730,7 @@ struct SupportCoachAvatar: View {
             Color(hex: coach.avatarBackgroundHex)
                 .overlay(
                     Text(coach.initial)
-                        .font(.system(size: size * 0.42, weight: .semibold))
+                        .font(RidgitsFont.font(size * 0.42, .semibold))
                         .foregroundStyle(Color(hex: coach.avatarForegroundHex))
                 )
         }

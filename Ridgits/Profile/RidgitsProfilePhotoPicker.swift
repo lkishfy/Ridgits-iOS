@@ -39,6 +39,7 @@ struct RidgitsProfilePhotoPicker: View {
                     RoundedRectangle(cornerRadius: RidgitsRadius.md)
                         .stroke(RidgitsColors.border, lineWidth: 1)
                 )
+                .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
             }
             .buttonStyle(RidgitsHapticPlainButtonStyle())
             .disabled(isUploading)

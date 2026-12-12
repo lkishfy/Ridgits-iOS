@@ -77,6 +77,21 @@ final class RidgitsTabBarScrollState: ObservableObject {
     }
 }
 
+/// A full-screen page (the Ridgit quiz) sets this to take the floating tab bar off screen.
+struct RidgitsHidesTabBarPreferenceKey: PreferenceKey {
+    static var defaultValue = false
+
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = value || nextValue()
+    }
+}
+
+extension View {
+    func ridgitsHidesTabBar() -> some View {
+        preference(key: RidgitsHidesTabBarPreferenceKey.self, value: true)
+    }
+}
+
 private struct RidgitsScrollOffsetPreferenceKey: PreferenceKey {
     static var defaultValue: CGFloat = 0
 
@@ -224,8 +239,14 @@ struct RidgitsGlassTabBar: View {
     @ViewBuilder
     private func tabIcon(_ tab: RidgitsTab, isSelected: Bool) -> some View {
         if tab.usesLogo {
-            RidgitsLogoView.onLight(size: iconSize + 2)
-                .opacity(isSelected ? 1 : 0.65)
+            // Drawn as a tinted shape in the same colours as the system icons, so on glass over
+            // a dark photo it turns light with them instead of staying black.
+            Image("RidgitsLogo")
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: iconSize + 2, height: iconSize + 2)
+                .foregroundStyle(isSelected ? Color.primary : Color.secondary)
                 .scaleEffect(isSelected ? 1.06 : 1)
                 .animation(Self.tabSwitchAnimation, value: isSelected)
         } else if tab == .profile, let profileImageURL, !profileImageURL.isEmpty {
@@ -302,7 +323,7 @@ private extension View {
                         .offset(x: 6, y: -6)
                 case .numbered:
                     Text(count > 99 ? "99+" : "\(count)")
-                        .font(.system(size: 9, weight: .bold))
+                        .font(RidgitsFont.font(9, .bold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, count > 9 ? 3 : 0)
                         .frame(minWidth: 14, minHeight: 14)

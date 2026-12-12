@@ -79,6 +79,11 @@ struct RidgitsUserProfile: Identifiable, Equatable, Codable {
             || !location.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    /// A platform and a handle are both set. Required to save a profile.
+    var hasSocialHandle: Bool {
+        socialPlatform != nil && !socialHandle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     var socialInfo: RidgitsSocialInfo {
         RidgitsSocialInfo(platform: socialPlatform, handle: socialHandle)
     }
@@ -206,6 +211,11 @@ struct RidgitChallenge: Identifiable, Equatable, Codable {
     var profile: RidgitsUserProfile
     var shareableLink: String?
     var createdAt: Date?
+    /// The backdrop its creator chose (a `RidgitBackdrop` id). Nil for Ridgits made before this
+    /// existed, which get one picked for them.
+    var backdrop: String? = nil
+    /// A line the creator wrote about this Ridgit, shown on its cover. Nil when they left it blank.
+    var about: String? = nil
 
     static func from(id: String, data: [String: Any]) -> RidgitChallenge? {
         guard let userId = data["userId"] as? String else { return nil }
@@ -220,7 +230,12 @@ struct RidgitChallenge: Identifiable, Equatable, Codable {
             questions: questions,
             profile: RidgitsUserProfile.from(uid: userId, data: profileData),
             shareableLink: data["shareableLink"] as? String,
-            createdAt: (data["createdAt"] as? Timestamp)?.ridgitsDate
+            createdAt: (data["createdAt"] as? Timestamp)?.ridgitsDate,
+            backdrop: data["backdrop"] as? String,
+            about: (data["description"] as? String).flatMap { text in
+                let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                return trimmed.isEmpty ? nil : trimmed
+            }
         )
     }
 
@@ -246,6 +261,9 @@ struct RidgitsMatch: Identifiable, Equatable, Codable, Hashable {
     let profilePhotoVerified: Bool?
     /// The first active Ridgit ID for this user, if they have one. Nil means no quiz created yet.
     let activeRidgitId: String?
+    /// Optional so match lists saved before these existed still load.
+    var interests: [String]? = nil
+    var age: Int? = nil
 
     var isProfilePhotoVerified: Bool {
         profilePhotoVerified == true
@@ -264,7 +282,9 @@ struct RidgitsMatch: Identifiable, Equatable, Codable, Hashable {
             about: about,
             subscriptionTier: subscriptionTier,
             profilePhotoVerified: profilePhotoVerified,
-            activeRidgitId: activeRidgitId
+            activeRidgitId: activeRidgitId,
+            interests: interests,
+            age: age
         )
     }
 
@@ -281,7 +301,9 @@ struct RidgitsMatch: Identifiable, Equatable, Codable, Hashable {
             about: about,
             subscriptionTier: subscriptionTier,
             profilePhotoVerified: profilePhotoVerified,
-            activeRidgitId: id
+            activeRidgitId: id,
+            interests: interests,
+            age: age
         )
     }
 
@@ -298,7 +320,9 @@ struct RidgitsMatch: Identifiable, Equatable, Codable, Hashable {
             about: about,
             subscriptionTier: subscriptionTier,
             profilePhotoVerified: profilePhotoVerified,
-            activeRidgitId: activeRidgitId
+            activeRidgitId: activeRidgitId,
+            interests: interests,
+            age: age
         )
     }
 }
@@ -753,7 +777,11 @@ extension RidgitsMatch {
                 plan: dict["subscriptionPlan"] as? String
             ),
             profilePhotoVerified: dict["profilePhotoVerified"] as? Bool,
-            activeRidgitId: activeRidgitId
+            activeRidgitId: activeRidgitId,
+            interests: (dict["interests"] as? [String])?
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty },
+            age: (dict["age"] as? NSNumber)?.intValue
         )
     }
 
@@ -789,5 +817,42 @@ extension RidgitsMatch {
         default:
             return nil
         }
+    }
+}
+
+/// The photographs a Ridgit quiz can be set against. The id is what gets saved, so ids must not
+/// change; the image behind an id can.
+struct RidgitBackdrop: Identifiable, Equatable {
+    let id: String
+    let imageName: String
+
+    /// All dark enough to carry white text.
+    static let all: [RidgitBackdrop] = [
+        RidgitBackdrop(id: "lights", imageName: "AmbientLights"),
+        RidgitBackdrop(id: "ember", imageName: "AmbientEmber"),
+        RidgitBackdrop(id: "prism", imageName: "AmbientPrism"),
+        RidgitBackdrop(id: "aurora", imageName: "AmbientAurora"),
+        RidgitBackdrop(id: "plum", imageName: "AmbientPlum"),
+        RidgitBackdrop(id: "street", imageName: "AmbientStreet"),
+        RidgitBackdrop(id: "city", imageName: "AmbientCity"),
+        RidgitBackdrop(id: "iris", imageName: "AmbientIris"),
+        RidgitBackdrop(id: "hand", imageName: "AmbientHand"),
+        RidgitBackdrop(id: "silhouette", imageName: "AmbientSilhouette"),
+    ]
+
+    /// The saved choice, or, for a Ridgit with none, one picked from its id so the same Ridgit
+    /// always gets the same backdrop on every device.
+    static func resolve(saved: String?, ridgitId: String) -> RidgitBackdrop {
+        if let saved, let match = all.first(where: { $0.id == saved }) {
+            return match
+        }
+        let seed = ridgitId.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0x7FFFFFFF }
+        return all[seed % all.count]
+    }
+}
+
+extension RidgitChallenge {
+    var resolvedBackdrop: RidgitBackdrop {
+        RidgitBackdrop.resolve(saved: backdrop, ridgitId: id)
     }
 }

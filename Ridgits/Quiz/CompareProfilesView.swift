@@ -53,6 +53,7 @@ struct CompareProfilesView: View {
                     RoundedRectangle(cornerRadius: RidgitsRadius.md)
                         .stroke(RidgitsColors.border, lineWidth: 1)
                 )
+                .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
 
             if let errorMessage {
                 Text(errorMessage)
@@ -82,7 +83,7 @@ struct CompareProfilesView: View {
                         .foregroundStyle(RidgitsColors.textSecondary)
                         .tracking(0.8)
                     Text("\(result.scores.overall)%")
-                        .font(.system(size: 48, weight: .semibold))
+                        .font(RidgitsFont.font(48, .semibold))
                         .foregroundStyle(RidgitsColors.textHeadline)
                     Text("with \(result.otherArchetypeName)")
                         .font(RidgitsTypography.body(14))

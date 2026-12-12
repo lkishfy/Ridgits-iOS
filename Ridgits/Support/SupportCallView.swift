@@ -140,7 +140,7 @@ struct SupportCallView: View {
                 Color(hex: target.avatarBackgroundHex)
                     .overlay(
                         Text(target.initial)
-                            .font(.system(size: 56, weight: .semibold))
+                            .font(RidgitsFont.font(56, .semibold))
                             .foregroundStyle(Color(hex: target.avatarForegroundHex))
                     )
             }

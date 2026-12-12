@@ -106,17 +106,17 @@ enum RidgitsSubscriptionCatalog {
         case .plus:
             return RidgitsSubscriptionFeature(
                 title: "10 mi",
-                detail: "Ridgits+ unlocks nearby search from 10–150 miles"
+                detail: "Ridgits+ unlocks nearby search from 10–250 miles"
             )
         case .premium:
             return RidgitsSubscriptionFeature(
                 title: "Metro",
-                detail: "Unlocks same-metro search (0 mi) plus 10–150 miles"
+                detail: "Unlocks same-metro search (0 mi) plus 10–250 miles"
             )
         case .ultra, .ultimate:
             return RidgitsSubscriptionFeature(
                 title: "Metro",
-                detail: "Full 0–150 mile range including metro search"
+                detail: "Full 0–250 mile range including metro search"
             )
         default:
             return RidgitsSubscriptionFeature(title: "Nearby matches")
@@ -245,7 +245,7 @@ enum RidgitsSubscriptionCatalog {
         case .ultimate:
             return [
                 RidgitsSubscriptionFeature(
-                    title: "1 Situationship Support call every month",
+                    title: "1 Peer support call every month",
                     detail: "A 30-minute call with a real person, included each month (\(SupportSession.priceLabel) on its own)"
                 ),
                 RidgitsSubscriptionFeature(title: "Everything in Ultra"),

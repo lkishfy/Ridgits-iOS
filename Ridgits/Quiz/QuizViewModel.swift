@@ -238,15 +238,16 @@ final class QuizViewModel: ObservableObject {
     }
 
     func isSelected(_ value: Int, for question: QuizQuestion) -> Bool {
-        guard let record = answers[question.id] else { return false }
-        if isMultiSelectActive(for: question) || question.multiSelect {
-            return (record.answers ?? []).contains(value)
-        }
-        return record.answer == value
+        QuizCatalog.selectedOptionValues(from: answers[question.id]).contains(value)
     }
 
+    /// Multi-select is on for questions built that way, for questions already holding several
+    /// answers, and for a question the person switched on while a pass is still available.
+    /// Once the passes run out, a switched-on question with one answer goes back to single-select.
     func isMultiSelectActive(for question: QuizQuestion) -> Bool {
-        question.multiSelect || activeMultiSelect.contains(question.id) || (answers[question.id]?.answers?.count ?? 0) > 1
+        if question.multiSelect { return true }
+        if QuizCatalog.selectedOptionValues(from: answers[question.id]).count > 1 { return true }
+        return activeMultiSelect.contains(question.id) && freePassesRemaining > 0
     }
 
     func canActivateMultiSelect(for question: QuizQuestion) -> Bool {
@@ -256,10 +257,8 @@ final class QuizViewModel: ObservableObject {
     func activateMultiSelect(for question: QuizQuestion) {
         guard canActivateMultiSelect(for: question) else { return }
         activeMultiSelect.insert(question.id)
-        if var record = answers[question.id], let single = record.answer, (record.answers ?? []).isEmpty {
-            record.answers = [single]
-            record.answer = nil
-            answers[question.id] = record
+        if let record = answers[question.id] {
+            answers[question.id] = QuizAnswerLogic.convertingToMulti(record)
         }
     }
 
@@ -270,13 +269,7 @@ final class QuizViewModel: ObservableObject {
     }
 
     func toggleDealbreaker(for question: QuizQuestion) {
-        var record = answers[question.id] ?? QuizAnswerRecord(
-            preferredAnswers: [],
-            importance: QuizImportance.somewhat.rawValue,
-            dealbreaker: false
-        )
-        record.dealbreaker.toggle()
-        answers[question.id] = record
+        answers[question.id] = QuizAnswerLogic.togglingDealbreaker(in: answers[question.id])
         dealbreakerEngaged.insert(question.id)
         Task { try? await persistProgress(completed: false) }
     }
@@ -284,36 +277,19 @@ final class QuizViewModel: ObservableObject {
     func recordAnswer(optionValue: Int) {
         RidgitsHaptics.play(.selection)
         let question = currentQuestion
-        if isMultiSelectActive(for: question) || question.multiSelect {
-            var record = answers[question.id] ?? QuizAnswerRecord(
-                preferredAnswers: [],
-                importance: QuizImportance.somewhat.rawValue,
-                dealbreaker: false
-            )
-            var selected = Set(record.answers ?? (record.answer.map { [$0] } ?? []))
-            if selected.contains(optionValue) {
-                selected.remove(optionValue)
-            } else {
-                selected.insert(optionValue)
-            }
-            let sorted = Array(selected).sorted()
-            record.answers = sorted.isEmpty ? nil : sorted
-            record.answer = sorted.count == 1 ? sorted[0] : nil
-            if record.preferredAnswers.isEmpty {
-                record.preferredAnswers = sorted
-            }
+        if isMultiSelectActive(for: question) {
+            guard let record = QuizAnswerLogic.togglingMulti(
+                optionValue,
+                in: answers[question.id],
+                question: question,
+                passesRemaining: freePassesRemaining
+            ) else { return }
             answers[question.id] = record
             syncFreePasses()
             Task { try? await persistProgress(completed: false) }
         } else {
             let previousAnswer = answers[question.id]?.answer
-            let existingDealbreaker = answers[question.id]?.dealbreaker ?? false
-            answers[question.id] = QuizAnswerRecord(
-                answer: optionValue,
-                preferredAnswers: [optionValue],
-                importance: QuizImportance.somewhat.rawValue,
-                dealbreaker: existingDealbreaker
-            )
+            answers[question.id] = QuizAnswerLogic.selectingSingle(optionValue, in: answers[question.id])
             Task { try? await persistProgress(completed: false) }
             if previousAnswer != optionValue {
                 scheduleAutoAdvanceAfterSingleSelect()
@@ -357,21 +333,16 @@ final class QuizViewModel: ObservableObject {
     }
 
     func preparePreferenceDefaultsIfNeeded() {
-        guard var record = answers[currentQuestion.id], record.hasAnswer else { return }
-        if record.preferredAnswers.isEmpty {
-            if let multi = record.answers, !multi.isEmpty {
-                record.preferredAnswers = multi
-            } else if let single = record.answer {
-                record.preferredAnswers = [single]
-            }
-        }
-        answers[currentQuestion.id] = record
+        guard let record = answers[currentQuestion.id], record.hasAnswer else { return }
+        answers[currentQuestion.id] = QuizAnswerLogic.fillingPreferenceDefault(in: record)
     }
 
     func applyPreference(preferred: Set<Int>, importance: QuizImportance) {
-        guard var record = answers[currentQuestion.id], record.hasAnswer else { return }
-        record.preferredAnswers = Array(preferred).sorted()
-        record.importance = importance.rawValue
+        guard let record = QuizAnswerLogic.applyingPreference(
+            preferred: preferred,
+            importance: importance,
+            to: answers[currentQuestion.id]
+        ) else { return }
         answers[currentQuestion.id] = record
         Task { try? await persistProgress(completed: false) }
     }
@@ -411,11 +382,10 @@ final class QuizViewModel: ObservableObject {
     }
 
     var canAdvance: Bool {
-        guard let record = answers[currentQuestion.id] else { return mode == .modify }
-        if isMultiSelectActive(for: currentQuestion) || currentQuestion.multiSelect {
-            return !(record.answers ?? []).isEmpty
-        }
-        return record.answer != nil
+        // An unanswered question (including one cleared back to no answer, or one with only a
+        // dealbreaker set) can be passed over when modifying, never during onboarding.
+        if answers[currentQuestion.id]?.hasAnswer == true { return true }
+        return mode == .modify
     }
 
     func completeQuiz() async {
@@ -497,7 +467,7 @@ final class QuizViewModel: ObservableObject {
             : nil
         try await RidgitsFirebaseClient.shared.saveQuizProgress(
             uid: userId,
-            answers: answers,
+            answers: QuizAnswerLogic.recordsForSaving(answers),
             currentQuestion: poolPosition,
             freePassesRemaining: freePassesRemaining,
             completed: markCompleted,
@@ -527,11 +497,6 @@ final class QuizViewModel: ObservableObject {
     }
 
     private func syncFreePasses() {
-        let used = questions.filter { question in
-            !question.multiSelect &&
-            question.category != "Demographics" &&
-            (answers[question.id]?.answers?.count ?? 0) > 1
-        }.count
-        freePassesRemaining = max(0, 3 - used)
+        freePassesRemaining = QuizAnswerLogic.multiSelectPassesRemaining(answers: answers, questions: questions)
     }
 }

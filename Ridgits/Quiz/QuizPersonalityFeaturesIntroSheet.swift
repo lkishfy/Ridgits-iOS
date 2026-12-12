@@ -23,7 +23,7 @@ struct QuizPersonalityFeaturesIntroSheet: View {
                             QuizIntroFeatureChip(
                                 title: "Dealbreaker",
                                 systemImage: "exclamationmark.triangle.fill",
-                                activeColor: RidgitsColors.destructive
+                                activeColor: RidgitsTile.oxblood
                             )
                         },
                         body: "Mark a must-have. If a match answers differently, compatibility takes a bigger hit."
@@ -34,7 +34,7 @@ struct QuizPersonalityFeaturesIntroSheet: View {
                             QuizIntroFeatureChip(
                                 title: "Multi-select · 3 left",
                                 systemImage: "checklist",
-                                activeColor: Color(hex: 0xC2410C)
+                                activeColor: RidgitsTile.navy
                             )
                         },
                         body: "Choose more than one answer on up to three questions when more than one option fits."
@@ -86,19 +86,14 @@ private struct QuizIntroFeatureChip: View {
             Image(systemName: systemImage)
                 .font(.system(size: 12, weight: .semibold))
             Text(title)
-                .font(RidgitsTypography.label(12))
-                .tracking(0.4)
+                .font(RidgitsTypography.label(13))
                 .lineLimit(1)
         }
         .fixedSize(horizontal: true, vertical: false)
-        .foregroundStyle(activeColor)
+        .foregroundStyle(Color.white)
         .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .background(activeColor.opacity(0.1))
-        .overlay(
-            RoundedRectangle(cornerRadius: RidgitsRadius.md)
-                .stroke(activeColor, lineWidth: 2)
-        )
+        .frame(minHeight: 44)
+        .background(activeColor)
         .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
     }
 }
@@ -106,30 +101,24 @@ private struct QuizIntroFeatureChip: View {
 private struct QuizIdealAnswerPreviewBar: View {
     var body: some View {
         HStack(alignment: .center, spacing: 8) {
-            VStack(spacing: 2) {
-                Text("CHOOSE THEIR IDEAL ANSWER")
-                    .font(RidgitsTypography.label(11))
-                    .foregroundStyle(RidgitsColors.textHeadline)
-                    .tracking(0.35)
-                Text("OPTIONAL")
-                    .font(RidgitsTypography.caption(10))
-                    .foregroundStyle(RidgitsColors.textMuted)
-                    .tracking(0.35)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Choose their ideal answer")
+                    .font(RidgitsTypography.label(15))
+                    .foregroundStyle(RidgitsTile.ink)
+                Text("Optional")
+                    .font(RidgitsTypography.caption(13))
+                    .foregroundStyle(RidgitsTile.dim)
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxWidth: .infinity, alignment: .leading)
 
             Image(systemName: "chevron.up")
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(RidgitsColors.textMuted)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(RidgitsTile.ink)
         }
-        .padding(.vertical, 14)
+        .padding(.vertical, 10)
         .padding(.horizontal, 20)
         .frame(maxWidth: .infinity)
-        .background(Color(hex: 0xF0F0F0))
-        .overlay(
-            RoundedRectangle(cornerRadius: RidgitsRadius.md)
-                .stroke(Color(hex: 0x999999), lineWidth: 1)
-        )
+        .background(RidgitsTile.stone)
         .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
     }
 }

@@ -15,19 +15,14 @@ struct RidgitsPrimaryButton: View {
                         .tint(.white)
                 }
                 Text(title)
-                    .font(RidgitsTypography.label(15))
+                    .font(RidgitsFont.font(17, .medium))
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 48)
+            .frame(height: 54)
+            // The one primary action on a screen: a black pill. Disabled, it turns stone.
             .foregroundStyle(isDisabled ? RidgitsColors.textSecondary : .white)
-            .background(isDisabled ? RidgitsColors.hoverSurface : RidgitsColors.ctaBlack)
-            .overlay {
-                if isDisabled {
-                    RoundedRectangle(cornerRadius: RidgitsRadius.md)
-                        .stroke(RidgitsColors.border, lineWidth: 1)
-                }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
+            .background(isDisabled ? RidgitsTile.stone : RidgitsColors.ctaBlack)
+            .clipShape(Capsule())
         }
         .buttonStyle(RidgitsHapticPrimaryButtonStyle())
         .disabled(isDisabled || isLoading)
@@ -107,6 +102,7 @@ struct RidgitsSecondaryButton: View {
                     RoundedRectangle(cornerRadius: RidgitsRadius.md)
                         .stroke(RidgitsColors.border, lineWidth: 1)
                 )
+                .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
         }
         .buttonStyle(RidgitsHapticPlainButtonStyle())
     }
@@ -124,6 +120,145 @@ struct RidgitsCard<Content: View>: View {
                     .stroke(RidgitsColors.dashboardBorder, lineWidth: 1)
             )
             .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.lg))
+    }
+}
+
+/// Small bold label that names the block of the page below it.
+struct RidgitsSectionLabel: View {
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .font(RidgitsTypography.headline(20))
+            .foregroundStyle(RidgitsColors.textHeadline)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+extension View {
+    /// White rounded card used for each block on Home: no outline, lifted off the grey page by a soft shadow.
+    func ridgitsHomeCard() -> some View {
+        self
+            .background(RidgitsColors.surface)
+            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
+            .shadow(color: .black.opacity(0.05), radius: 10, y: 2)
+    }
+}
+
+/// A person's own words, set large under a small label ("About Heidi" / their bio).
+/// Short text is set biggest; longer text steps down so a full bio still reads comfortably.
+struct RidgitsStatementCard: View {
+    let label: String
+    let text: String
+    /// Caps the lines shown (for lists); nil shows everything.
+    var lineLimit: Int? = nil
+
+    private var textSize: CGFloat {
+        switch text.count {
+        case ..<70: return 28
+        case ..<160: return 24
+        default: return 20
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(label)
+                .font(RidgitsTypography.eyebrow(11))
+                .foregroundStyle(RidgitsColors.textSecondary)
+            Text(text)
+                .font(RidgitsTypography.display(textSize))
+                .foregroundStyle(RidgitsColors.textHeadline)
+                .lineSpacing(4)
+                .lineLimit(lineLimit)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 22)
+        .ridgitsHomeCard()
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// One fact about a person: an icon, the fact, and an optional line of detail.
+struct RidgitsDetailRow: View {
+    let systemImage: String
+    let title: String
+    var detail: String? = nil
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 14) {
+            Image(systemName: systemImage)
+                .font(.system(size: 17, weight: .regular))
+                .foregroundStyle(RidgitsColors.textHeadline)
+                .frame(width: 24, height: 22)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title)
+                    .font(RidgitsTypography.label(16))
+                    .foregroundStyle(RidgitsColors.textHeadline)
+                if let detail {
+                    Text(detail)
+                        .font(RidgitsTypography.body(14))
+                        .foregroundStyle(RidgitsColors.textSecondary)
+                        .lineSpacing(2)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 14)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Colour-coded status pill. Each status has one soft background and a darker text of the same hue.
+struct RidgitsStatusPill: View {
+    enum Tone {
+        case green
+        case amber
+        case purple
+        case grey
+
+        var background: Color {
+            switch self {
+            case .green: return Color(hex: 0xDCFCE7)
+            case .amber: return Color(hex: 0xFEF3C7)
+            case .purple: return Color(hex: 0xEDE9FE)
+            case .grey: return Color(hex: 0xF0F0F1)
+            }
+        }
+
+        var foreground: Color {
+            switch self {
+            case .green: return Color(hex: 0x166534)
+            case .amber: return Color(hex: 0x92400E)
+            case .purple: return Color(hex: 0x5B21B6)
+            case .grey: return Color(hex: 0x555555)
+            }
+        }
+    }
+
+    let text: String
+    let tone: Tone
+    var systemImage: String? = nil
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if let systemImage {
+                Image(systemName: systemImage)
+                    .font(.system(size: 10, weight: .semibold))
+            }
+            Text(text)
+                .font(RidgitsFont.font(13, .semibold))
+        }
+        .foregroundStyle(tone.foreground)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
+        .background(tone.background, in: Capsule())
+        .fixedSize()
     }
 }
 
@@ -346,6 +481,7 @@ struct RidgitsTextField: View {
             RoundedRectangle(cornerRadius: RidgitsRadius.md)
                 .stroke(RidgitsColors.border, lineWidth: 1)
         )
+        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
     }
 }
 
@@ -388,7 +524,7 @@ struct GoogleSignInButton: View {
                     .scaledToFit()
                     .frame(width: 20, height: 20)
                 Text("Continue with Google")
-                    .font(.system(size: 16, weight: .semibold))
+                    .font(RidgitsFont.font(16, .semibold))
                     .foregroundStyle(.white)
             }
             .frame(maxWidth: .infinity)
@@ -433,6 +569,7 @@ struct RidgitsBlockingLoaderOverlay: View {
                 RoundedRectangle(cornerRadius: RidgitsRadius.lg)
                     .stroke(RidgitsColors.border, lineWidth: 1)
             )
+            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.lg))
         }
     }
 }

@@ -1,5 +1,21 @@
 import SwiftUI
 
+/// Section colours for the progress bar: the deep, quiet tile colours, one per section.
+enum QuizCategoryColors {
+    static let track = RidgitsTile.stone
+
+    static func color(for category: String) -> Color {
+        switch category {
+        case "Communication": return RidgitsTile.navy
+        case "Intimacy": return RidgitsTile.oxblood
+        case "Values": return RidgitsTile.forest
+        case "Social": return RidgitsTile.graphite
+        case "Commitment": return RidgitsTile.ink
+        default: return RidgitsTile.graphite
+        }
+    }
+}
+
 struct QuizView: View {
     @EnvironmentObject private var authManager: AuthManager
     @EnvironmentObject private var referralStore: RidgitsReferralStore
@@ -33,6 +49,8 @@ struct QuizView: View {
                     updatedResultsView(presentation)
                 } else if viewModel.isLoading {
                     ProgressView("Loading your quiz…")
+                        .font(RidgitsTypography.body(14))
+                        .foregroundStyle(RidgitsTile.dim)
                 } else if mode == .modify && viewModel.cardViewMode == .list {
                     modifyListMode
                 } else {
@@ -184,15 +202,16 @@ struct QuizView: View {
                         onDismiss?()
                     }
                 }
-                .font(RidgitsTypography.label(12))
+                .font(RidgitsFont.font(16, .medium))
+                .foregroundStyle(RidgitsTile.ink)
                 .disabled(viewModel.isLoading)
             }
             ToolbarItem(placement: .principal) {
                 VStack(spacing: 2) {
                     Text("Modify Quiz")
-                        .font(RidgitsTypography.label(13))
+                        .font(RidgitsFont.font(16, .medium))
                     Text("\(viewModel.personalityAnsweredCount) of \(viewModel.totalPersonalityQuestions) answered")
-                        .font(RidgitsTypography.caption(10))
+                        .font(RidgitsFont.font(12, .regular))
                         .foregroundStyle(RidgitsColors.textMuted)
                 }
             }
@@ -212,7 +231,7 @@ struct QuizView: View {
     }
 
     private var signOutButton: some View {
-        Button("SIGN OUT") {
+        Button("Sign out") {
             showSignOutConfirmation = true
         }
         .font(RidgitsTypography.label(12))
@@ -253,20 +272,15 @@ struct QuizView: View {
             }
             .disabled(viewModel.isSaving || !viewModel.canFinish)
         } label: {
+            // The navigation bar gives every item its own container, so this is the bare symbol:
+            // a stone circle inside that container read as a button within a button.
             Image(systemName: "ellipsis")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(RidgitsColors.textSecondary)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(RidgitsTile.ink)
                 .frame(width: 36, height: 36)
-                .background(
-                    Circle()
-                        .fill(RidgitsColors.surface)
-                )
-                .overlay(
-                    Circle()
-                        .stroke(RidgitsColors.border, lineWidth: 1)
-                )
+                .contentShape(Rectangle())
         }
-        .buttonStyle(RidgitsHapticPlainButtonStyle())
+        .accessibilityLabel("Quiz options")
     }
 
     private var quizCommunityBadge: some View {
@@ -275,18 +289,16 @@ struct QuizView: View {
 
     private func quizCommunityBadge(compact: Bool) -> some View {
         HStack(spacing: 4) {
-            Image(systemName: "star.fill")
+            Image(systemName: "person.2.fill")
                 .font(.system(size: compact ? 9 : 10, weight: .semibold))
             Text("Community")
-                .font(RidgitsTypography.caption(compact ? 9 : 10))
-                .textCase(.uppercase)
-                .tracking(0.4)
+                .font(RidgitsTypography.label(compact ? 11 : 12))
         }
-        .foregroundStyle(Color(hex: 0x059669))
+        .foregroundStyle(RidgitsTile.forest)
         .padding(.horizontal, compact ? 6 : 8)
         .padding(.vertical, compact ? 3 : 4)
-        .background(Color(hex: 0xECFDF5))
-        .clipShape(RoundedRectangle(cornerRadius: 4))
+        .background(RidgitsTile.stone)
+        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.sm))
         .accessibilityLabel("Community question")
     }
 
@@ -411,9 +423,8 @@ struct QuizView: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
                     Text(question.category)
-                        .font(RidgitsTypography.caption(10))
-                        .foregroundStyle(RidgitsColors.textMuted)
-                        .textCase(.uppercase)
+                        .font(RidgitsTypography.caption(12))
+                        .foregroundStyle(RidgitsTile.dim)
 
                     if question.userSubmitted {
                         quizCommunityBadge(compact: true)
@@ -428,22 +439,22 @@ struct QuizView: View {
 
                 if let record, record.hasAnswer {
                     Text(answerSummary(record, question: question))
-                        .font(RidgitsTypography.caption(12))
-                        .foregroundStyle(RidgitsColors.textSecondary)
+                        .font(RidgitsTypography.caption(13))
+                        .foregroundStyle(RidgitsTile.dim)
                         .lineLimit(2)
 
                     HStack(spacing: 6) {
                         if record.dealbreaker {
-                            modifyListTag("Dealbreaker", tint: RidgitsColors.destructive)
+                            modifyListTag("Dealbreaker", tint: RidgitsTile.oxblood)
                         }
                         if (record.answers?.count ?? 0) > 1 {
-                            modifyListTag("Multi-select", tint: Color(hex: 0xC2410C))
+                            modifyListTag("Multi-select", tint: RidgitsTile.navy)
                         }
                     }
                 } else {
                     Text("Not answered")
-                        .font(RidgitsTypography.caption(12))
-                        .foregroundStyle(RidgitsColors.textMuted)
+                        .font(RidgitsTypography.caption(13))
+                        .foregroundStyle(RidgitsTile.dim)
                 }
             }
 
@@ -459,11 +470,11 @@ struct QuizView: View {
 
     private func modifyListTag(_ title: String, tint: Color) -> some View {
         Text(title)
-            .font(RidgitsTypography.caption(10))
+            .font(RidgitsTypography.label(12))
             .foregroundStyle(tint)
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .background(tint.opacity(0.1))
+            .background(RidgitsTile.stone)
             .clipShape(Capsule())
     }
 
@@ -489,8 +500,8 @@ struct QuizView: View {
                 }
 
                 Text("Question \(viewModel.displayedQuestionNumber) of \(viewModel.displayedQuestionTotal)")
-                    .font(RidgitsTypography.caption(11))
-                    .foregroundStyle(RidgitsColors.textMuted)
+                    .font(RidgitsTypography.caption(13))
+                    .foregroundStyle(RidgitsTile.dim)
                     .frame(maxWidth: .infinity)
                     .multilineTextAlignment(.center)
 
@@ -504,13 +515,28 @@ struct QuizView: View {
             }
             .padding(.horizontal, 20)
         }
-        .padding(.vertical, 10)
+        .padding(.top, 12)
+        .padding(.bottom, 6)
         .background(RidgitsColors.surface)
-        .overlay(Rectangle().frame(height: 1).foregroundStyle(RidgitsColors.border), alignment: .bottom)
     }
 
     private var progressSegmentMode: QuizMode {
         mode
+    }
+
+    /// Section name on the left, answered count on the right, bar underneath.
+    private func progressCaption(title: String, answered: Int, total: Int) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+                .font(RidgitsTypography.label(14))
+                .foregroundStyle(RidgitsTile.ink)
+            Spacer(minLength: 8)
+            Text("\(answered)/\(total) answered")
+                .font(RidgitsTypography.caption(13))
+                .foregroundStyle(RidgitsTile.dim)
+        }
+        .lineLimit(1)
+        .accessibilityElement(children: .combine)
     }
 
     private var demographicsProgressHeader: some View {
@@ -519,32 +545,20 @@ struct QuizView: View {
         let fillFraction = min(max(Double(answered) / Double(total), 0), 1)
 
         return VStack(spacing: 8) {
-            Text("GETTING STARTED")
-                .font(.system(size: 9, weight: .semibold))
-                .foregroundStyle(RidgitsColors.textHeadline)
-                .tracking(0.35)
-                .frame(maxWidth: .infinity)
-                .multilineTextAlignment(.center)
+            progressCaption(title: "Getting started", answered: answered, total: total)
 
             GeometryReader { geo in
-                RoundedRectangle(cornerRadius: 2)
+                Capsule()
                     .fill(QuizCategoryColors.track)
                     .overlay(alignment: .leading) {
                         Rectangle()
-                            .fill(RidgitsColors.textHeadline)
+                            .fill(RidgitsTile.ink)
                             .frame(width: geo.size.width * fillFraction)
                     }
-                    .clipShape(RoundedRectangle(cornerRadius: 2))
+                    .clipShape(Capsule())
                     .animation(.easeInOut(duration: 0.3), value: fillFraction)
             }
-            .frame(height: 5)
-
-            Text("\(answered)/\(total) ANSWERED")
-                .font(.system(size: 10, weight: .medium, design: .monospaced))
-                .foregroundStyle(RidgitsColors.textSecondary)
-                .tracking(0.8)
-                .frame(maxWidth: .infinity)
-                .multilineTextAlignment(.center)
+            .frame(height: 8)
         }
         .padding(.horizontal, 20)
     }
@@ -552,78 +566,47 @@ struct QuizView: View {
     private var categoryProgressHeader: some View {
         let segments = QuizCatalog.progressSegments(mode: progressSegmentMode)
         let activeCategory = viewModel.currentQuestion.category
-        let activeIndex = segments.firstIndex(where: { $0.category == activeCategory }) ?? 0
+        let stats = viewModel.categoryProgress[activeCategory] ?? (0, 0)
 
         return VStack(spacing: 8) {
-            HStack(spacing: 2) {
-                ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
-                    Text(index == activeIndex ? segment.category.uppercased() : " ")
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(RidgitsColors.textHeadline)
-                        .tracking(0.35)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                        .frame(maxWidth: .infinity)
-                        .multilineTextAlignment(.center)
-                }
-            }
+            progressCaption(title: activeCategory, answered: stats.answered, total: stats.total)
 
-            HStack(spacing: 2) {
-                ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
+            // One segment per section. The current section is the tall, full-strength one.
+            HStack(alignment: .center, spacing: 3) {
+                ForEach(Array(segments.enumerated()), id: \.offset) { _, segment in
                     categorySegmentBar(
                         category: segment.category,
-                        index: index,
-                        segmentCount: segments.count
+                        isActive: segment.category == activeCategory
                     )
                 }
             }
-            .frame(height: 5)
-
-            HStack(spacing: 2) {
-                ForEach(Array(segments.enumerated()), id: \.offset) { index, segment in
-                    let stats = viewModel.categoryProgress[segment.category] ?? (0, 0)
-                    Text(index == activeIndex ? "\(stats.answered)/\(stats.total) ANSWERED" : " ")
-                        .font(.system(size: 10, weight: .medium, design: .monospaced))
-                        .foregroundStyle(RidgitsColors.textSecondary)
-                        .tracking(0.8)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.65)
-                        .frame(maxWidth: .infinity)
-                        .multilineTextAlignment(.center)
-                }
-            }
+            .frame(height: 8)
+            .accessibilityHidden(true)
         }
         .padding(.horizontal, 20)
     }
 
-    private func categorySegmentBar(category: String, index: Int, segmentCount: Int) -> some View {
+    private func categorySegmentBar(category: String, isActive: Bool) -> some View {
         let stats = viewModel.categoryProgress[category] ?? (0, 0)
         let fillFraction = stats.total > 0
             ? min(max(Double(stats.answered) / Double(stats.total), 0), 1)
             : 0
         let color = QuizCategoryColors.color(for: category)
-        let isFirst = index == 0
-        let isLast = index == segmentCount - 1
-        let cornerRadius: CGFloat = 2
-        let shape = UnevenRoundedRectangle(
-            topLeadingRadius: isFirst ? cornerRadius : 0,
-            bottomLeadingRadius: isFirst ? cornerRadius : 0,
-            bottomTrailingRadius: isLast ? cornerRadius : 0,
-            topTrailingRadius: isLast ? cornerRadius : 0
-        )
 
         return GeometryReader { geo in
-            shape
+            Capsule()
                 .fill(QuizCategoryColors.track)
                 .overlay(alignment: .leading) {
                     Rectangle()
-                        .fill(color)
+                        .fill(color.opacity(isActive ? 1 : 0.45))
                         .frame(width: geo.size.width * fillFraction)
                 }
-                .clipShape(shape)
+                .clipShape(Capsule())
                 .animation(.easeInOut(duration: 0.3), value: fillFraction)
         }
         .frame(maxWidth: .infinity)
+        .frame(height: isActive ? 8 : 4)
+        .animation(.easeInOut(duration: 0.2), value: isActive)
     }
 
     private var modifyQuestionBlock: some View {
@@ -647,7 +630,7 @@ struct QuizView: View {
                                 icon: "exclamationmark.triangle.fill",
                                 active: record?.dealbreaker == true,
                                 enabled: true,
-                                activeColor: RidgitsColors.destructive
+                                activeColor: RidgitsTile.oxblood
                             ) {
                                 viewModel.toggleDealbreaker(for: viewModel.currentQuestion)
                             }
@@ -658,7 +641,7 @@ struct QuizView: View {
                                 active: viewModel.isMultiSelectActive(for: viewModel.currentQuestion),
                                 enabled: viewModel.canActivateMultiSelect(for: viewModel.currentQuestion) ||
                                     viewModel.isMultiSelectActive(for: viewModel.currentQuestion),
-                                activeColor: Color(hex: 0xC2410C)
+                                activeColor: RidgitsTile.navy
                             ) {
                                 viewModel.activateMultiSelect(for: viewModel.currentQuestion)
                             }
@@ -704,40 +687,31 @@ struct QuizView: View {
                 Image(systemName: icon)
                     .font(.system(size: 12, weight: .semibold))
                 Text(title)
-                    .font(RidgitsTypography.label(12))
-                    .tracking(0.4)
+                    .font(RidgitsTypography.label(13))
                     .lineLimit(1)
             }
             .fixedSize(horizontal: true, vertical: false)
-            .foregroundStyle(chipForeground(active: active, enabled: enabled, activeColor: activeColor))
+            .foregroundStyle(chipForeground(active: active, enabled: enabled))
             .padding(.horizontal, 14)
-            .padding(.vertical, 10)
-            .background(chipBackground(active: active, enabled: enabled, activeColor: activeColor))
-            .overlay(
-                RoundedRectangle(cornerRadius: RidgitsRadius.md)
-                    .stroke(chipBorder(active: active, enabled: enabled, activeColor: activeColor), lineWidth: active ? 2 : 1)
-            )
+            .frame(minHeight: 44)
+            .background(chipBackground(active: active, activeColor: activeColor))
             .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
         }
         .disabled(!enabled)
         .buttonStyle(RidgitsHapticPlainButtonStyle())
         .layoutPriority(1)
         .opacity(enabled ? 1 : 0.5)
+        .accessibilityAddTraits(active ? .isSelected : [])
     }
 
-    private func chipForeground(active: Bool, enabled: Bool, activeColor: Color) -> Color {
-        guard enabled else { return RidgitsColors.textMuted }
-        return active ? activeColor : RidgitsColors.textHeadline
+    /// On: a deep fill with white text. Off: a white card with black text.
+    private func chipForeground(active: Bool, enabled: Bool) -> Color {
+        if active { return .white }
+        return enabled ? RidgitsTile.ink : RidgitsTile.dim
     }
 
-    private func chipBackground(active: Bool, enabled: Bool, activeColor: Color) -> Color {
-        guard enabled else { return RidgitsColors.hoverSurface }
-        return active ? activeColor.opacity(0.1) : RidgitsColors.surface
-    }
-
-    private func chipBorder(active: Bool, enabled: Bool, activeColor: Color) -> Color {
-        guard enabled else { return RidgitsColors.border }
-        return active ? activeColor : RidgitsColors.optionBorder
+    private func chipBackground(active: Bool, activeColor: Color) -> Color {
+        active ? activeColor : RidgitsColors.surface
     }
 
     private func modifyIconFeatureChip(
@@ -749,13 +723,9 @@ struct QuizView: View {
         Button(action: action) {
             Image(systemName: icon)
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(enabled ? RidgitsColors.textHeadline : RidgitsColors.textMuted)
-                .frame(width: 40, height: 40)
+                .foregroundStyle(enabled ? RidgitsTile.ink : RidgitsTile.dim)
+                .frame(width: 44, height: 44)
                 .background(RidgitsColors.surface)
-                .overlay(
-                    RoundedRectangle(cornerRadius: RidgitsRadius.md)
-                        .stroke(RidgitsColors.optionBorder, lineWidth: 1)
-                )
                 .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
         }
         .disabled(!enabled)
@@ -783,53 +753,60 @@ struct QuizView: View {
         .presentationDetents([.medium, .large])
     }
 
-    private var quizOptionCheckmark: some View {
-        ZStack {
-            Circle()
-                .fill(Color.white)
-                .frame(width: 20, height: 20)
+    /// Answer rows, here and in the ideal-answer panel. A choice is not an action, so it never
+    /// looks like the black Save button: every row is a white card with a ring on the right, and
+    /// the chosen one gains a black outline and a filled tick in the ring.
+    private func answerRow(
+        _ title: String,
+        detail: String? = nil,
+        selected: Bool
+    ) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(RidgitsFont.font(15, selected ? .medium : .regular))
+                    .foregroundStyle(RidgitsTile.ink)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let detail {
+                    Text(detail)
+                        .font(RidgitsTypography.caption(13))
+                        .foregroundStyle(RidgitsTile.dim)
+                }
+            }
+            Spacer(minLength: 0)
             Image(systemName: "checkmark")
-                .font(.system(size: 10, weight: .bold))
-                .foregroundStyle(RidgitsColors.textSecondary)
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(selected ? Color.white : Color.clear)
+                .frame(width: 24, height: 24)
+                .background(selected ? RidgitsTile.ink : Color.clear, in: Circle())
+                .overlay(Circle().strokeBorder(selected ? Color.clear : RidgitsTile.stone, lineWidth: 1.5))
         }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+        .background(RidgitsColors.surface)
+        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
+        .overlay(
+            RoundedRectangle(cornerRadius: RidgitsRadius.md)
+                .strokeBorder(selected ? RidgitsTile.ink : Color.clear, lineWidth: 1.5)
+        )
+        .contentShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private var optionsList: some View {
-        let canSelectAnswers = true
-
-        return VStack(spacing: 12) {
+        VStack(spacing: 10) {
             ForEach(viewModel.currentQuestion.options) { option in
                 let selected = viewModel.isSelected(option.value, for: viewModel.currentQuestion)
                 Button {
                     viewModel.recordAnswer(optionValue: option.value)
-                    if !viewModel.isMultiSelectActive(for: viewModel.currentQuestion) {
-                        preferredSelection = [option.value]
-                    }
+                    syncPreferenceStateFromRecord()
                 } label: {
-                    HStack {
-                        Text(option.label)
-                            .font(RidgitsTypography.body(15))
-                            .foregroundStyle(selected ? RidgitsColors.quizOptionSelectedText : RidgitsColors.textHeadline)
-                            .multilineTextAlignment(.leading)
-                        Spacer()
-                        if selected {
-                            quizOptionCheckmark
-                        }
-                    }
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 16)
-                    .background(selected ? RidgitsColors.quizOptionSelected : RidgitsColors.surface)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: RidgitsRadius.md)
-                            .stroke(
-                                selected ? RidgitsColors.quizOptionSelectedBorder : RidgitsColors.optionBorder,
-                                lineWidth: selected ? 2 : 1
-                            )
-                    )
-                    .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
+                    answerRow(option.label, selected: selected)
                 }
-                .disabled(!canSelectAnswers)
-                .opacity(canSelectAnswers ? 1 : 0.45)
+                .buttonStyle(.plain)
             }
         }
     }
@@ -837,43 +814,34 @@ struct QuizView: View {
     private var categoryBrowse: some View {
         VStack(alignment: .leading, spacing: 12) {
             if mode != .modify {
-                Text("BROWSE BY CATEGORY")
-                    .font(RidgitsTypography.sectionLabel(11))
-                    .foregroundStyle(RidgitsColors.textSecondary)
-                Text("Jump to specific topics or continue answering.")
-                    .font(RidgitsTypography.caption(12))
-                    .foregroundStyle(RidgitsColors.textMuted)
+                Text("Browse by category")
+                    .font(RidgitsTypography.sectionLabel(13))
+                    .foregroundStyle(RidgitsTile.dim)
             }
 
             LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
                 ForEach(QuizCatalog.personalityCategories, id: \.self) { category in
                     let stats = viewModel.categoryProgress[category] ?? (0, 0)
+                    let isCurrent = viewModel.selectedCategory == category
                     Button {
-                        viewModel.selectCategory(viewModel.selectedCategory == category ? nil : category)
+                        viewModel.selectCategory(isCurrent ? nil : category)
                         showCategorySheet = false
                     } label: {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(category)
-                                .font(RidgitsTypography.label(13))
-                                .foregroundStyle(RidgitsColors.textHeadline)
+                                .font(RidgitsTypography.label(15))
+                                .foregroundStyle(isCurrent ? Color.white : RidgitsTile.ink)
                             Text("\(stats.answered)/\(stats.total) answered")
-                                .font(RidgitsTypography.caption(11))
-                                .foregroundStyle(RidgitsColors.textSecondary)
+                                .font(RidgitsTypography.caption(13))
+                                .foregroundStyle(isCurrent ? Color.white.opacity(0.75) : RidgitsTile.dim)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(12)
-                        .background(viewModel.selectedCategory == category ? QuizCategoryColors.color(for: category).opacity(0.12) : RidgitsColors.surface)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: RidgitsRadius.md)
-                                .stroke(
-                                    viewModel.selectedCategory == category
-                                        ? QuizCategoryColors.color(for: category)
-                                        : RidgitsColors.border,
-                                    lineWidth: viewModel.selectedCategory == category ? 2 : 1
-                                )
-                        )
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .padding(14)
+                        .background(isCurrent ? QuizCategoryColors.color(for: category) : RidgitsColors.surface)
+                        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
                     }
                     .buttonStyle(RidgitsHapticPlainButtonStyle())
+                    .accessibilityAddTraits(isCurrent ? .isSelected : [])
                 }
             }
 
@@ -882,8 +850,9 @@ struct QuizView: View {
                     viewModel.selectCategory(nil)
                     showCategorySheet = false
                 }
-                .font(RidgitsTypography.caption(12))
-                .foregroundStyle(RidgitsColors.textSecondary)
+                .font(RidgitsTypography.label(14))
+                .foregroundStyle(RidgitsTile.ink)
+                .frame(minHeight: 44)
             }
         }
         .padding(.top, mode == .modify ? 0 : 8)
@@ -898,16 +867,11 @@ struct QuizView: View {
         Button(action: action) {
             Image(systemName: systemName)
                 .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(isEnabled ? RidgitsColors.textHeadline : RidgitsColors.textMuted)
+                .foregroundStyle(isEnabled ? RidgitsTile.ink : RidgitsTile.dim)
                 .frame(width: 36, height: 36)
-                .background(
-                    Circle()
-                        .fill(isEnabled ? RidgitsColors.surface : RidgitsColors.feedBackground)
-                )
-                .overlay(
-                    Circle()
-                        .stroke(RidgitsColors.border, lineWidth: 1)
-                )
+                .background(Circle().fill(RidgitsTile.stone))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
         .disabled(!isEnabled)
         .opacity(isEnabled ? 1 : 0.5)
@@ -928,53 +892,51 @@ struct QuizView: View {
         .background(RidgitsColors.surface)
     }
 
+    /// The secondary action on the question screen: a folder tab above the white container that
+    /// holds the filled black primary button.
     private var preferenceCollapsedBarLabel: some View {
         HStack(alignment: .center, spacing: 8) {
-            VStack(spacing: 2) {
-                Text("Choose Their Ideal Answer")
-                    .font(RidgitsTypography.label(12))
-                    .foregroundStyle(RidgitsColors.textHeadline)
-                    .textCase(.uppercase)
-                Text("Optional")
-                    .font(RidgitsTypography.caption(10))
-                    .foregroundStyle(RidgitsColors.textMuted)
-                    .textCase(.uppercase)
-            }
-            .frame(maxWidth: .infinity)
-
+            Text("Choose their ideal answer")
+                .font(RidgitsFont.font(16, .medium))
+                .foregroundStyle(RidgitsTile.ink)
+            Text("Optional")
+                .font(RidgitsFont.font(14, .regular))
+                .foregroundStyle(RidgitsTile.dim)
+            Spacer(minLength: 0)
             Image(systemName: "chevron.up")
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(RidgitsColors.textMuted)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(RidgitsTile.ink)
         }
+        .padding(.horizontal, 20)
+        .frame(maxWidth: .infinity)
+        .frame(height: 56)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Choose their ideal answer, optional")
     }
 
+    /// Like the tab of a manila folder: no outline, just a deeper tone than the page, tucked
+    /// behind the white container below, whose rounded top edge laps over the tab's foot.
     private var preferenceCollapsedBar: some View {
-        Button {
+        let tab = UnevenRoundedRectangle(
+            topLeadingRadius: RidgitsRadius.xl,
+            topTrailingRadius: RidgitsRadius.xl
+        )
+        let lap: CGFloat = 16
+        return Button {
             openPreferencePanel()
         } label: {
             preferenceCollapsedBarLabel
-                .padding(.vertical, 14)
-                .padding(.horizontal, 20)
-                .background(Color(hex: 0xF0F0F0))
+                .padding(.bottom, lap)
+                .background(Self.idealAnswerTone, in: tab)
+                .overlay(alignment: .bottom) {
+                    // The top of the white container, drawn here so it overlaps the tab.
+                    tab.fill(RidgitsColors.surface)
+                        .frame(height: lap)
+                }
+                .contentShape(tab)
         }
         .buttonStyle(RidgitsHapticPlainButtonStyle())
         .frame(maxWidth: .infinity)
-        .background(RidgitsColors.surface)
-        .clipShape(
-            UnevenRoundedRectangle(
-                topLeadingRadius: RidgitsRadius.md,
-                topTrailingRadius: RidgitsRadius.md
-            )
-        )
-        .overlay(
-            UnevenRoundedRectangle(
-                topLeadingRadius: RidgitsRadius.md,
-                topTrailingRadius: RidgitsRadius.md
-            )
-            .stroke(Color(hex: 0x999999), lineWidth: 1),
-            alignment: .top
-        )
-        .shadow(color: .black.opacity(0.08), radius: 12, y: -4)
     }
 
     private var multiSelectContinueBar: some View {
@@ -993,11 +955,6 @@ struct QuizView: View {
             RidgitsColors.surface
                 .ignoresSafeArea(edges: .bottom)
         }
-        .overlay(alignment: .top) {
-            Rectangle()
-                .fill(RidgitsColors.border)
-                .frame(height: 1)
-        }
     }
 
     private var onboardingPreferenceCollapsedBar: some View {
@@ -1005,29 +962,20 @@ struct QuizView: View {
             openPreferencePanel()
         } label: {
             preferenceCollapsedBarLabel
-                .padding(.top, 16)
+                .padding(.top, 12)
                 .padding(.horizontal, 20)
-                .padding(.bottom, 16 + bottomHomeIndicatorPadding)
+                .padding(.bottom, 12 + bottomHomeIndicatorPadding)
         }
         .buttonStyle(RidgitsHapticPlainButtonStyle())
         .frame(maxWidth: .infinity)
         .background {
             UnevenRoundedRectangle(
-                topLeadingRadius: RidgitsRadius.md,
-                topTrailingRadius: RidgitsRadius.md
+                topLeadingRadius: RidgitsRadius.lg,
+                topTrailingRadius: RidgitsRadius.lg
             )
-            .fill(Color(hex: 0xF0F0F0))
+            .fill(RidgitsTile.stone)
             .ignoresSafeArea(edges: .bottom)
         }
-        .overlay(alignment: .top) {
-            UnevenRoundedRectangle(
-                topLeadingRadius: RidgitsRadius.md,
-                topTrailingRadius: RidgitsRadius.md
-            )
-            .stroke(Color(hex: 0x999999), lineWidth: 1)
-            .allowsHitTesting(false)
-        }
-        .shadow(color: .black.opacity(0.08), radius: 12, y: -4)
     }
 
     private var preferencePanelOverlay: some View {
@@ -1041,6 +989,9 @@ struct QuizView: View {
                 .transition(.preferencePanelSlide)
         }
     }
+
+    /// The deeper warm grey shared by the ideal-answer tab and the sheet it opens.
+    private static let idealAnswerTone = Color(hex: 0xDAD7D1)
 
     private var preferenceFullScreenPanel: some View {
         VStack(spacing: 0) {
@@ -1056,12 +1007,16 @@ struct QuizView: View {
             preferencePanelSaveFooter
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(RidgitsColors.surface.ignoresSafeArea())
-        .clipShape(
+        // The rounded sheet shape is the background itself and runs to the bottom of the screen.
+        // Clipping the panel instead cut the fill off above the home indicator, leaving a grey band.
+        .background(
             UnevenRoundedRectangle(
                 topLeadingRadius: RidgitsRadius.lg,
                 topTrailingRadius: RidgitsRadius.lg
             )
+            // The same tone as the tab that opens it, so the tab reads as growing into the sheet.
+            .fill(Self.idealAnswerTone)
+            .ignoresSafeArea(edges: .bottom)
         )
     }
 
@@ -1073,10 +1028,12 @@ struct QuizView: View {
                 } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundStyle(RidgitsColors.textSecondary)
+                        .foregroundStyle(RidgitsTile.ink)
                         .frame(width: 36, height: 36)
-                        .background(RidgitsColors.hoverSurface)
+                        .background(RidgitsColors.surface)
                         .clipShape(Circle())
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(RidgitsHapticPlainButtonStyle())
                 .accessibilityLabel("Dismiss")
@@ -1085,21 +1042,20 @@ struct QuizView: View {
             }
 
             VStack(spacing: 2) {
-                Text("Choose Their Ideal Answer")
-                    .font(RidgitsTypography.label(13))
-                    .foregroundStyle(RidgitsColors.textHeadline)
-                    .textCase(.uppercase)
+                Text("Their ideal answer")
+                    .font(RidgitsTypography.label(16))
+                    .foregroundStyle(RidgitsTile.ink)
                     .multilineTextAlignment(.center)
                 Text("Optional")
-                    .font(RidgitsTypography.caption(10))
-                    .foregroundStyle(RidgitsColors.textMuted)
-                    .textCase(.uppercase)
+                    .font(RidgitsTypography.caption(13))
+                    .foregroundStyle(RidgitsTile.dim)
             }
             .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .background(Color(hex: 0xF0F0F0))
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
     }
 
     private func openPreferencePanel() {
@@ -1129,27 +1085,21 @@ struct QuizView: View {
         let question = viewModel.currentQuestion
         let record = viewModel.answers[question.id]
 
-        return VStack(alignment: .leading, spacing: 22) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("How should others answer?")
-                    .font(RidgitsTypography.label(14))
-                    .foregroundStyle(RidgitsColors.textHeadline)
+        return VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text(question.text)
-                    .font(RidgitsTypography.body(13))
-                    .foregroundStyle(RidgitsColors.textSecondary)
+                    .font(RidgitsTypography.headline(18))
+                    .foregroundStyle(RidgitsTile.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 if let record, record.hasAnswer {
                     Text("Your answer: \(answerSummary(record, question: question))")
-                        .font(RidgitsTypography.caption(12))
-                        .foregroundStyle(RidgitsColors.textMuted)
+                        .font(RidgitsTypography.caption(13))
+                        .foregroundStyle(RidgitsTile.dim)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
 
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Their ideal answer")
-                    .font(RidgitsTypography.sectionLabel(11))
-                    .foregroundStyle(RidgitsColors.textSecondary)
-
+            VStack(alignment: .leading, spacing: 10) {
                 ForEach(question.options) { option in
                     let selected = preferredSelection.contains(option.value)
                     Button {
@@ -1157,63 +1107,25 @@ struct QuizView: View {
                         else { preferredSelection.insert(option.value) }
                         RidgitsHaptics.play(.selection)
                     } label: {
-                        ZStack(alignment: .trailing) {
-                            Text(option.label)
-                                .font(RidgitsTypography.body(13))
-                                .foregroundStyle(RidgitsColors.textHeadline)
-                                .multilineTextAlignment(.center)
-                                .frame(maxWidth: .infinity)
-
-                            if selected {
-                                Image(systemName: "checkmark")
-                                    .font(.system(size: 13, weight: .bold))
-                            }
-                        }
-                        .padding(.vertical, 14)
-                        .padding(.horizontal, 14)
-                        .background(selected ? RidgitsColors.hoverSurface : RidgitsColors.surface)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: RidgitsRadius.sm)
-                                .stroke(selected ? RidgitsColors.ctaBlack : RidgitsColors.border, lineWidth: selected ? 2 : 1)
-                        )
+                        answerRow(option.label, selected: selected)
                     }
-                    .buttonStyle(RidgitsHapticPlainButtonStyle())
+                    .buttonStyle(.plain)
                 }
             }
 
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 10) {
                 Text("How important is this?")
-                    .font(RidgitsTypography.sectionLabel(11))
-                    .foregroundStyle(RidgitsColors.textSecondary)
+                    .font(RidgitsTypography.sectionLabel(13))
+                    .foregroundStyle(RidgitsTile.dim)
 
                 ForEach(QuizImportance.allCases) { level in
-                    let selected = importance == level
                     Button {
                         importance = level
                         RidgitsHaptics.play(.selection)
                     } label: {
-                        HStack {
-                            Text(level.label)
-                                .font(RidgitsTypography.label(13))
-                                .foregroundStyle(RidgitsColors.textHeadline)
-                            Text("– \(level.subtitle)")
-                                .font(RidgitsTypography.caption(12))
-                                .foregroundStyle(RidgitsColors.textSecondary)
-                            Spacer()
-                            if selected {
-                                Image(systemName: "checkmark")
-                                    .font(.system(size: 13, weight: .bold))
-                            }
-                        }
-                        .padding(.vertical, 12)
-                        .padding(.horizontal, 14)
-                        .background(selected ? RidgitsColors.hoverSurface : RidgitsColors.surface)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: RidgitsRadius.sm)
-                                .stroke(selected ? RidgitsColors.ctaBlack : RidgitsColors.border, lineWidth: selected ? 2 : 1)
-                        )
+                        answerRow(level.label, detail: level.subtitle, selected: importance == level)
                     }
-                    .buttonStyle(RidgitsHapticPlainButtonStyle())
+                    .buttonStyle(.plain)
                 }
             }
         }
@@ -1222,14 +1134,16 @@ struct QuizView: View {
     private var preferencePanelSaveFooter: some View {
         RidgitsPrimaryButton(
             title: "Save",
+            // An ideal answer only exists alongside the person's own answer, so there is
+            // nothing to save until the question is answered.
             isDisabled: preferredSelection.isEmpty
+                || viewModel.answers[viewModel.currentQuestion.id]?.hasAnswer != true
         ) {
             viewModel.applyPreference(preferred: preferredSelection, importance: importance)
             closePreferencePanel()
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 12)
-        .background(RidgitsColors.surface)
     }
 
     private func syncPreferenceStateFromRecord() {

@@ -15,7 +15,8 @@ struct SupportBookingSheet: View {
     @State private var isSubmitting = false
     @State private var errorMessage: String?
     @State private var confirmed: SupportBooking?
-    @State private var showNotTherapyNotice = false
+    /// A new booking needs this ticked. Rescheduling doesn't ask again.
+    @State private var acceptedTerms = false
 
     private var isRescheduling: Bool { rescheduling != nil }
 
@@ -57,12 +58,6 @@ struct SupportBookingSheet: View {
             }
         }
         .interactiveDismissDisabled(isSubmitting)
-        .alert("This is not therapy", isPresented: $showNotTherapyNotice) {
-            Button("I understand") { submit() }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Situationship Support is peer support for dating and relationships: a real conversation with someone who listens and shares perspective. It is not therapy, counseling or treatment. Your consultant can't diagnose anything or give medical, legal or financial advice.\n\nIf you might hurt yourself or someone else, call or text 988, or call 911.")
-        }
         .onAppear {
             guard selectedSlot == nil, let initialSlot else { return }
             selectedSlot = initialSlot
@@ -213,10 +208,32 @@ struct SupportBookingSheet: View {
         return store.bookingUsesExistingCredit ? "Book with my paid call" : "Pay \(store.priceLabel) and book"
     }
 
-    private var policyNote: String {
-        isRescheduling
-            ? "Rescheduling is free. Calls can't be refunded."
-            : "You'll talk live with \(coach.firstName), a real person. Calls are recorded and transcribed. No refunds; if something comes up, you can reschedule for free."
+    /// Everything the member agrees to, in one tickable row. It replaces the old pop-up and footnotes.
+    private var termsCheckbox: some View {
+        Button {
+            acceptedTerms.toggle()
+        } label: {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: acceptedTerms ? "checkmark.square.fill" : "square")
+                    .font(.system(size: 22, weight: .regular))
+                    .foregroundStyle(acceptedTerms ? RidgitsColors.ctaBlack : RidgitsColors.textMuted)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("I understand this is peer support, not therapy or medical, legal or financial advice.")
+                        .font(RidgitsTypography.body(14))
+                        .foregroundStyle(RidgitsColors.textHeadline)
+                    Text("Calls are recorded and transcribed. No refunds, but rescheduling is free. In a crisis, call or text 988, or call 911.")
+                        .font(RidgitsTypography.caption(13))
+                        .foregroundStyle(RidgitsColors.textSecondary)
+                }
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(RidgitsHapticPlainButtonStyle())
+        .disabled(isSubmitting)
+        .accessibilityAddTraits(acceptedTerms ? [.isButton, .isSelected] : .isButton)
     }
 
     private var submitBar: some View {
@@ -227,22 +244,24 @@ struct SupportBookingSheet: View {
                     .foregroundStyle(RidgitsColors.destructive)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+            if !isRescheduling {
+                termsCheckbox
+                    .padding(.bottom, 4)
+            }
             RidgitsPrimaryButton(
                 title: submitTitle,
                 isLoading: isSubmitting,
-                isDisabled: selectedSlot == nil
+                // A new booking goes ahead only once the box is ticked.
+                isDisabled: selectedSlot == nil || (!isRescheduling && !acceptedTerms)
             ) {
-                // A new booking goes ahead only after the member accepts the not-therapy notice.
-                if isRescheduling {
-                    submit()
-                } else {
-                    showNotTherapyNotice = true
-                }
+                submit()
             }
-            Text(policyNote)
-                .font(RidgitsTypography.caption(12))
-                .foregroundStyle(RidgitsColors.textSecondary)
-                .multilineTextAlignment(.center)
+            if isRescheduling {
+                Text("Rescheduling is free. Calls can't be refunded.")
+                    .font(RidgitsTypography.caption(12))
+                    .foregroundStyle(RidgitsColors.textSecondary)
+                    .multilineTextAlignment(.center)
+            }
         }
         .padding(.horizontal, 20)
         .padding(.top, 12)

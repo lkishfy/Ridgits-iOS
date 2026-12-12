@@ -39,14 +39,7 @@ struct ProfileView: View {
         .background(RidgitsColors.feedBackground)
         .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .principal) {
-                RidgitsNavLogoView(
-                    membershipTier: ridgitsStore.membershipTier,
-                    isMembershipActive: ridgitsStore.isMembershipActive
-                )
-            }
-        }
+        .toolbar(.hidden, for: .navigationBar)
         .task { await loadProfile() }
         .onAppear {
             guard let uid = authManager.currentUser?.uid,
@@ -121,37 +114,87 @@ struct ProfileView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// The profile as other people see it, in Home's style: your photo leads, your own words are
+    /// set large, and account links sit together in one card at the bottom.
     private var displayContent: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            NavigationLink {
-                SubscriptionPaywallView(showsDragIndicator: false)
-            } label: {
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        if ridgitsStore.isMembershipActive {
-                            RidgitsVerifiedBadgeLabel(tier: ridgitsStore.membershipTier, badgeSize: 16)
-                        } else {
-                            Text("Manage Subscription")
-                                .font(RidgitsTypography.label(14))
-                                .foregroundStyle(RidgitsColors.textHeadline)
-                        }
-                        Text("Ridgits+, Premium, Ultra, and Ultimate")
-                            .font(RidgitsTypography.caption(12))
-                            .foregroundStyle(RidgitsColors.textSecondary)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(RidgitsColors.textMuted)
-                }
-                .padding(16)
-                .background(RidgitsColors.surface)
-                .overlay(
-                    RoundedRectangle(cornerRadius: RidgitsRadius.lg)
-                        .stroke(RidgitsColors.dashboardBorder, lineWidth: 1)
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Profile")
+                .font(RidgitsTypography.display(34))
+                .foregroundStyle(RidgitsColors.textHeadline)
+                .padding(.bottom, 6)
+                .accessibilityAddTraits(.isHeader)
+
+            profileHero
+
+            if RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled,
+               !ridgitsStore.access.isProfilePhotoVerified {
+                RidgitsProfilePhotoIdentityHint(
+                    message: ridgitsStore.access.profilePhotoIdentityMatchStatus == "failed"
+                        ? "Your profile photo didn't match your ID. Change your photo or tap Retry photo verification above to try again."
+                        : "You must use a profile photo that matches your license or you won't be able to chat.",
+                    textColor: ridgitsStore.access.profilePhotoIdentityMatchStatus == "failed"
+                        ? RidgitsColors.destructive
+                        : RidgitsColors.textMuted,
+                    iconColor: ridgitsStore.access.profilePhotoIdentityMatchStatus == "failed"
+                        ? RidgitsColors.destructive
+                        : RidgitsColors.textMuted
                 )
             }
-            .buttonStyle(RidgitsHapticPlainButtonStyle())
+
+            if !profile.about.isEmpty {
+                RidgitsStatementCard(label: "About", text: profile.about)
+            }
+
+            if !profile.interests.isEmpty {
+                profileCard("Interests") {
+                    FlowLayout(spacing: 8) {
+                        ForEach(profile.interests, id: \.self) { interest in
+                            Text(interest)
+                                .font(RidgitsTypography.body(15))
+                                .foregroundStyle(RidgitsColors.textHeadline)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 8)
+                                .background(RidgitsTile.stone, in: Capsule())
+                        }
+                    }
+                }
+            }
+
+            if !profile.aspirations.isEmpty {
+                RidgitsStatementCard(label: "Working toward", text: profile.aspirations)
+            }
+
+            if !quizBadges.isEmpty {
+                profileCard("Quizzes completed") {
+                    ProfileQuizBadgesSection(badges: quizBadges)
+                }
+            }
+
+            if hasMatchPreferences {
+                ProfileMatchPreferencesSummary(
+                    gender: matchGender,
+                    interestedIn: matchInterestedIn,
+                    lookingFor: matchLookingFor,
+                    ageRangeMin: profile.ageRangeMin,
+                    ageRangeMax: profile.ageRangeMax
+                )
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(18)
+                .ridgitsHomeCard()
+            }
+
+            if !profile.socialInfo.isEmpty {
+                profileCard("Social") {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(profile.socialInfo.displayText)
+                            .font(RidgitsTypography.body(16))
+                            .foregroundStyle(RidgitsColors.textHeadline)
+                        Text("Only shown to people you both pass quizzes with.")
+                            .font(RidgitsTypography.body(14))
+                            .foregroundStyle(RidgitsColors.textSecondary)
+                    }
+                }
+            }
 
             ReferralProfileSection()
 
@@ -169,175 +212,147 @@ struct ProfileView: View {
                 )
             }
 
-            RidgitsDashboardCard {
-                VStack(alignment: .leading, spacing: 16) {
-                    profileCardHeader
-
-                    RidgitsSectionDivider()
-
-                    HStack(alignment: .top, spacing: 14) {
-                        profileImage(size: 88, rounded: true)
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack(spacing: 8) {
-                                Text(profile.name.isEmpty ? "Add your name" : profile.name)
-                                    .font(RidgitsTypography.headline(20))
-                                    .foregroundStyle(RidgitsColors.textHeadline)
-                                if ridgitsStore.isMembershipActive {
-                                    RidgitsVerifiedBadge(
-                                        tier: ridgitsStore.membershipTier,
-                                        size: 18
-                                    )
-                                }
-                            }
-                            if let age = profile.age {
-                                Text("\(age) years old")
-                                    .font(RidgitsTypography.body(13))
-                                    .foregroundStyle(RidgitsColors.textSecondary)
-                            }
-                            if !profile.location.isEmpty {
-                                Label(profile.location, systemImage: "mappin.and.ellipse")
-                                    .font(RidgitsTypography.body(13))
-                                    .foregroundStyle(RidgitsColors.textSecondary)
-                            }
-                            if !profile.socialInfo.isEmpty {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(profile.socialInfo.displayText)
-                                        .font(RidgitsTypography.body(13))
-                                        .foregroundStyle(RidgitsColors.textSecondary)
-                                    Text("Unlocks for mutual Ridgit quiz passes — not shown on your public profile.")
-                                        .font(RidgitsTypography.caption(11))
-                                        .foregroundStyle(RidgitsColors.textMuted)
-                                }
-                            }
-                        }
-                    }
-
-                    if RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled,
-                       !ridgitsStore.access.isProfilePhotoVerified {
-                        RidgitsProfilePhotoIdentityHint(
-                            message: ridgitsStore.access.profilePhotoIdentityMatchStatus == "failed"
-                                ? "Your profile photo didn't match your ID. Change your photo or tap Retry photo verification above to try again."
-                                : "You must use a profile photo that matches your license or you won't be able to chat.",
-                            textColor: ridgitsStore.access.profilePhotoIdentityMatchStatus == "failed"
-                                ? RidgitsColors.destructive
-                                : RidgitsColors.textMuted,
-                            iconColor: ridgitsStore.access.profilePhotoIdentityMatchStatus == "failed"
-                                ? RidgitsColors.destructive
-                                : RidgitsColors.textMuted
-                        )
-                    }
-
-                    if !profile.about.isEmpty {
-                        RidgitsSectionDivider()
-                        profileSection(title: "About", body: profile.about)
-                    }
-
-                    if !profile.interests.isEmpty {
-                        RidgitsSectionDivider()
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("INTERESTS")
-                                .font(RidgitsTypography.sectionLabel(11))
-                                .foregroundStyle(RidgitsColors.textSecondary)
-                                .tracking(0.8)
-                            FlowLayout(spacing: 8) {
-                                ForEach(profile.interests, id: \.self) { interest in
-                                    Text(interest)
-                                        .font(RidgitsTypography.caption(12))
-                                        .padding(.horizontal, 10)
-                                        .padding(.vertical, 6)
-                                        .background(RidgitsColors.hoverSurface)
-                                        .overlay(
-                                            RoundedRectangle(cornerRadius: RidgitsRadius.sm)
-                                                .stroke(RidgitsColors.border, lineWidth: 1)
-                                        )
-                                }
-                            }
-                        }
-                    }
-
-                    if !profile.aspirations.isEmpty {
-                        RidgitsSectionDivider()
-                        profileSection(title: "Aspirations", body: profile.aspirations)
-                    }
-
-                    if hasMatchPreferences {
-                        RidgitsSectionDivider()
-                        ProfileMatchPreferencesSummary(
-                            gender: matchGender,
-                            interestedIn: matchInterestedIn,
-                            lookingFor: matchLookingFor,
-                            ageRangeMin: profile.ageRangeMin,
-                            ageRangeMax: profile.ageRangeMax
-                        )
-                    }
-
-                    if !quizBadges.isEmpty {
-                        RidgitsSectionDivider()
-                        ProfileQuizBadgesSection(badges: quizBadges)
-                    }
-                }
-                .padding(16)
-            }
-
             if let statusMessage, !isEditing {
                 Text(statusMessage)
-                    .font(RidgitsTypography.caption(12))
+                    .font(RidgitsTypography.caption(13))
                     .foregroundStyle(RidgitsColors.destructive)
             }
 
-            NavigationLink {
-                NotificationPreferencesView()
-            } label: {
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Notification Settings")
-                            .font(RidgitsTypography.label(14))
-                            .foregroundStyle(RidgitsColors.textHeadline)
-                        Text("Pokes, messages, expiring chats, nearby pings")
-                            .font(RidgitsTypography.caption(12))
-                            .foregroundStyle(RidgitsColors.textSecondary)
+            // Account links, together in one card.
+            VStack(spacing: 0) {
+                NavigationLink {
+                    SubscriptionPaywallView(showsDragIndicator: false)
+                } label: {
+                    profileLinkRow(
+                        icon: "creditcard",
+                        title: ridgitsStore.isMembershipActive ? "Membership" : "Get a membership"
+                    ) {
+                        if ridgitsStore.isMembershipActive {
+                            RidgitsVerifiedBadge(tier: ridgitsStore.membershipTier, size: 16)
+                        }
                     }
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(RidgitsColors.textMuted)
                 }
-                .padding(16)
-                .background(RidgitsColors.surface)
-                .overlay(
-                    RoundedRectangle(cornerRadius: RidgitsRadius.lg)
-                        .stroke(RidgitsColors.dashboardBorder, lineWidth: 1)
-                )
-            }
-            .buttonStyle(RidgitsHapticPlainButtonStyle())
+                .buttonStyle(RidgitsHapticPlainButtonStyle())
 
-            NavigationLink {
-                ProfileSettingsView()
-            } label: {
-                HStack {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Settings")
-                            .font(RidgitsTypography.label(14))
-                            .foregroundStyle(RidgitsColors.textHeadline)
-                        Text("Legal and account management")
-                            .font(RidgitsTypography.caption(12))
-                            .foregroundStyle(RidgitsColors.textSecondary)
-                    }
-                    Spacer()
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 12, weight: .semibold))
-                        .foregroundStyle(RidgitsColors.textMuted)
+                RidgitsSectionDivider().padding(.leading, 56)
+
+                NavigationLink {
+                    NotificationPreferencesView()
+                } label: {
+                    profileLinkRow(icon: "bell", title: "Notifications") { EmptyView() }
                 }
-                .padding(16)
-                .background(RidgitsColors.surface)
-                .overlay(
-                    RoundedRectangle(cornerRadius: RidgitsRadius.lg)
-                        .stroke(RidgitsColors.dashboardBorder, lineWidth: 1)
-                )
+                .buttonStyle(RidgitsHapticPlainButtonStyle())
+
+                RidgitsSectionDivider().padding(.leading, 56)
+
+                NavigationLink {
+                    ProfileSettingsView()
+                } label: {
+                    profileLinkRow(icon: "gearshape", title: "Settings") { EmptyView() }
+                }
+                .buttonStyle(RidgitsHapticPlainButtonStyle())
             }
-            .buttonStyle(RidgitsHapticPlainButtonStyle())
+            .ridgitsHomeCard()
+            .padding(.top, 12)
             .padding(.bottom, 8)
         }
+    }
+
+    private var profileFacts: String {
+        var parts: [String] = []
+        if let age = profile.age { parts.append("\(age)") }
+        if !profile.location.isEmpty { parts.append(profile.location) }
+        return parts.joined(separator: " · ")
+    }
+
+    /// Your own photo, tall, with your name over it and Edit in the corner.
+    private var profileHero: some View {
+        let hasPhoto = !profile.image.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        return Color.clear
+            .aspectRatio(4.0 / 5.0, contentMode: .fit)
+            .overlay {
+                RidgitsCachedProfileImage(remoteURL: hasPhoto ? profile.image : nil) {
+                    RidgitsTile.graphite
+                }
+            }
+            // A flat veil so the white name reads on any photo.
+            .overlay(Color.black.opacity(hasPhoto ? 0.18 : 0))
+            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
+            .accessibilityHidden(true)
+            .overlay(alignment: .bottomLeading) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 8) {
+                        Text(profile.name.isEmpty ? "Add your name" : profile.name)
+                            .font(RidgitsFont.font(40, .regular))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                        if ridgitsStore.isMembershipActive {
+                            RidgitsVerifiedBadge(tier: ridgitsStore.membershipTier, size: 16)
+                        }
+                    }
+                    if !profileFacts.isEmpty {
+                        Text(profileFacts)
+                            .font(RidgitsFont.font(17, .regular))
+                            .foregroundStyle(.white.opacity(0.92))
+                            .lineLimit(1)
+                    }
+                }
+                .shadow(color: .black.opacity(0.4), radius: 6, y: 1)
+                .padding(18)
+                .accessibilityElement(children: .combine)
+            }
+            .overlay(alignment: .topTrailing) {
+                Button { isEditing = true } label: {
+                    Text(profile.hasBasicProfile ? "Edit" : "Set up")
+                        .font(RidgitsFont.font(15, .medium))
+                        .foregroundStyle(RidgitsTile.ink)
+                        .padding(.horizontal, 16)
+                        .frame(height: 40)
+                        .background(.white, in: Capsule())
+                }
+                .buttonStyle(RidgitsHapticPlainButtonStyle())
+                .padding(14)
+                .accessibilityLabel("Edit profile")
+            }
+            .ridgitsProfilePhotoVerifiedOverlay(show: ridgitsStore.access.isProfilePhotoVerified, size: 28)
+    }
+
+    /// A white card with a plain title and its content.
+    private func profileCard<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(title)
+                .font(RidgitsTypography.eyebrow(13))
+                .foregroundStyle(RidgitsColors.textSecondary)
+            content()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
+        .ridgitsHomeCard()
+    }
+
+    private func profileLinkRow<Trailing: View>(
+        icon: String,
+        title: String,
+        @ViewBuilder trailing: () -> Trailing
+    ) -> some View {
+        HStack(spacing: 14) {
+            Image(systemName: icon)
+                .font(.system(size: 17, weight: .regular))
+                .foregroundStyle(RidgitsColors.textHeadline)
+                .frame(width: 24)
+            Text(title)
+                .font(RidgitsTypography.body(17))
+                .foregroundStyle(RidgitsColors.textHeadline)
+            Spacer(minLength: 8)
+            trailing()
+            Image(systemName: "chevron.right")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(RidgitsColors.textMuted)
+        }
+        .padding(.horizontal, 18)
+        .frame(height: 58)
+        .contentShape(Rectangle())
     }
 
     private var editContent: some View {
@@ -392,7 +407,7 @@ struct ProfileView: View {
                     )
                 }
 
-                fieldBlock("Social (Optional)") {
+                fieldBlock("Social", required: true) {
                     RidgitsSocialHandleEditor(
                         platform: $profile.socialPlatform,
                         handle: $profile.socialHandle
@@ -459,6 +474,7 @@ struct ProfileView: View {
                                 RoundedRectangle(cornerRadius: RidgitsRadius.sm)
                                     .stroke(RidgitsColors.border, lineWidth: 1)
                             )
+                            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.sm))
                         }
                     }
                 }
@@ -659,7 +675,7 @@ struct ProfileView: View {
     }
 
     private var canSaveProfile: Bool {
-        profile.isCompleteForMatching
+        profile.isCompleteForMatching && profile.hasSocialHandle
     }
 
     @MainActor
@@ -823,6 +839,7 @@ private struct ProfileMatchPreferencesSummary: View {
                                         RoundedRectangle(cornerRadius: RidgitsRadius.sm)
                                             .stroke(RidgitsColors.border, lineWidth: 1)
                                     )
+                                    .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.sm))
                             }
                         }
                     }
@@ -843,6 +860,7 @@ private struct ProfileMatchPreferencesSummary: View {
                             RoundedRectangle(cornerRadius: RidgitsRadius.sm)
                                 .stroke(RidgitsColors.border, lineWidth: 1)
                         )
+                        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.sm))
                 }
             }
         }
@@ -910,6 +928,7 @@ private struct ProfileAgeRangeEditor: View {
                 RoundedRectangle(cornerRadius: RidgitsRadius.sm)
                     .stroke(RidgitsColors.border, lineWidth: 1)
             )
+            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.sm))
         }
     }
 }
