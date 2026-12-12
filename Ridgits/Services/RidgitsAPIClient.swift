@@ -395,6 +395,16 @@ final class RidgitsAPIClient {
         return pokeId
     }
 
+    /// Tells the server someone opened the quiz of a member who has not made one, so that member
+    /// can be told people are trying. The server counts each pair once a week.
+    func reportQuizInterest(toUserId: String) async throws {
+        _ = try await authorizedRequest(
+            path: "/api/ridgits/quiz-interest",
+            method: "POST",
+            body: ["toUserId": toUserId]
+        )
+    }
+
     func unpoke(pokeId: String) async throws {
         _ = try await authorizedRequest(
             path: "/api/pokes/unpoke",
