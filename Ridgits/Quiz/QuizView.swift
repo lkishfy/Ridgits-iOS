@@ -753,8 +753,9 @@ struct QuizView: View {
         .presentationDetents([.medium, .large])
     }
 
-    /// Answer rows, here and in the ideal-answer panel. Unselected: a white card with black
-    /// text. Selected: a black card with white text and a tick.
+    /// Answer rows, here and in the ideal-answer panel. A choice is not an action, so it never
+    /// looks like the black Save button: every row is a white card with a ring on the right, and
+    /// the chosen one gains a black outline and a filled tick in the ring.
     private func answerRow(
         _ title: String,
         detail: String? = nil,
@@ -764,26 +765,32 @@ struct QuizView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title)
                     .font(RidgitsFont.font(15, selected ? .medium : .regular))
-                    .foregroundStyle(selected ? Color.white : RidgitsTile.ink)
+                    .foregroundStyle(RidgitsTile.ink)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
                 if let detail {
                     Text(detail)
                         .font(RidgitsTypography.caption(13))
-                        .foregroundStyle(selected ? Color.white.opacity(0.75) : RidgitsTile.dim)
+                        .foregroundStyle(RidgitsTile.dim)
                 }
             }
             Spacer(minLength: 0)
             Image(systemName: "checkmark")
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(Color.white)
-                .opacity(selected ? 1 : 0)
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(selected ? Color.white : Color.clear)
+                .frame(width: 24, height: 24)
+                .background(selected ? RidgitsTile.ink : Color.clear, in: Circle())
+                .overlay(Circle().strokeBorder(selected ? Color.clear : RidgitsTile.stone, lineWidth: 1.5))
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
-        .background(selected ? RidgitsTile.ink : RidgitsColors.surface)
+        .background(RidgitsColors.surface)
         .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
+        .overlay(
+            RoundedRectangle(cornerRadius: RidgitsRadius.md)
+                .strokeBorder(selected ? RidgitsTile.ink : Color.clear, lineWidth: 1.5)
+        )
         .contentShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(selected ? .isSelected : [])

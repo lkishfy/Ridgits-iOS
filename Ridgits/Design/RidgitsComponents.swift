@@ -15,19 +15,14 @@ struct RidgitsPrimaryButton: View {
                         .tint(.white)
                 }
                 Text(title)
-                    .font(RidgitsTypography.label(15))
+                    .font(RidgitsFont.font(17, .medium))
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 48)
+            .frame(height: 54)
+            // The one primary action on a screen: a black pill. Disabled, it turns stone.
             .foregroundStyle(isDisabled ? RidgitsColors.textSecondary : .white)
-            .background(isDisabled ? RidgitsColors.hoverSurface : RidgitsColors.ctaBlack)
-            .overlay {
-                if isDisabled {
-                    RoundedRectangle(cornerRadius: RidgitsRadius.md)
-                        .stroke(RidgitsColors.border, lineWidth: 1)
-                }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
+            .background(isDisabled ? RidgitsTile.stone : RidgitsColors.ctaBlack)
+            .clipShape(Capsule())
         }
         .buttonStyle(RidgitsHapticPrimaryButtonStyle())
         .disabled(isDisabled || isLoading)
