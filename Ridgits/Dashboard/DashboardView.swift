@@ -408,30 +408,29 @@ struct DashboardView: View {
                     .padding(.horizontal, 16)
                     .padding(.top, 6)
                     .padding(.bottom, 10)
-                    // Solid page colour behind the bar. Once the page has scrolled, a short strip
-                    // below it fades the content out, so there is no hard line; at rest the strip is
-                    // hidden, so the first title on the page stays crisp.
+                    // Clear at rest, so the first title on the page is untouched. As the page
+                    // scrolls, a frosted layer comes in behind the bar: content blurs through it,
+                    // tinted with the page colour so the bar's text stays readable, and it fades
+                    // out just below the bar so there is no hard line.
                     .background {
-                        RidgitsColors.feedBackground
-                            .ignoresSafeArea(edges: .top)
-                            .allowsHitTesting(false)
-                    }
-                    .overlay(alignment: .bottom) {
-                        RidgitsColors.feedBackground
-                            .frame(height: 26)
+                        Rectangle()
+                            .fill(.regularMaterial)
+                            .overlay(RidgitsColors.feedBackground.opacity(0.55))
                             .mask(
                                 LinearGradient(
                                     stops: [
                                         .init(color: .black, location: 0),
-                                        .init(color: .black.opacity(0.6), location: 0.45),
+                                        .init(color: .black, location: 0.78),
+                                        .init(color: .black.opacity(0.5), location: 0.9),
                                         .init(color: .clear, location: 1),
                                     ],
                                     startPoint: .top,
                                     endPoint: .bottom
                                 )
                             )
-                            .offset(y: 26)
-                            .opacity(min(1, Double(tabBarScroll.compactProgress) * 5))
+                            .padding(.bottom, -22)
+                            .ignoresSafeArea(edges: .top)
+                            .opacity(min(1, Double(tabBarScroll.compactProgress) * 6))
                             .allowsHitTesting(false)
                     }
             }
