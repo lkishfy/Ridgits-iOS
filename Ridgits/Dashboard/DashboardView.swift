@@ -408,10 +408,10 @@ struct DashboardView: View {
                     .padding(.horizontal, 16)
                     .padding(.top, 6)
                     .padding(.bottom, 10)
-                    // Always there, and invisible until something scrolls under it: page colour at
-                    // the very top of the screen fading to fully clear at the bar's lower edge, over
-                    // a blur that fades out the same way. Nothing reaches far below the bar, so the
-                    // first title on the page stays crisp.
+                    // Page colour at the very top of the screen, fading from just under the status
+                    // bar to fully clear 4pt below the Invite button, over a blur that fades the
+                    // same way. The bar keeps 10pt of padding under its row, so stopping 6pt short
+                    // of the bar's own edge lands 4pt past the row.
                     .background {
                         Rectangle()
                             .fill(.regularMaterial)
@@ -419,8 +419,7 @@ struct DashboardView: View {
                                 LinearGradient(
                                     stops: [
                                         .init(color: RidgitsColors.feedBackground, location: 0),
-                                        .init(color: RidgitsColors.feedBackground.opacity(0.8), location: 0.45),
-                                        .init(color: RidgitsColors.feedBackground.opacity(0.45), location: 0.75),
+                                        .init(color: RidgitsColors.feedBackground, location: 0.3),
                                         .init(color: RidgitsColors.feedBackground.opacity(0), location: 1),
                                     ],
                                     startPoint: .top,
@@ -430,18 +429,15 @@ struct DashboardView: View {
                             .mask(
                                 LinearGradient(
                                     stops: [
-                                        // The blur stays full behind the bar's own contents, so text
-                                        // passing under them can't be read, and lets go below the bar.
                                         .init(color: .black, location: 0),
-                                        .init(color: .black, location: 0.76),
-                                        .init(color: .black.opacity(0.5), location: 0.89),
+                                        .init(color: .black, location: 0.3),
                                         .init(color: .clear, location: 1),
                                     ],
                                     startPoint: .top,
                                     endPoint: .bottom
                                 )
                             )
-                            .padding(.bottom, -26)
+                            .padding(.bottom, 6)
                             .ignoresSafeArea(edges: .top)
                             .allowsHitTesting(false)
                     }

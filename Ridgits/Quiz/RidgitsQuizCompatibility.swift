@@ -112,25 +112,41 @@ enum RidgitsQuizCompatibility {
             categories[category] = cat
         }
 
-        func scoreCategory(_ cat: CategoryStats) -> Int {
-            guard cat.questions > 0 else { return 0 }
+        // A category is scored only when it tells us something: at least one shared question that
+        // at least one of the two people cares about. Someone who marked every shared question in
+        // a category irrelevant has nothing to be unhappy about there, so they count as satisfied.
+        // This mirrors the server (ridgits-api, src/lib/matching/compatibility.ts).
+        func scoreCategory(_ cat: CategoryStats) -> Int? {
+            guard cat.questions > 0 else { return nil }
+            if cat.user1MaxPoints == 0 && cat.user2MaxPoints == 0 { return nil }
             let user1Satisfaction = cat.user1MaxPoints > 0
                 ? (Double(cat.user1Points) / Double(cat.user1MaxPoints)) * 100
-                : 0
+                : 100
             let user2Satisfaction = cat.user2MaxPoints > 0
                 ? (Double(cat.user2Points) / Double(cat.user2MaxPoints)) * 100
-                : 0
+                : 100
             return Int((sqrt(user1Satisfaction * user2Satisfaction)).rounded())
         }
 
-        let communication = scoreCategory(categories["communication"]!)
-        let intimacy = scoreCategory(categories["intimacy"]!)
-        let values = scoreCategory(categories["values"]!)
-        let social = scoreCategory(categories["social"]!)
-        let commitment = scoreCategory(categories["commitment"]!)
+        let scored = [
+            scoreCategory(categories["communication"]!),
+            scoreCategory(categories["intimacy"]!),
+            scoreCategory(categories["values"]!),
+            scoreCategory(categories["social"]!),
+            scoreCategory(categories["commitment"]!),
+        ]
+        let communication = scored[0] ?? 0
+        let intimacy = scored[1] ?? 0
+        let values = scored[2] ?? 0
+        let social = scored[3] ?? 0
+        let commitment = scored[4] ?? 0
 
-        let weightedSum = communication + intimacy + values + social + commitment
-        let overallScore = totalQuestions > 0 ? Int((Double(weightedSum) / 5.0).rounded()) : 0
+        // The overall score averages the categories that were scored; one the two people share
+        // nothing in is left out, where it used to count as a zero.
+        let scoredValues = scored.compactMap { $0 }
+        let overallScore = scoredValues.isEmpty
+            ? 0
+            : Int((Double(scoredValues.reduce(0, +)) / Double(scoredValues.count)).rounded())
         let dealbreakerPenalty = min(20, dealbreakerViolations * 5)
         let overall = max(0, overallScore - dealbreakerPenalty)
 

@@ -145,6 +145,42 @@ final class CompatibilityTests: QuizLogicTestCase {
         XCTAssertEqual(result.overall, 0)
     }
 
+    // MARK: Categories with nothing to score
+
+    func testCategoryWithNoSharedQuestionsIsLeftOutOfOverall() {
+        var withoutCommitment = agreeing
+        withoutCommitment["comt_000"] = nil
+        let result = score(StoredQuiz(answers: agreeing), StoredQuiz(answers: withoutCommitment))
+        XCTAssertEqual(result.commitment, 0)
+        XCTAssertEqual(result.overall, 100)
+    }
+
+    func testOverallAveragesOnlyScoredCategories() {
+        let result = score(
+            StoredQuiz(answers: ["comm_000": [1], "vals_000": [0]]),
+            StoredQuiz(answers: ["comm_000": [1], "vals_000": [3]])
+        )
+        XCTAssertEqual(result.overall, 50)
+    }
+
+    func testPersonWhoMarkedEverythingIrrelevantCountsAsSatisfied() {
+        let result = score(
+            StoredQuiz(answers: ["comm_000": [1]], preferredAnswers: ["comm_000": [3]], importance: ["comm_000": 0]),
+            StoredQuiz(answers: ["comm_000": [1]])
+        )
+        XCTAssertEqual(result.communication, 100)
+        XCTAssertEqual(result.overall, 100)
+    }
+
+    func testCategoryBothMarkedIrrelevantIsLeftOut() {
+        let result = score(
+            StoredQuiz(answers: ["comm_000": [0], "vals_000": [1]], importance: ["comm_000": 0]),
+            StoredQuiz(answers: ["comm_000": [3], "vals_000": [1]], importance: ["comm_000": 0])
+        )
+        XCTAssertEqual(result.communication, 0)
+        XCTAssertEqual(result.overall, 100)
+    }
+
     // MARK: Dealbreakers
 
     func testMissedDealbreakerTakesFivePointsOffOverall() {

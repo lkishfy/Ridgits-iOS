@@ -407,7 +407,7 @@ struct ProfileView: View {
                     )
                 }
 
-                fieldBlock("Social (Optional)") {
+                fieldBlock("Social", required: true) {
                     RidgitsSocialHandleEditor(
                         platform: $profile.socialPlatform,
                         handle: $profile.socialHandle
@@ -675,7 +675,7 @@ struct ProfileView: View {
     }
 
     private var canSaveProfile: Bool {
-        profile.isCompleteForMatching
+        profile.isCompleteForMatching && profile.hasSocialHandle
     }
 
     @MainActor

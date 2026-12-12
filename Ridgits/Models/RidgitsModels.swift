@@ -79,6 +79,11 @@ struct RidgitsUserProfile: Identifiable, Equatable, Codable {
             || !location.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
+    /// A platform and a handle are both set. Required to save a profile.
+    var hasSocialHandle: Bool {
+        socialPlatform != nil && !socialHandle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     var socialInfo: RidgitsSocialInfo {
         RidgitsSocialInfo(platform: socialPlatform, handle: socialHandle)
     }

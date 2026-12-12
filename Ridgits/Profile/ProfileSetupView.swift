@@ -53,6 +53,12 @@ struct ProfileSetupView: View {
                                         .foregroundStyle(RidgitsColors.destructive)
                                 }
                             }
+                            field("Social", required: true) {
+                                RidgitsSocialHandleEditor(
+                                    platform: $profile.socialPlatform,
+                                    handle: $profile.socialHandle
+                                )
+                            }
                             field("City & state", required: true) {
                                 RidgitsLocationPicker(
                                     city: $profile.locationCity,
@@ -186,6 +192,7 @@ struct ProfileSetupView: View {
 
     private var canCompleteSetup: Bool {
         profile.isCompleteForMatching
+            && profile.hasSocialHandle
             && RidgitsDisplaySanitize.isValidProfileFirstName(profile.name)
             && !RidgitsDisplaySanitize.containsLastNameAttempt(profile.name)
     }
