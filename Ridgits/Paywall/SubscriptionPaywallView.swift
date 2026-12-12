@@ -125,21 +125,16 @@ struct SubscriptionPaywallView: View {
             .frame(maxWidth: .infinity)
     }
 
-    /// What you get, in white over a photograph.
+    /// The page title in white over a photograph, and nothing else on it.
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Spacer(minLength: 70)
+            Spacer(minLength: 96)
             Text(headline ?? "Choose your plan")
                 .font(RidgitsFont.font(34, .regular))
                 .foregroundStyle(.white)
                 .fixedSize(horizontal: false, vertical: true)
             if let subheadline, !subheadline.isEmpty {
                 Text(subheadline)
-                    .font(RidgitsFont.font(16, .regular))
-                    .foregroundStyle(.white.opacity(0.92))
-                    .fixedSize(horizontal: false, vertical: true)
-            } else if !RidgitsSubscriptionCatalog.offersMonthlySubscriptions {
-                Text(displayedTiers == [.ultimate] ? "Ridgits Ultimate is billed monthly." : "Plus, Premium and Ultra are billed yearly. Ultimate is billed monthly.")
                     .font(RidgitsFont.font(16, .regular))
                     .foregroundStyle(.white.opacity(0.92))
                     .fixedSize(horizontal: false, vertical: true)
@@ -157,24 +152,23 @@ struct SubscriptionPaywallView: View {
         .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
     }
 
-    /// Why Ridgits charges, in one line.
+    /// Why Ridgits charges and how the plans are billed, as two plain lines on the page.
     private var communityFundedNote: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "heart.fill")
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(.white)
-                .frame(width: 36, height: 36)
-                .background(RidgitsTile.ink, in: Circle())
-                .accessibilityHidden(true)
+        VStack(alignment: .leading, spacing: 4) {
             Text("No ads, no investors. Members keep Ridgits running.")
                 .font(RidgitsTypography.body(15))
                 .foregroundStyle(RidgitsColors.textHeadline)
                 .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
+            if !RidgitsSubscriptionCatalog.offersMonthlySubscriptions {
+                Text(displayedTiers == [.ultimate] ? "Ridgits Ultimate is billed monthly." : "Plus, Premium and Ultra are billed yearly. Ultimate is billed monthly.")
+                    .font(RidgitsTypography.body(14))
+                    .foregroundStyle(RidgitsColors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
-        .padding(16)
-        .ridgitsHomeCard()
-        .accessibilityElement(children: .combine)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 4)
+        .padding(.vertical, 4)
     }
 
     private var billingToggle: some View {

@@ -235,7 +235,7 @@ struct ProfileView: View {
                         title: ridgitsStore.isMembershipActive ? "Membership" : "Get a membership"
                     ) {
                         if ridgitsStore.isMembershipActive {
-                            RidgitsVerifiedBadge(tier: ridgitsStore.membershipTier, size: 20)
+                            RidgitsVerifiedBadge(tier: ridgitsStore.membershipTier, size: 16)
                         }
                     }
                 }
@@ -295,7 +295,7 @@ struct ProfileView: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.6)
                         if ridgitsStore.isMembershipActive {
-                            RidgitsVerifiedBadge(tier: ridgitsStore.membershipTier, size: 22)
+                            RidgitsVerifiedBadge(tier: ridgitsStore.membershipTier, size: 16)
                         }
                     }
                     if !profileFacts.isEmpty {

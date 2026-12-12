@@ -245,7 +245,7 @@ enum RidgitsSubscriptionCatalog {
         case .ultimate:
             return [
                 RidgitsSubscriptionFeature(
-                    title: "1 Situationship Support call every month",
+                    title: "1 Peer support call every month",
                     detail: "A 30-minute call with a real person, included each month (\(SupportSession.priceLabel) on its own)"
                 ),
                 RidgitsSubscriptionFeature(title: "Everything in Ultra"),
