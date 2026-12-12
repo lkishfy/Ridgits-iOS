@@ -89,7 +89,7 @@ struct QuizMutualSocialUnlockSheet: View {
                         .font(.system(size: 28, weight: .semibold))
                         .foregroundStyle(Color(hex: 0x7C3AED))
                     Text("You're connected!")
-                        .font(.system(size: 24, weight: .bold))
+                        .font(RidgitsFont.font(24, .bold))
                         .foregroundStyle(RidgitsColors.textHeadline)
                     Text("You both passed each other's Ridgit quiz. Here's each other's social info.")
                         .font(RidgitsTypography.body(14))
@@ -139,7 +139,7 @@ struct QuizMutualSocialUnlockSheet: View {
                 }
 
                 Text(title)
-                    .font(.system(size: 20, weight: .bold))
+                    .font(RidgitsFont.font(20, .bold))
                     .foregroundStyle(RidgitsColors.textHeadline)
 
                 if social.isEmpty {

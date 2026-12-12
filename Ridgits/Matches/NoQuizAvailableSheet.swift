@@ -78,33 +78,30 @@ struct NoQuizAvailableSheet: View {
     }
 
     private var emptyStateCard: some View {
-        HStack(alignment: .top, spacing: 14) {
-            Image(systemName: "puzzlepiece.extension.fill")
-                .font(.system(size: 22, weight: .semibold))
-                .foregroundStyle(RidgitsColors.forestGreen)
-                .frame(width: 40, height: 40)
-                .background(RidgitsColors.forestGreenLight)
-                .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
+        HStack(alignment: .center, spacing: 14) {
+            Image(systemName: "puzzlepiece.extension")
+                .font(.system(size: 18, weight: .regular))
+                .foregroundStyle(RidgitsColors.textHeadline)
+                .frame(width: 44, height: 44)
+                .background(RidgitsTile.stone, in: Circle())
+                .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 6) {
-                Text("No Ridgits yet")
-                    .font(RidgitsTypography.headline(16))
+            VStack(alignment: .leading, spacing: 2) {
+                Text("No Ridgit yet")
+                    .font(RidgitsFont.font(17, .medium))
                     .foregroundStyle(RidgitsColors.textHeadline)
 
-                Text("\(match.displayFirstName) hasn't published a Ridgit quiz. You can still view their profile — check back later to take their quiz.")
-                    .font(RidgitsTypography.body(14))
+                Text("\(match.displayFirstName) hasn't made a quiz. Check back later.")
+                    .font(RidgitsTypography.body(15))
                     .foregroundStyle(RidgitsColors.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
-        .background(RidgitsColors.surface)
-        .overlay(
-            RoundedRectangle(cornerRadius: RidgitsRadius.lg)
-                .stroke(RidgitsColors.dashboardBorder, lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.lg))
+        .ridgitsHomeCard()
+        .accessibilityElement(children: .combine)
     }
 
     private var sheetDragIndicator: some View {

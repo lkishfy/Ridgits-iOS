@@ -43,9 +43,9 @@ struct RidgitsPackProfile: Equatable {
             if let slot = pack.referralSlot, referralsCompleted >= slot { return true }
             return false
         }
-        if pack.ultraOnly { return membershipTier == .ultra || subscriptionTier == "ultra" }
+        if pack.ultraOnly { return membershipTier.includesUltra || subscriptionTier == "ultra" || subscriptionTier == "ultimate" }
         if membershipTier.rank >= RidgitsSubscriptionTier.premium.rank { return true }
-        if subscriptionTier == "premium" || subscriptionTier == "ultra" { return true }
+        if subscriptionTier == "premium" || subscriptionTier == "ultra" || subscriptionTier == "ultimate" { return true }
         if ownsBundle { return true }
         if purchasedPacks.contains(pack.id) || unlockedPacks.contains(pack.id) { return true }
         return false
@@ -190,7 +190,7 @@ struct RidgitsArchetypePack: Identifiable, Equatable {
             title: "First Spark",
             description: "How you feel chemistry on early dates — and what actually pulls you in.",
             resultKey: "referralFirstSparkResult",
-            icon: "sparkles",
+            icon: "bolt.fill",
             gradientStart: 0xF97316,
             gradientEnd: 0xEA580C,
             isReferralOnly: true,

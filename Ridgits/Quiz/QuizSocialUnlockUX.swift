@@ -7,12 +7,11 @@ struct QuizSocialUnlockUX: View {
             HStack(spacing: 8) {
                 Image(systemName: "lock.open.fill")
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(Color(hex: 0x7C3AED))
+                    .foregroundStyle(RidgitsTile.ink)
 
                 Text("Quiz unlock")
-                    .font(RidgitsTypography.label(13))
-                    .foregroundStyle(RidgitsColors.textHeadline)
-                    .tracking(0.3)
+                    .font(RidgitsTypography.label(15))
+                    .foregroundStyle(RidgitsTile.ink)
             }
 
             Text("Social handles stay private until you both pass each other's Ridgit quiz.")
@@ -40,11 +39,7 @@ struct QuizSocialUnlockUX: View {
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(hex: 0xF5F3FF))
-        .overlay(
-            RoundedRectangle(cornerRadius: RidgitsRadius.lg)
-                .stroke(Color(hex: 0xDDD6FE), lineWidth: 1)
-        )
+        .background(RidgitsColors.surface)
         .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.lg))
         .accessibilityElement(children: .combine)
         .accessibilityLabel(
@@ -56,9 +51,9 @@ struct QuizSocialUnlockUX: View {
         HStack(alignment: .top, spacing: 12) {
             Text(number)
                 .font(RidgitsTypography.label(12))
-                .foregroundStyle(Color(hex: 0x7C3AED))
+                .foregroundStyle(RidgitsTile.ink)
                 .frame(width: 26, height: 26)
-                .background(Color(hex: 0xEDE9FE))
+                .background(RidgitsTile.stone)
                 .clipShape(Circle())
 
             VStack(alignment: .leading, spacing: 2) {

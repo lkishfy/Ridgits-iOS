@@ -35,7 +35,11 @@ struct ReferralProfileSection: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
         }
-        .task { await referralStore.loadReferral() }
+        .task {
+            if referralStore.referralProfile == nil {
+                await referralStore.loadReferral()
+            }
+        }
         .sheet(isPresented: $showShareSheet) {
             if let message = referralStore.shareReferralMessage() {
                 RidgitsShareSheet(items: [message])
@@ -74,11 +78,11 @@ struct ReferralProfileSection: View {
 
     private var errorRow: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("We couldn't load your referral code right now.")
+            Text(referralStore.referralMessage ?? "We couldn't load your referral code right now.")
                 .font(RidgitsTypography.body(13))
                 .foregroundStyle(RidgitsColors.textSecondary)
             RidgitsSquareButton(title: "Try again", style: .outlined) {
-                Task { await referralStore.loadReferral() }
+                Task { await referralStore.loadReferral(force: true) }
             }
         }
     }

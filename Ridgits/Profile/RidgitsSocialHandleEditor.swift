@@ -16,48 +16,42 @@ struct RidgitsSocialHandleEditor: View {
                 }
             }
 
-            if platform != nil || !handle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                if platform == nil {
-                    Text("Choose Instagram or TikTok to save your handle.")
-                        .font(RidgitsTypography.caption(12))
-                        .foregroundStyle(RidgitsColors.destructive)
-                }
-                RidgitsTextField(
-                    placeholder: platform == .instagram ? "@instagram" : (platform == .tiktok ? "@tiktok" : "@username"),
-                    text: $handle
-                )
+            RidgitsTextField(
+                placeholder: platform == .instagram ? "@instagram" : (platform == .tiktok ? "@tiktok" : "@username"),
+                text: $handle
+            )
 
-                if !handle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, platform != nil {
-                    HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: "lock.open.fill")
-                            .font(.system(size: 13, weight: .semibold))
-                            .foregroundStyle(Color(hex: 0x7C3AED))
-                            .frame(width: 28, height: 28)
-                            .background(Color(hex: 0xEDE9FE))
-                            .clipShape(Circle())
-
-                        Text("Your handle stays private on your profile. It unlocks in the app only when you and a match both pass each other's Ridgit quiz.")
-                            .font(RidgitsTypography.caption(11))
-                            .foregroundStyle(RidgitsColors.textSecondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(10)
-                    .background(Color(hex: 0xF5F3FF))
-                    .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
-                }
+            if platform == nil, !handle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Text("Choose Instagram or TikTok to save your handle.")
+                    .font(RidgitsTypography.body(14))
+                    .foregroundStyle(RidgitsColors.destructive)
             }
+
+            // Why it is asked for and who sees it: a closed lock, in the app's own neutrals.
+            HStack(alignment: .center, spacing: 12) {
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(RidgitsColors.textHeadline)
+                    .frame(width: 36, height: 36)
+                    .background(RidgitsColors.surface, in: Circle())
+                    .accessibilityHidden(true)
+
+                Text("Private until you and a match pass each other's Ridgit quiz.")
+                    .font(RidgitsTypography.body(14))
+                    .foregroundStyle(RidgitsColors.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .padding(12)
+            .background(RidgitsTile.stone.opacity(0.6), in: RoundedRectangle(cornerRadius: RidgitsRadius.md))
+            .accessibilityElement(children: .combine)
         }
     }
 
     private func platformButton(_ option: RidgitsSocialPlatform) -> some View {
         let isSelected = platform == option
         return Button {
-            if isSelected {
-                platform = nil
-                handle = ""
-            } else {
-                platform = option
-            }
+            platform = option
             RidgitsHaptics.play(.light)
         } label: {
             Text(option.displayName)

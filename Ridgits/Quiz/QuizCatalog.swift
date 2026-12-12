@@ -1,29 +1,28 @@
 import Foundation
-import SwiftUI
+
+// This file is pure logic (Foundation only) so the command-line tests in
+// Tests/QuizLogicTests can compile it directly. Keep SwiftUI and Firebase out of it.
 
 enum QuizMode {
     case onboarding
     case modify
 }
 
-enum QuizCategoryColors {
-    static let track = Color(hex: 0xE5E7EB)
-
-    static func color(for category: String) -> Color {
-        switch category {
-        case "Communication": return Color(hex: 0x5B9FB5)
-        case "Intimacy": return Color(hex: 0xE76F6F)
-        case "Values": return Color(hex: 0x6BA593)
-        case "Social": return Color(hex: 0xD4A574)
-        case "Commitment": return Color(hex: 0xB85C5C)
-        default: return RidgitsColors.textMuted
-        }
-    }
-}
-
 enum QuizCatalog {
+    private static func resourceURL(named name: String) -> URL? {
+        if let url = Bundle.main.url(forResource: name, withExtension: "json") { return url }
+        #if os(macOS)
+        // The command-line logic tests point this at Ridgits/Quiz.
+        if let directory = ProcessInfo.processInfo.environment["RIDGITS_QUIZ_RESOURCE_DIR"] {
+            let url = URL(fileURLWithPath: directory).appendingPathComponent("\(name).json")
+            if FileManager.default.fileExists(atPath: url.path) { return url }
+        }
+        #endif
+        return nil
+    }
+
     private static let bundled: QuizBundle? = {
-        guard let url = Bundle.main.url(forResource: "quiz_questions", withExtension: "json"),
+        guard let url = resourceURL(named: "quiz_questions"),
               let data = try? Data(contentsOf: url),
               let bundle = try? JSONDecoder().decode(QuizBundle.self, from: data) else {
             return nil
@@ -32,7 +31,7 @@ enum QuizCatalog {
     }()
 
     private static let spicyBundled: SpicyQuizBundle? = {
-        guard let url = Bundle.main.url(forResource: "quiz_spicy_questions", withExtension: "json"),
+        guard let url = resourceURL(named: "quiz_spicy_questions"),
               let data = try? Data(contentsOf: url),
               let bundle = try? JSONDecoder().decode(SpicyQuizBundle.self, from: data) else {
             return nil
@@ -40,13 +39,29 @@ enum QuizCatalog {
         return bundle
     }()
 
-    static var questions: [QuizQuestion] {
-        let core = bundled?.questions.map { $0.asQuestion } ?? fallbackQuestions
-        let existingIDs = Set(core.map(\.id))
+    /// The original question list, in the order the web app indexed it. Legacy numeric storage
+    /// keys are positions in this list (the server's `QUIZ_QUESTION_IDS` is the same list).
+    private static let coreQuestions: [QuizQuestion] =
+        bundled?.questions.map { $0.asQuestion } ?? fallbackQuestions
+
+    static let questions: [QuizQuestion] = {
+        let existingIDs = Set(coreQuestions.map(\.id))
         let spicy = spicyBundled?.questions
             .map { $0.asQuestion }
             .filter { !existingIDs.contains($0.id) } ?? []
-        return core + spicy
+        return coreQuestions + spicy
+    }()
+
+    private static let questionsByID: [String: QuizQuestion] =
+        Dictionary(questions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+
+    static func question(id: String) -> QuizQuestion? {
+        questionsByID[id]
+    }
+
+    /// IDs that legacy numeric keys can refer to, by position.
+    static var legacyIndexedQuestionIDs: [String] {
+        coreQuestions.map(\.id)
     }
 
     static var spicyQuestionIDs: Set<String> {
@@ -134,25 +149,33 @@ enum QuizCatalog {
     static func personalityAnsweredCount(in answers: [String: QuizAnswerRecord]) -> Int {
         answers.filter { key, record in
             guard record.hasAnswer else { return false }
-            guard let question = questions.first(where: { $0.id == key }) else { return false }
+            guard let question = question(id: key) else { return false }
             return question.category != "Demographics"
         }.count
     }
 
     /// Maps legacy numeric / `legacy_*` Firestore keys to canonical question IDs.
+    ///
+    /// Mirrors the server's `migrateQuestionKey`: an index is a position in the original
+    /// question list only. Questions added later (the spicy set) never had a numeric key, and
+    /// an index past the end becomes `legacy_N`, as on the server.
     static func normalizedQuestionId(forStorageKey key: String) -> String {
+        let legacyIDs = legacyIndexedQuestionIDs
         if key.hasPrefix("legacy_") {
             let index = Int(key.dropFirst("legacy_".count)) ?? -1
-            if index >= 0, index < questions.count {
-                return questions[index].id
+            if index >= 0, index < legacyIDs.count {
+                return legacyIDs[index]
             }
             return key
         }
         if let first = key.first, first.isLetter {
             return key
         }
-        if let index = Int(key), index >= 0, index < questions.count {
-            return questions[index].id
+        if let index = Int(key) {
+            if index >= 0, index < legacyIDs.count {
+                return legacyIDs[index]
+            }
+            return "legacy_\(index)"
         }
         return key
     }
@@ -197,6 +220,20 @@ enum QuizCatalog {
 
     static func index(for questionID: String) -> Int? {
         questions.firstIndex { $0.id == questionID }
+    }
+
+    /// The five scoring categories a question can count towards, as the server names them.
+    /// Mirrors `getQuestionCategory` in the API's `compatibility.ts`: the ID prefix decides.
+    static func scoringCategory(forQuestionID questionId: String) -> String? {
+        let id = questionId.hasPrefix("ll_") ? String(questionId.dropFirst(3)) : questionId
+        if id.hasPrefix("comm_") || id.hasPrefix("spicy_comm_") { return "communication" }
+        if id.hasPrefix("intim_") || id.hasPrefix("intm_") || id.hasPrefix("msg_") || id.hasPrefix("bnd_") {
+            return "intimacy"
+        }
+        if id.hasPrefix("vals_") || id.hasPrefix("spicy_vals_") { return "values" }
+        if id.hasPrefix("socl_") || id.hasPrefix("social_") { return "social" }
+        if id.hasPrefix("comt_") { return "commitment" }
+        return nil
     }
 
     private static func indicesForOnboardingCategory(
@@ -359,5 +396,148 @@ extension QuizAnswerRecord {
     var hasAnswer: Bool {
         if let answers, !answers.isEmpty { return true }
         return answer != nil
+    }
+}
+
+// MARK: - Answer editing rules
+
+/// How one question's stored record changes when the person taps things in the quiz.
+/// Pure functions, so they can be tested without the app (see Tests/QuizLogicTests).
+enum QuizAnswerLogic {
+    /// Ordinary questions that may be answered with more than one option.
+    static let multiSelectPassLimit = 3
+
+    private static func emptyRecord() -> QuizAnswerRecord {
+        QuizAnswerRecord(
+            preferredAnswers: [],
+            importance: QuizImportance.somewhat.rawValue,
+            dealbreaker: false
+        )
+    }
+
+    /// True when the ideal answer was never chosen separately: it is empty or it simply mirrors
+    /// the person's own answer, so it should keep following that answer.
+    static func preferenceFollowsOwnAnswer(_ record: QuizAnswerRecord) -> Bool {
+        record.preferredAnswers.isEmpty
+            || Set(record.preferredAnswers) == Set(QuizCatalog.selectedOptionValues(from: record))
+    }
+
+    /// A question uses one of the multi-select passes once it holds two or more answers.
+    /// Questions that are multi-select by design, and demographics, never use a pass.
+    static func usesMultiSelectPass(_ question: QuizQuestion, record: QuizAnswerRecord?) -> Bool {
+        !question.multiSelect
+            && question.category != "Demographics"
+            && QuizCatalog.selectedOptionValues(from: record).count > 1
+    }
+
+    static func multiSelectPassesUsed(answers: [String: QuizAnswerRecord], questions: [QuizQuestion]) -> Int {
+        questions.filter { usesMultiSelectPass($0, record: answers[$0.id]) }.count
+    }
+
+    static func multiSelectPassesRemaining(answers: [String: QuizAnswerRecord], questions: [QuizQuestion]) -> Int {
+        max(0, multiSelectPassLimit - multiSelectPassesUsed(answers: answers, questions: questions))
+    }
+
+    /// Single-select tap: the tapped option becomes the answer. Importance, the dealbreaker flag
+    /// and a separately chosen ideal answer are kept.
+    static func selectingSingle(_ value: Int, in record: QuizAnswerRecord?) -> QuizAnswerRecord {
+        var next = record ?? emptyRecord()
+        let followsOwnAnswer = preferenceFollowsOwnAnswer(next)
+        next.answer = value
+        next.answers = nil
+        if followsOwnAnswer {
+            next.preferredAnswers = [value]
+        }
+        return next
+    }
+
+    /// Multi-select tap: adds or removes the tapped option.
+    ///
+    /// Returns nil when the tap is not allowed: adding a second answer to an ordinary question
+    /// when no multi-select passes are left. Removing the last option leaves a record with no
+    /// answer and no ideal answer, which counts as unanswered everywhere.
+    static func togglingMulti(
+        _ value: Int,
+        in record: QuizAnswerRecord?,
+        question: QuizQuestion,
+        passesRemaining: Int
+    ) -> QuizAnswerRecord? {
+        var next = record ?? emptyRecord()
+        let followsOwnAnswer = preferenceFollowsOwnAnswer(next)
+        var selected = Set(QuizCatalog.selectedOptionValues(from: next))
+
+        if selected.contains(value) {
+            selected.remove(value)
+        } else {
+            let wouldStartUsingPass = !question.multiSelect
+                && question.category != "Demographics"
+                && selected.count == 1
+            if wouldStartUsingPass, passesRemaining <= 0 { return nil }
+            selected.insert(value)
+        }
+
+        let sorted = selected.sorted()
+        next.answers = sorted.isEmpty ? nil : sorted
+        next.answer = sorted.count == 1 ? sorted[0] : nil
+        if sorted.isEmpty {
+            next.preferredAnswers = []
+        } else if followsOwnAnswer {
+            next.preferredAnswers = sorted
+        }
+        return next
+    }
+
+    /// Turning multi-select on for an ordinary question keeps the current answer as the first pick.
+    static func convertingToMulti(_ record: QuizAnswerRecord) -> QuizAnswerRecord {
+        var next = record
+        if let single = next.answer, (next.answers ?? []).isEmpty {
+            next.answers = [single]
+        }
+        return next
+    }
+
+    /// The dealbreaker flag may be set before the question is answered, so it is in place when
+    /// the answer is tapped (answering moves straight on to the next question). It only takes
+    /// effect, and is only saved, once the question has an answer.
+    static func togglingDealbreaker(in record: QuizAnswerRecord?) -> QuizAnswerRecord {
+        var next = record ?? emptyRecord()
+        next.dealbreaker.toggle()
+        return next
+    }
+
+    /// Sets the ideal answer and importance. Returns nil for an unanswered question or an empty
+    /// choice: an ideal answer only exists alongside the person's own answer.
+    static func applyingPreference(
+        preferred: Set<Int>,
+        importance: QuizImportance,
+        to record: QuizAnswerRecord?
+    ) -> QuizAnswerRecord? {
+        guard var next = record, next.hasAnswer, !preferred.isEmpty else { return nil }
+        next.preferredAnswers = preferred.sorted()
+        next.importance = importance.rawValue
+        return next
+    }
+
+    /// The ideal answer to show before the person has chosen one: their own answer.
+    static func fillingPreferenceDefault(in record: QuizAnswerRecord) -> QuizAnswerRecord {
+        guard record.hasAnswer, record.preferredAnswers.isEmpty else { return record }
+        var next = record
+        next.preferredAnswers = QuizCatalog.selectedOptionValues(from: record)
+        return next
+    }
+
+    /// What gets written to storage. A record with no answer keeps its place (so the saved answer
+    /// can be cleared) but carries no ideal answer and no dealbreaker: both mean nothing without
+    /// an answer, and reading them back would otherwise bring the answer back.
+    static func recordsForSaving(_ answers: [String: QuizAnswerRecord]) -> [String: QuizAnswerRecord] {
+        answers.mapValues { record in
+            guard !record.hasAnswer else { return record }
+            var cleared = record
+            cleared.answer = nil
+            cleared.answers = nil
+            cleared.preferredAnswers = []
+            cleared.dealbreaker = false
+            return cleared
+        }
     }
 }

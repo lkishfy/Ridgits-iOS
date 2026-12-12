@@ -7,6 +7,8 @@ struct RidgitsAccountAccess: Decodable {
     let subscriptionExpiresAt: String?
     let subscriptionSource: String?
     let subscriptionTier: String?
+    /// `ultimate` for Ridgits Ultimate, which the server stores as the Ultra tier.
+    var subscriptionPlan: String? = nil
     let identityVerificationStatus: String?
     let identityVerifiedAt: String?
     let phoneVerificationStatus: String?
@@ -99,6 +101,7 @@ final class RidgitsAPIClient {
             subscriptionExpiresAt: data["subscriptionExpiresAt"] as? String,
             subscriptionSource: data["subscriptionSource"] as? String,
             subscriptionTier: data["subscriptionTier"] as? String,
+            subscriptionPlan: data["subscriptionPlan"] as? String,
             identityVerificationStatus: data["identityVerificationStatus"] as? String,
             identityVerifiedAt: data["identityVerifiedAt"] as? String,
             phoneVerificationStatus: data["phoneVerificationStatus"] as? String,
@@ -503,6 +506,88 @@ final class RidgitsAPIClient {
             ok: json["ok"] as? Bool ?? true,
             error: json["error"] as? String,
             code: json["code"] as? String
+        )
+    }
+
+    // MARK: - Situationship Support
+
+    func fetchSupportCatalog() async throws -> [String: Any] {
+        try await authorizedRequest(path: "/api/support/coaches", method: "GET", body: nil)
+    }
+
+    func fetchSupportBookings() async throws -> [String: Any] {
+        try await authorizedRequest(path: "/api/support/bookings", method: "GET", body: nil)
+    }
+
+    func createSupportBooking(coachId: String, startTime: String, timezone: String) async throws -> [String: Any] {
+        try await authorizedRequest(
+            path: "/api/support/bookings",
+            method: "POST",
+            // The app shows the "this is not therapy" notice and books only after the member accepts it.
+            body: ["coachId": coachId, "startTime": startTime, "timezone": timezone, "acknowledgedNotTherapy": true]
+        )
+    }
+
+    func rescheduleSupportBooking(id: String, startTime: String) async throws -> [String: Any] {
+        try await authorizedRequest(
+            path: "/api/support/bookings/\(id)/reschedule",
+            method: "POST",
+            body: ["startTime": startTime]
+        )
+    }
+
+    /// A short-lived pass into the booking's private audio room, for the member or their coach.
+    func joinSupportCall(bookingId: String) async throws -> [String: Any] {
+        try await authorizedRequest(path: "/api/support/calls/\(bookingId)/join", method: "POST", body: [:])
+    }
+
+    /// For a coach: their upcoming calls. For everyone else: `isCoach` is false.
+    func fetchSupportCoachSchedule() async throws -> [String: Any] {
+        try await authorizedRequest(path: "/api/support/coach", method: "GET", body: nil)
+    }
+
+    /// Sets the signed-in coach's own photo for their Support card.
+    func uploadSupportCoachPhoto(imageBase64: String) async throws -> [String: Any] {
+        try await authorizedRequest(path: "/api/support/coach/photo", method: "POST", body: ["imageBase64": imageBase64])
+    }
+
+    /// A consultant switches their own bookings on or off.
+    func setSupportCoachTakingBookings(_ takingBookings: Bool) async throws -> [String: Any] {
+        try await authorizedRequest(path: "/api/support/coach", method: "PATCH", body: ["takingBookings": takingBookings])
+    }
+
+    /// The transcript of one of the signed-in consultant's finished calls.
+    func fetchSupportTranscript(bookingId: String) async throws -> [String: Any] {
+        try await authorizedRequest(path: "/api/support/bookings/\(bookingId)/transcript", method: "GET", body: nil)
+    }
+
+    /// A consultant connects their own Calendly. With only a token it lists their event types;
+    /// with an event type as well it saves the connection.
+    func connectSupportCoachCalendly(token: String, eventTypeURI: String?) async throws -> [String: Any] {
+        var body: [String: Any] = ["token": token]
+        if let eventTypeURI { body["eventTypeUri"] = eventTypeURI }
+        return try await authorizedRequest(path: "/api/support/coach/calendly", method: "POST", body: body)
+    }
+
+    func disconnectSupportCoachCalendly() async throws -> [String: Any] {
+        try await authorizedRequest(path: "/api/support/coach/calendly", method: "DELETE", body: nil)
+    }
+
+    /// A consultant edits the bio on their own card.
+    func updateSupportCoachBio(_ bio: String) async throws -> [String: Any] {
+        try await authorizedRequest(path: "/api/support/coach", method: "PATCH", body: ["bio": bio])
+    }
+
+    /// A consultant's document inbox.
+    func fetchSupportCoachDocuments() async throws -> [String: Any] {
+        try await authorizedRequest(path: "/api/support/coach/documents", method: "GET", body: nil)
+    }
+
+    func signSupportCoachDocument(id: String, signedName: String, signatureImageBase64: String) async throws -> [String: Any] {
+        try await authorizedRequest(
+            path: "/api/support/coach/documents/\(id)/sign",
+            method: "POST",
+            body: ["signedName": signedName, "signatureImageBase64": signatureImageBase64]
         )
     }
 

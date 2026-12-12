@@ -11,6 +11,8 @@ enum RidgitsEngagementRoute: Equatable {
     case socialUnlock(otherUserId: String)
     case ridgit(id: String)
     case pack(id: String)
+    /// Situationship Support tab (a call is starting, booked, or coming up).
+    case support
 
     /// Route label for analytics — never includes IDs or other PII.
     var analyticsRouteName: String {
@@ -22,6 +24,7 @@ enum RidgitsEngagementRoute: Equatable {
         case .socialUnlock: return "social_unlock"
         case .ridgit: return "ridgit"
         case .pack: return "pack"
+        case .support: return "support"
         }
     }
 }
@@ -162,6 +165,8 @@ final class RidgitsPushNotificationService: NSObject, ObservableObject {
         }
 
         switch data["route"] as? String {
+        case "support":
+            return .support
         case "inbox":
             return .inbox(
                 passerUserId: data["passerUserId"] as? String,

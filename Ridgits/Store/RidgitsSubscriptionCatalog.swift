@@ -5,6 +5,9 @@ enum RidgitsSubscriptionTier: String, CaseIterable, Identifiable {
     case plus
     case premium
     case ultra
+    /// Everything in Ultra, plus one Situationship Support call each month. The server stores
+    /// it as the Ultra tier with an `ultimate` plan; inside the app it is its own tier.
+    case ultimate
 
     var id: String { rawValue }
 
@@ -14,8 +17,12 @@ enum RidgitsSubscriptionTier: String, CaseIterable, Identifiable {
         case .plus: return 1
         case .premium: return 2
         case .ultra: return 3
+        case .ultimate: return 4
         }
     }
+
+    /// True for Ultra and anything above it, for features that Ultra unlocks.
+    var includesUltra: Bool { rank >= RidgitsSubscriptionTier.ultra.rank }
 
     var displayName: String {
         switch self {
@@ -23,6 +30,7 @@ enum RidgitsSubscriptionTier: String, CaseIterable, Identifiable {
         case .plus: return "Ridgits+"
         case .premium: return "Ridgits Premium"
         case .ultra: return "Ridgits Ultra"
+        case .ultimate: return "Ridgits Ultimate"
         }
     }
 
@@ -31,8 +39,16 @@ enum RidgitsSubscriptionTier: String, CaseIterable, Identifiable {
         case .plus: return "+ Badge"
         case .premium: return "Premium Badge"
         case .ultra: return "Ultra Badge"
+        case .ultimate: return "Ultimate Badge"
         default: return nil
         }
+    }
+
+    /// The tier for what the server sends: a tier name, and for Ultimate a plan on top of Ultra.
+    static func storedValue(tier: String?, plan: String?) -> String? {
+        plan?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == RidgitsSubscriptionTier.ultimate.rawValue
+            ? RidgitsSubscriptionTier.ultimate.rawValue
+            : tier
     }
 
     static func from(stored value: String?) -> RidgitsSubscriptionTier {
@@ -90,17 +106,17 @@ enum RidgitsSubscriptionCatalog {
         case .plus:
             return RidgitsSubscriptionFeature(
                 title: "10 mi",
-                detail: "Ridgits+ unlocks nearby search from 10–150 miles"
+                detail: "Ridgits+ unlocks nearby search from 10–250 miles"
             )
         case .premium:
             return RidgitsSubscriptionFeature(
                 title: "Metro",
-                detail: "Unlocks same-metro search (0 mi) plus 10–150 miles"
+                detail: "Unlocks same-metro search (0 mi) plus 10–250 miles"
             )
-        case .ultra:
+        case .ultra, .ultimate:
             return RidgitsSubscriptionFeature(
                 title: "Metro",
-                detail: "Full 0–150 mile range including metro search"
+                detail: "Full 0–250 mile range including metro search"
             )
         default:
             return RidgitsSubscriptionFeature(title: "Nearby matches")
@@ -124,7 +140,7 @@ enum RidgitsSubscriptionCatalog {
 
     private static func messagingFeature(for tier: RidgitsSubscriptionTier) -> RidgitsSubscriptionFeature {
         switch tier {
-        case .plus, .premium, .ultra:
+        case .plus, .premium, .ultra, .ultimate:
             return RidgitsSubscriptionFeature(
                 title: "Message other users",
                 detail: "Included with membership"
@@ -139,6 +155,7 @@ enum RidgitsSubscriptionCatalog {
         RidgitsProductID.plusYearly: (.plus, .yearly),
         RidgitsProductID.premiumYearly: (.premium, .yearly),
         RidgitsProductID.ultraYearly: (.ultra, .yearly),
+        RidgitsProductID.ultimateMonthly: (.ultimate, .monthly),
         // Legacy SKUs — existing subscribers only
         RidgitsProductID.plusMonthly: (.plus, .monthly),
         RidgitsProductID.plusYearlyLegacy: (.plus, .yearly),
@@ -155,6 +172,7 @@ enum RidgitsSubscriptionCatalog {
             RidgitsProductID.plusYearly,
             RidgitsProductID.premiumYearly,
             RidgitsProductID.ultraYearly,
+            RidgitsProductID.ultimateMonthly,
         ]
     }
 
@@ -177,6 +195,7 @@ enum RidgitsSubscriptionCatalog {
         case (.premium, .monthly): return RidgitsProductID.premiumMonthly
         case (.premium, .yearly): return RidgitsProductID.premiumYearly
         case (.ultra, .monthly): return RidgitsProductID.ultraMonthly
+        case (.ultimate, _): return RidgitsProductID.ultimateMonthly
         case (.ultra, .yearly):
             if offersMonthlySubscriptions || ultraYearlyVariant == .standard {
                 return RidgitsProductID.ultraYearly
@@ -223,7 +242,28 @@ enum RidgitsSubscriptionCatalog {
                     RidgitsSubscriptionFeature(title: "Special access to new features"),
                     RidgitsSubscriptionFeature(title: "Ultra Badge", badgeTier: .ultra),
                 ]
+        case .ultimate:
+            return [
+                RidgitsSubscriptionFeature(
+                    title: "1 Peer support call every month",
+                    detail: "A 30-minute call with a real person, included each month (\(SupportSession.priceLabel) on its own)"
+                ),
+                RidgitsSubscriptionFeature(title: "Everything in Ultra"),
+                nearbyFeature(for: .ultimate),
+                ridgitsFeature(for: .ultimate),
+            ]
+                + optionalMembershipBenefits(for: .ultimate)
+                + archetypeQuizFeatures(for: .ultimate)
+                + [
+                    RidgitsSubscriptionFeature(title: "Special access to new features"),
+                    RidgitsSubscriptionFeature(title: "Ultimate Badge", badgeTier: .ultimate),
+                ]
         }
+    }
+
+    /// How a tier is billed when bought new. Ultimate is monthly; the others are yearly.
+    static func purchaseBilling(for tier: RidgitsSubscriptionTier) -> RidgitsSubscriptionBilling {
+        tier == .ultimate ? .monthly : .yearly
     }
 
     private static func archetypeQuizFeatures(for tier: RidgitsSubscriptionTier) -> [RidgitsSubscriptionFeature] {
@@ -238,7 +278,7 @@ enum RidgitsSubscriptionCatalog {
                     detail: "\(count) personality quizzes included with Premium"
                 ),
             ]
-        case .ultra:
+        case .ultra, .ultimate:
             let premiumCount = premiumArchetypePackCount
             let exclusiveCount = ultraExclusiveArchetypePackCount
             return [
@@ -273,6 +313,7 @@ enum RidgitsSubscriptionCatalog {
         case (.premium, .monthly): return "$12.99"
         case (.premium, .yearly): return "$49.99"
         case (.ultra, .monthly): return "$19.99"
+        case (.ultimate, _): return "$69.99"
         case (.ultra, .yearly):
             return ultraYearlyVariant == .premium ? "$149" : "$69.99"
         default: return ""
@@ -341,7 +382,7 @@ enum RidgitsSubscriptionCatalog {
         case .free: return 1
         case .plus: return 2
         case .premium: return 3
-        case .ultra: return 5
+        case .ultra, .ultimate: return 5
         }
     }
 
@@ -351,6 +392,7 @@ enum RidgitsSubscriptionCatalog {
         case .free, .plus: return .premium
         case .premium: return .ultra
         case .ultra: return .ultra
+        case .ultimate: return .ultimate
         }
     }
 }

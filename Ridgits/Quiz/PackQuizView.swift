@@ -25,6 +25,8 @@ struct PackQuizView: View {
         Group {
             if viewModel.isLoading {
                 ProgressView("Loading quiz…")
+                    .font(RidgitsTypography.body(14))
+                    .foregroundStyle(RidgitsTile.dim)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if viewModel.questions.isEmpty {
                 missingQuizContent
@@ -97,10 +99,9 @@ struct PackQuizView: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    Text(viewModel.currentQuestion.category.uppercased())
-                        .font(RidgitsTypography.caption(11))
-                        .foregroundStyle(RidgitsColors.textMuted)
-                        .tracking(1)
+                    Text(viewModel.currentQuestion.category.capitalized)
+                        .font(RidgitsTypography.label(14))
+                        .foregroundStyle(RidgitsTile.dim)
 
                     Text(viewModel.currentQuestion.text)
                         .font(RidgitsTypography.headline(22))
@@ -113,26 +114,26 @@ struct PackQuizView: View {
                             Button {
                                 viewModel.selectAnswer(option.value)
                             } label: {
-                                HStack {
+                                HStack(spacing: 12) {
                                     Text(option.label)
-                                        .font(RidgitsTypography.body())
-                                        .foregroundStyle(selected ? .white : RidgitsColors.textHeadline)
+                                        .font(RidgitsFont.font(15, selected ? .medium : .regular))
+                                        .foregroundStyle(selected ? Color.white : RidgitsTile.ink)
                                         .multilineTextAlignment(.leading)
-                                    Spacer()
-                                    if selected {
-                                        Image(systemName: "checkmark.circle.fill")
-                                            .foregroundStyle(.white)
-                                    }
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    Spacer(minLength: 0)
+                                    Image(systemName: "checkmark")
+                                        .font(.system(size: 13, weight: .bold))
+                                        .foregroundStyle(Color.white)
+                                        .opacity(selected ? 1 : 0)
                                 }
-                                .padding(16)
-                                .background(selected ? RidgitsColors.ctaBlack : RidgitsColors.surface)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: RidgitsRadius.md)
-                                        .stroke(selected ? RidgitsColors.ctaBlack : RidgitsColors.border, lineWidth: selected ? 2 : 1)
-                                )
+                                .padding(.horizontal, 18)
+                                .padding(.vertical, 14)
+                                .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+                                .background(selected ? RidgitsTile.ink : RidgitsColors.surface)
                                 .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
                             }
                             .buttonStyle(RidgitsHapticPlainButtonStyle())
+                            .accessibilityAddTraits(selected ? .isSelected : [])
                         }
                     }
                 }
@@ -148,22 +149,21 @@ struct PackQuizView: View {
             GeometryReader { geo in
                 ZStack(alignment: .leading) {
                     Capsule()
-                        .fill(RidgitsColors.border)
+                        .fill(RidgitsTile.stone)
                     Capsule()
-                        .fill(RidgitsColors.ctaBlack)
+                        .fill(RidgitsTile.ink)
                         .frame(width: geo.size.width * viewModel.progressFraction)
                 }
             }
-            .frame(height: 6)
+            .frame(height: 8)
 
             Text("Question \(viewModel.currentIndex + 1) of \(viewModel.questions.count)")
-                .font(RidgitsTypography.caption(11))
-                .foregroundStyle(RidgitsColors.textSecondary)
+                .font(RidgitsTypography.caption(13))
+                .foregroundStyle(RidgitsTile.dim)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 12)
         .background(RidgitsColors.surface)
-        .overlay(Rectangle().frame(height: 1).foregroundStyle(RidgitsColors.border), alignment: .bottom)
     }
 
     private var footer: some View {
@@ -190,7 +190,6 @@ struct PackQuizView: View {
         }
         .padding(20)
         .background(RidgitsColors.surface)
-        .overlay(Rectangle().frame(height: 1).foregroundStyle(RidgitsColors.border), alignment: .top)
     }
 
     private func finish() {

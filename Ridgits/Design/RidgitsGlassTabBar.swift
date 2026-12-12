@@ -6,6 +6,7 @@ enum RidgitsTab: Int, CaseIterable, Identifiable {
     case matches = 2
     case ridgit = 3
     case messages = 4
+    case support = 6
     case profile = 5
 
     var id: Int { rawValue }
@@ -17,6 +18,7 @@ enum RidgitsTab: Int, CaseIterable, Identifiable {
         case .matches: return "matches"
         case .ridgit: return "ridgit"
         case .messages: return "messages"
+        case .support: return "support"
         case .profile: return "profile"
         }
     }
@@ -35,6 +37,7 @@ enum RidgitsTab: Int, CaseIterable, Identifiable {
         case .matches: return "heart"
         case .ridgit: return ""
         case .messages: return "paperplane"
+        case .support: return "phone"
         case .profile: return "person.circle"
         }
     }
@@ -46,6 +49,7 @@ enum RidgitsTab: Int, CaseIterable, Identifiable {
         case .matches: return "heart.fill"
         case .ridgit: return ""
         case .messages: return "paperplane.fill"
+        case .support: return "phone.fill"
         case .profile: return "person.circle.fill"
         }
     }
@@ -70,6 +74,21 @@ final class RidgitsTabBarScrollState: ObservableObject {
         withAnimation(RidgitsGlassTabBar.compactAnimation) {
             compactProgress = 0
         }
+    }
+}
+
+/// A full-screen page (the Ridgit quiz) sets this to take the floating tab bar off screen.
+struct RidgitsHidesTabBarPreferenceKey: PreferenceKey {
+    static var defaultValue = false
+
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = value || nextValue()
+    }
+}
+
+extension View {
+    func ridgitsHidesTabBar() -> some View {
+        preference(key: RidgitsHidesTabBarPreferenceKey.self, value: true)
     }
 }
 
@@ -220,8 +239,14 @@ struct RidgitsGlassTabBar: View {
     @ViewBuilder
     private func tabIcon(_ tab: RidgitsTab, isSelected: Bool) -> some View {
         if tab.usesLogo {
-            RidgitsLogoView.onLight(size: iconSize + 2)
-                .opacity(isSelected ? 1 : 0.65)
+            // Drawn as a tinted shape in the same colours as the system icons, so on glass over
+            // a dark photo it turns light with them instead of staying black.
+            Image("RidgitsLogo")
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: iconSize + 2, height: iconSize + 2)
+                .foregroundStyle(isSelected ? Color.primary : Color.secondary)
                 .scaleEffect(isSelected ? 1.06 : 1)
                 .animation(Self.tabSwitchAnimation, value: isSelected)
         } else if tab == .profile, let profileImageURL, !profileImageURL.isEmpty {
@@ -298,7 +323,7 @@ private extension View {
                         .offset(x: 6, y: -6)
                 case .numbered:
                     Text(count > 99 ? "99+" : "\(count)")
-                        .font(.system(size: 9, weight: .bold))
+                        .font(RidgitsFont.font(9, .bold))
                         .foregroundStyle(.white)
                         .padding(.horizontal, count > 9 ? 3 : 0)
                         .frame(minWidth: 14, minHeight: 14)

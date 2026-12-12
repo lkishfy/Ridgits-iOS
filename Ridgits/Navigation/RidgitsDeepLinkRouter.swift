@@ -45,7 +45,7 @@ final class RidgitsDeepLinkRouter: ObservableObject {
         switch engagementRoute {
         case .ridgit(let id):
             pendingRidgitId = id
-        case .pack, .home, .matches, .messages, .inbox, .socialUnlock:
+        case .pack, .home, .matches, .messages, .inbox, .socialUnlock, .support:
             break
         }
         RidgitsPosthog.capture("deep_link_opened", properties: [

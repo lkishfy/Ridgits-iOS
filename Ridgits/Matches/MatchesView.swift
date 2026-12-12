@@ -29,6 +29,11 @@ struct MatchesView: View {
     @State private var activeQuizRidgitId: String?
     @State private var quizLoadingMatch: RidgitsMatch?
     @State private var noQuizMatch: RidgitsMatch?
+    /// Lets the filled segment slide between radii instead of jumping.
+    @Namespace private var radiusSelection
+    @State private var radiusTrackWidth: CGFloat = 0
+    /// The finer 50–250 scale, opened by holding the 50 segment.
+    @State private var showsFineRadius = false
 
     private var nearbyAccess: RidgitsNearbySearchAccess {
         RidgitsNearbySearchAccess.from(store: ridgitsStore)
@@ -41,9 +46,7 @@ struct MatchesView: View {
     private var matchesCore: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
-                Text("Matches")
-                    .font(RidgitsTypography.headline(24))
-                    .foregroundStyle(RidgitsColors.textHeadline)
+                matchesHeader
 
                 if nearbyPresence.isActive, nearbyPresence.nearbyPeerCount > 0 {
                     nearbyBluetoothBanner
@@ -67,7 +70,10 @@ struct MatchesView: View {
             .padding(.horizontal, 16)
             .padding(.top, 12)
             .ridgitsFloatingTabBarPadding()
+            // Pin the content to the screen's width so nothing inside can make the page pan sideways.
+            .containerRelativeFrame(.horizontal)
         }
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         .coordinateSpace(name: "ridgitsTabScroll")
         .background(RidgitsColors.feedBackground)
         .navigationBarTitleDisplayMode(.inline)
@@ -106,11 +112,6 @@ struct MatchesView: View {
         .onChange(of: viewModel.sortOrder) { _, _ in
             viewModel.onSortOrderChanged(access: nearbyAccess)
         }
-        .ridgitsBlockingLoader(
-            isPresented: viewModel.isLoadingNearby,
-            title: "Finding matches near you",
-            subtitle: "Scanning compatible people in your radius"
-        )
         .navigationDestination(item: $selectedMatch) { match in
             MatchProfileView(
                 match: match,
@@ -352,7 +353,9 @@ struct MatchesView: View {
         let snapped = RidgitsNearbyAccess.snapToPresetMiles(requested, access: nearbyAccess)
         let clamped = RidgitsNearbyAccess.clampRadius(snapped, access: nearbyAccess)
         guard clamped != viewModel.maxDistance else { return }
-        viewModel.maxDistance = clamped
+        withAnimation(.snappy(duration: 0.28)) {
+            viewModel.maxDistance = clamped
+        }
     }
 
     private func presentRadiusPaywall(for preset: Int) {
@@ -401,14 +404,14 @@ struct MatchesView: View {
     private var subscriptionPaywallSubheadline: String {
         switch subscriptionPaywallHighlight {
         case .plus:
-            return "Free members search 30–150 mi. Ridgits+ unlocks 10–150 mi by distance."
+            return "Free members search 30–250 mi. Ridgits+ unlocks 10–250 mi by distance."
         case .premium:
             if RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
                 return RidgitsNearbyAccess.premiumMetroTeaserSubheadline() + " Upgrade to Premium to unlock metro search and messaging."
             }
             return RidgitsNearbyAccess.premiumMetroTeaserSubheadline() + " Upgrade to Premium to unlock metro search."
-        case .ultra:
-            return "Ultra includes metro search and the full 0–150 mile range."
+        case .ultra, .ultimate:
+            return "Ultra includes metro search and the full 0–250 mile range."
         default:
             return "Upgrade to search closer."
         }
@@ -521,20 +524,57 @@ struct MatchesView: View {
 
     private var nearbySection: some View {
         Group {
-            if nearbyAccess.showsCloseMatchTeaser {
-                closeMatchesTeaser
-            } else if nearbyAccess.showsPremiumCloseTeaser, viewModel.closeMatchCount > 0 {
-                premiumCloseMatchesTeaser
+            // The photograph and the radius controls are one card when both show: the photograph on
+            // top, the controls attached beneath it, sharing one rounded outline.
+            VStack(spacing: 0) {
+                if nearbyAccess.showsCloseMatchTeaser {
+                    closeMatchesTeaser
+                } else if nearbyAccess.showsPremiumCloseTeaser, viewModel.closeMatchCount > 0 {
+                    premiumCloseMatchesTeaser
+                }
+                distanceSlider
             }
-            distanceSlider
+            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
             nearbyMatchesSection
         }
+    }
+
+    private var matchesHeader: some View {
+        // Bottom-aligned with a fixed-height status so the row is the same height whether it shows
+        // the spinner or the timestamp; otherwise the whole page shifts when a refresh starts or ends.
+        HStack(alignment: .bottom, spacing: 10) {
+            Text("Matches")
+                .font(RidgitsTypography.display(32))
+                .foregroundStyle(RidgitsColors.textHeadline)
+
+            Spacer(minLength: 8)
+
+            Group {
+            if viewModel.isLoading {
+                HStack(spacing: 6) {
+                    ProgressView()
+                        .controlSize(.mini)
+                        .tint(RidgitsColors.textSecondary)
+                    Text("Updating")
+                }
+                .transition(.opacity)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("Updating matches")
+            }
+            }
+            .frame(height: 16)
+            .padding(.bottom, 5)
+        }
+        .font(RidgitsTypography.eyebrow(11))
+        .foregroundStyle(RidgitsColors.textMuted)
+        .animation(.easeInOut(duration: 0.2), value: viewModel.isLoading)
     }
 
     private var nearbyMatchesSection: some View {
         Group {
             if viewModel.isLoadingNearby && viewModel.nearbyMatches.isEmpty {
-                EmptyView()
+                MatchCardPlaceholderList(count: 3)
+                    .accessibilityLabel("Finding matches near you")
             } else if viewModel.nearbyMatches.isEmpty && !viewModel.isLoading && !viewModel.isLoadingNearby {
                 if viewModel.compatibilityFilter.isActive,
                    RidgitsFeatureFlags.compatibilityEnabled,
@@ -572,106 +612,130 @@ struct MatchesView: View {
     }
 
     private var closeMatchesTeaser: some View {
-        HStack(alignment: .center, spacing: 10) {
-            VStack(alignment: .leading, spacing: 6) {
-                if !viewModel.closeMatchPreviews.isEmpty {
-                    closeMatchAvatarStack
-                }
-
-                Text(closeMatchesTeaserMessage)
-                    .font(RidgitsTypography.caption(13))
-                    .foregroundStyle(RidgitsColors.forestGreenDark.opacity(0.9))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Spacer(minLength: 8)
-
-            Button("See nearby matches") {
-                guard shouldPresentSubscriptionPaywall(requiredTier: .plus) else { return }
-                presentSubscriptionPaywall(
-                    requiredTier: .plus,
-                    headline: "See nearby matches",
-                    subheadline: "Free members search 30–150 mi. Ridgits+ unlocks 10–150 mi by distance."
-                )
-            }
-            .font(RidgitsTypography.caption(13))
-            .fontWeight(.semibold)
-            .foregroundStyle(RidgitsColors.forestGreenDark)
-            .buttonStyle(RidgitsHapticPlainButtonStyle())
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(RidgitsColors.forestGreenLight)
-        .overlay(
-            RoundedRectangle(cornerRadius: RidgitsRadius.md)
-                .stroke(RidgitsColors.forestGreen.opacity(0.35), lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
-    }
-
-    private var closeMatchAvatarStack: some View {
-        HStack(spacing: -8) {
-            ForEach(viewModel.closeMatchPreviews.prefix(5)) { preview in
-                RidgitsCachedProfileImage(remoteURL: preview.image.isEmpty ? nil : preview.image) {
-                    RidgitsColors.border
-                }
-                .frame(width: 28, height: 28)
-                .clipShape(Circle())
-                .overlay(Circle().stroke(RidgitsColors.forestGreenLight, lineWidth: 2))
-            }
-        }
-        .accessibilityLabel("Nearby match photos")
-    }
-
-    private var closeMatchesTeaserMessage: String {
+        let count = viewModel.closeMatchCount
         let radius = viewModel.closeMatchPreviewRadiusMiles
-        if viewModel.closeMatchCount > 0 {
-            let noun = viewModel.closeMatchCount == 1 ? "match" : "matches"
-            return "\(viewModel.closeMatchCount) \(noun) within \(radius) mi by distance."
+        return closeMatchTeaserCard(
+            title: count > 0
+                ? "\(count) \(count == 1 ? "match" : "matches") within \(radius) mi"
+                : "See matches closer to you",
+            subtitle: count > 0 ? "Unlock with Ridgits+" : "Ridgits+ searches from 10 mi",
+            badgeTier: .plus,
+            buttonTitle: "See them"
+        ) {
+            guard shouldPresentSubscriptionPaywall(requiredTier: .plus) else { return }
+            presentSubscriptionPaywall(
+                requiredTier: .plus,
+                headline: "See nearby matches",
+                subheadline: "Free members search 30–250 mi. Ridgits+ unlocks 10–250 mi by distance."
+            )
         }
-        return "Subscribe to see matches from 10 miles and closer by distance."
     }
 
     private var premiumCloseMatchesTeaser: some View {
-        HStack(alignment: .center, spacing: 10) {
-            VStack(alignment: .leading, spacing: 6) {
-                if !viewModel.closeMatchPreviews.isEmpty {
-                    closeMatchAvatarStack
-                }
-
-                Text(premiumCloseMatchesTeaserMessage)
-                    .font(RidgitsTypography.caption(13))
-                    .foregroundStyle(RidgitsSubscriptionTier.premium.accentColorDark.opacity(0.9))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            Spacer(minLength: 8)
-
-            Button("Unlock metro") {
-                presentSubscriptionPaywall(
-                    requiredTier: .premium,
-                    headline: "Unlock metro search",
-                    subheadline: RidgitsNearbyAccess.premiumMetroTeaserSubheadline() + " Upgrade to Premium to see and message metro matches."
-                )
-            }
-            .font(RidgitsTypography.caption(13))
-            .fontWeight(.semibold)
-            .foregroundStyle(RidgitsSubscriptionTier.premium.accentColorDark)
-            .buttonStyle(RidgitsHapticPlainButtonStyle())
+        let count = viewModel.closeMatchCount
+        return closeMatchTeaserCard(
+            title: "\(count) \(count == 1 ? "match" : "matches") in your metro area",
+            subtitle: "Unlock with Premium",
+            badgeTier: .premium,
+            buttonTitle: "Unlock"
+        ) {
+            presentSubscriptionPaywall(
+                requiredTier: .premium,
+                headline: "Unlock metro search",
+                subheadline: RidgitsNearbyAccess.premiumMetroTeaserSubheadline() + " Upgrade to Premium to see and message metro matches."
+            )
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(RidgitsSubscriptionTier.premium.accentColorLight)
-        .overlay(
-            RoundedRectangle(cornerRadius: RidgitsRadius.md)
-                .stroke(RidgitsSubscriptionTier.premium.accentColor.opacity(0.25), lineWidth: 1)
-        )
-        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
     }
 
-    private var premiumCloseMatchesTeaserMessage: String {
-        let noun = viewModel.closeMatchCount == 1 ? "match is" : "matches are"
-        return "\(viewModel.closeMatchCount) \(noun) in your metro area — \(RidgitsNearbyAccess.premiumMetroTeaserSubheadline())"
+    /// The hidden matches as a row of large photographs you swipe through, then what they are and
+    /// how to unlock them, on a plain white card. Tapping a photograph or the line opens the upgrade.
+    private func closeMatchTeaserCard(
+        title: String,
+        subtitle: String,
+        badgeTier: RidgitsSubscriptionTier,
+        buttonTitle: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            closeMatchCarousel(action: action)
+
+            Button(action: action) {
+                HStack(alignment: .center, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title)
+                            .font(RidgitsFont.font(19, .medium))
+                            .foregroundStyle(RidgitsColors.textHeadline)
+                            .fixedSize(horizontal: false, vertical: true)
+                        // The plan's own badge sits beside its name.
+                        HStack(spacing: 6) {
+                            Text(subtitle)
+                                .font(RidgitsFont.font(15, .regular))
+                                .foregroundStyle(RidgitsColors.textSecondary)
+                            RidgitsVerifiedBadge(tier: badgeTier, size: 16)
+                        }
+                    }
+                    .multilineTextAlignment(.leading)
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(RidgitsColors.textMuted)
+                }
+                .padding(.horizontal, 16)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(RidgitsHapticPlainButtonStyle())
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(title). \(subtitle)")
+            .accessibilityHint(buttonTitle)
+            .accessibilityAddTraits(.isButton)
+        }
+        .padding(.vertical, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RidgitsColors.surface)
+        .overlay(alignment: .bottom) {
+            // A hairline where the radius controls attach beneath.
+            RidgitsSectionDivider()
+        }
+    }
+
+    /// Large photographs in a row that snaps from one to the next as you swipe. A last tile counts
+    /// any matches beyond the photographs shown.
+    @ViewBuilder
+    private func closeMatchCarousel(action: @escaping () -> Void) -> some View {
+        let photos = viewModel.closeMatchPreviews.filter { !$0.image.isEmpty }
+        let extra = max(viewModel.closeMatchCount - photos.count, 0)
+        if !photos.isEmpty {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(photos) { preview in
+                        Button(action: action) {
+                            RidgitsCachedProfileImage(remoteURL: preview.image) {
+                                RidgitsTile.stone
+                            }
+                            .frame(width: 168, height: 216)
+                            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.lg))
+                            .contentShape(RoundedRectangle(cornerRadius: RidgitsRadius.lg))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHidden(true)
+                    }
+                    if extra > 0 {
+                        Button(action: action) {
+                            Text("+\(extra)")
+                                .font(RidgitsFont.font(34, .regular))
+                                .foregroundStyle(RidgitsColors.textHeadline)
+                                .frame(width: 168, height: 216)
+                                .background(RidgitsTile.stone, in: RoundedRectangle(cornerRadius: RidgitsRadius.lg))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityHidden(true)
+                    }
+                }
+                .scrollTargetLayout()
+                .padding(.horizontal, 16)
+            }
+            .scrollTargetBehavior(.viewAligned)
+        }
     }
 
     private var nearbyRadiusRangeLabel: String {
@@ -705,10 +769,9 @@ struct MatchesView: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 12) {
                 Text(distanceSliderSubtitle)
-                    .font(RidgitsTypography.caption(11))
-                    .foregroundStyle(RidgitsColors.textSecondary)
-                    .textCase(.uppercase)
-                    .tracking(0.6)
+                    .font(RidgitsTypography.label(15))
+                    .foregroundStyle(RidgitsColors.textHeadline)
+                    .contentTransition(.numericText())
                     .lineLimit(2)
                     .minimumScaleFactor(0.85)
 
@@ -722,9 +785,9 @@ struct MatchesView: View {
                     } label: {
                         HStack(spacing: 6) {
                             Image(systemName: "line.3.horizontal.decrease")
-                                .font(.system(size: 11, weight: .semibold))
+                                .font(.system(size: 12, weight: .semibold))
                             Text("Filter")
-                                .font(RidgitsTypography.label(11))
+                                .font(RidgitsTypography.label(13))
                             if viewModel.compatibilityFilter.isActive {
                                 Circle()
                                     .fill(RidgitsColors.ctaBlack)
@@ -732,8 +795,8 @@ struct MatchesView: View {
                             }
                         }
                         .foregroundStyle(RidgitsColors.textHeadline)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 7)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 10)
                         .background(RidgitsColors.surface)
                         .overlay(
                             RoundedRectangle(cornerRadius: RidgitsRadius.sm)
@@ -754,28 +817,67 @@ struct MatchesView: View {
                 }
             }
 
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Search radius (miles)")
-                    .font(RidgitsTypography.caption(10))
-                    .foregroundStyle(RidgitsColors.textMuted)
-                    .textCase(.uppercase)
-                    .tracking(0.6)
-
-                HStack(spacing: 6) {
-                    ForEach(radiusPresets, id: \.self) { preset in
-                        radiusPresetChip(preset)
+            // One track with a segment per radius, in miles; the chosen one is filled. Holding 50
+            // turns it into a dark, finer scale from 50 to 250, with a button to go back.
+            HStack(spacing: 6) {
+                if isFineRadius {
+                    Button {
+                        withAnimation(.snappy(duration: 0.3)) {
+                            showsFineRadius = false
+                            if RidgitsNearbyAccess.fineOnlyRadiusMiles.contains(viewModel.maxDistance) {
+                                viewModel.maxDistance = RidgitsNearbyAccess.defaultRadiusMiles
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(RidgitsColors.textHeadline)
+                            .frame(width: 48, height: 48)
+                            .background(RidgitsTile.stone, in: Circle())
+                            .contentShape(Circle())
                     }
+                    .buttonStyle(RidgitsHapticPlainButtonStyle())
+                    .accessibilityLabel("Back to all distances")
+                    .transition(.scale(scale: 0.4).combined(with: .opacity))
+                }
+
+            HStack(spacing: 0) {
+                ForEach(radiusPresets, id: \.self) { preset in
+                    radiusPresetChip(preset)
                 }
             }
+            .background {
+                GeometryReader { geometry in
+                    Color.clear
+                        .onAppear { radiusTrackWidth = geometry.size.width }
+                        .onChange(of: geometry.size.width) { _, width in radiusTrackWidth = width }
+                }
+            }
+            // Drag along the track to scrub through the radii you have; locked ones are skipped.
+            .simultaneousGesture(
+                DragGesture(minimumDistance: 6)
+                    .onChanged { value in scrubRadius(toX: value.location.x) }
+            )
+            .padding(4)
+            .background(isFineRadius ? RidgitsTile.ink : RidgitsTile.stone, in: Capsule())
+            }
+            .animation(.snappy(duration: 0.3), value: isFineRadius)
+            .sensoryFeedback(.impact(weight: .medium), trigger: showsFineRadius)
+            .ridgitsSelectionHaptic(trigger: viewModel.maxDistance)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Search radius in miles")
         }
         .padding(16)
         .background(RidgitsColors.surface)
-        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.lg))
-        .overlay(RoundedRectangle(cornerRadius: RidgitsRadius.lg).stroke(RidgitsColors.border, lineWidth: 1))
+    }
+
+    /// The fine scale shows while it is open, and whenever the chosen radius only exists on it.
+    private var isFineRadius: Bool {
+        showsFineRadius || RidgitsNearbyAccess.fineOnlyRadiusMiles.contains(viewModel.maxDistance)
     }
 
     private var radiusPresets: [Int] {
-        RidgitsNearbyAccess.radiusPresetMiles
+        isFineRadius ? RidgitsNearbyAccess.fineRadiusMiles : RidgitsNearbyAccess.radiusPresetMiles
     }
 
     @ViewBuilder
@@ -783,6 +885,13 @@ struct MatchesView: View {
         let isLocked = RidgitsNearbyAccess.isLockedPreset(preset, access: nearbyAccess)
         let isSelected = !isLocked && viewModel.maxDistance == preset
         let isMetro = RidgitsNearbyAccess.isMetroPreset(preset)
+        let fine = isFineRadius
+        // On the main scale, 50 opens the finer scale when held.
+        let opensFineScale = !fine && preset == RidgitsNearbyAccess.defaultRadiusMiles && !isLocked
+        // The fine scale is inverted: a white thumb on a black track.
+        let textColor: Color = fine
+            ? (isSelected ? RidgitsTile.ink : .white.opacity(0.75))
+            : (isSelected ? .white : (isLocked ? RidgitsColors.textMuted : RidgitsColors.textHeadline))
 
         Button {
             attemptRadiusChange(to: Double(preset))
@@ -796,18 +905,45 @@ struct MatchesView: View {
                         .font(.system(size: 8, weight: .semibold))
                 }
             }
-            .font(RidgitsTypography.caption(11))
-            .foregroundStyle(isSelected ? .white : (isLocked ? RidgitsColors.textMuted : RidgitsColors.textSecondary))
-            .padding(.horizontal, 4)
-            .padding(.vertical, 7)
+            .font(RidgitsTypography.label(14))
+            .foregroundStyle(textColor)
+            .padding(.horizontal, 2)
             .frame(maxWidth: .infinity)
-            .background(isSelected ? RidgitsColors.ctaBlack : RidgitsColors.hoverSurface)
-            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.sm))
+            .frame(height: 40)
+            .background {
+                if isSelected {
+                    Capsule()
+                        .fill(fine ? Color.white : RidgitsTile.ink)
+                        .matchedGeometryEffect(id: "radius", in: radiusSelection)
+                }
+            }
+            .contentShape(Rectangle())
         }
-        .buttonStyle(RidgitsHapticPlainButtonStyle())
+        .buttonStyle(.plain)
         .disabled(viewModel.isLoadingNearby)
+        .simultaneousGesture(
+            LongPressGesture(minimumDuration: 0.35).onEnded { _ in
+                guard opensFineScale else { return }
+                withAnimation(.snappy(duration: 0.3)) { showsFineRadius = true }
+            }
+        )
         .accessibilityLabel(isMetro ? "Metro area" : "\(preset) miles")
-        .accessibilityHint(isLocked ? "Requires upgrade" : "")
+        .accessibilityHint(isLocked ? "Requires upgrade" : (opensFineScale ? "Hold for 75, 100, 150 and 200 miles" : ""))
+        .accessibilityAction(named: "More distances") {
+            guard opensFineScale else { return }
+            showsFineRadius = true
+        }
+    }
+
+    /// Moves the selection to the segment under the finger, if that radius is unlocked.
+    private func scrubRadius(toX x: CGFloat) {
+        guard radiusTrackWidth > 0, !viewModel.isLoadingNearby else { return }
+        let count = radiusPresets.count
+        let index = min(max(Int(x / (radiusTrackWidth / CGFloat(count))), 0), count - 1)
+        let preset = radiusPresets[index]
+        guard !RidgitsNearbyAccess.isLockedPreset(preset, access: nearbyAccess),
+              preset != viewModel.maxDistance else { return }
+        attemptRadiusChange(to: Double(preset))
     }
 
     private var sortMenu: some View {
@@ -820,19 +956,14 @@ struct MatchesView: View {
         } label: {
             HStack(spacing: 5) {
                 Image(systemName: "arrow.up.arrow.down")
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(.system(size: 12, weight: .semibold))
                 Text("Sort")
-                    .font(RidgitsTypography.label(11))
+                    .font(RidgitsTypography.label(13))
             }
+            // Plain text button: it opens a menu, it isn't a setting that's on or off.
             .foregroundStyle(RidgitsColors.textHeadline)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
-            .background(RidgitsColors.surface)
-            .overlay(
-                RoundedRectangle(cornerRadius: RidgitsRadius.sm)
-                    .stroke(RidgitsColors.border, lineWidth: 1)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.sm))
+            .frame(height: 44)
+            .contentShape(Rectangle())
         }
     }
 
@@ -866,12 +997,23 @@ struct MatchesView: View {
             )
 
             if canLoadMore {
-                RidgitsSquareButton(
-                    title: "Load more (\(totalCount - matches.count) remaining)",
-                    style: .outlined
-                ) {
-                    onLoadMore()
+                // The same quiet stone capsule as "Show all" on Home.
+                Button(action: onLoadMore) {
+                    HStack(spacing: 8) {
+                        Text("Load more")
+                            .font(RidgitsFont.font(16, .medium))
+                            .foregroundStyle(RidgitsColors.textHeadline)
+                        Text("\(totalCount - matches.count) left")
+                            .font(RidgitsFont.font(15, .regular))
+                            .foregroundStyle(RidgitsColors.textSecondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 52)
+                    .background(RidgitsTile.stone, in: Capsule())
+                    .contentShape(Capsule())
                 }
+                .buttonStyle(RidgitsHapticPlainButtonStyle())
+                .accessibilityLabel("Load more matches, \(totalCount - matches.count) left")
             }
         }
     }
@@ -890,8 +1032,10 @@ struct MatchesView: View {
                         .foregroundStyle(RidgitsColors.textSecondary)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.vertical, 8)
-                } else {
-                    EmptyView()
+                } else if emptyMessage != nil {
+                    // Still fetching a list that has nothing cached: hold its place rather than leave a gap.
+                    MatchCardPlaceholderList(count: 2)
+                        .accessibilityLabel("Loading matches")
                 }
             } else {
                 ForEach(matches) { match in
@@ -1066,11 +1210,6 @@ struct MatchesView: View {
                     Text(String(format: "%.0f mi away", miles))
                         .font(RidgitsTypography.caption(13))
                         .foregroundStyle(RidgitsColors.textSecondary)
-                } else if !match.location.isEmpty {
-                    Text(match.location)
-                        .font(RidgitsTypography.caption(13))
-                        .foregroundStyle(RidgitsColors.textSecondary)
-                        .lineLimit(1)
                 }
 
                 Text("Once they accept, you have 24 hours and \(RidgitsMessagingLimits.maxMessages) messages total.")
@@ -1190,103 +1329,266 @@ private struct MatchCard: View {
     let onUnpoke: () -> Void
     var onTakeQuiz: (() -> Void)? = nil
 
-    private var matchLocationSubtitle: String {
-        guard let miles = match.distanceMiles else { return match.location }
-        return "\(match.location) · \(Int(miles.rounded())) mi"
+    /// Age and distance ("27 · 48 mi away"). Cities are not shown on match cards.
+    private var factsSubtitle: String? {
+        var parts: [String] = []
+        if let age = match.age, age > 0 { parts.append("\(age)") }
+        if let miles = match.distanceMiles { parts.append("\(Int(miles.rounded())) mi away") }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    private static let maxTagsShown = 5
+
+    private var tags: [String] { match.interests ?? [] }
+
+    private var displayName: String {
+        locked ? "Someone nearby" : match.displayFirstName
+    }
+
+    private var showsMessageButton: Bool {
+        onTakeQuiz == nil
+            && RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled
+            && messageClosedLabel == nil
     }
 
     var body: some View {
-        RidgitsCard {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .top, spacing: 12) {
-                    RidgitsCachedProfileImage(remoteURL: match.image.isEmpty ? nil : match.image) {
-                        RidgitsColors.border
+        VStack(alignment: .leading, spacing: 12) {
+            header
+            photo
+            if !locked, !tags.isEmpty {
+                RidgitsFlowLayout(spacing: 8) {
+                    ForEach(tags.prefix(Self.maxTagsShown), id: \.self) { tag in
+                        MatchTagChip(text: tag)
                     }
-                    .frame(width: 64, height: 64)
-                    .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
-
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack(spacing: 6) {
-                            Text(locked ? "Someone nearby" : match.displayFirstName)
-                                .font(RidgitsTypography.headline(16))
-                            if !locked {
-                                RidgitsProfileTrustBadges(
-                                    subscriptionTier: match.subscriptionTier,
-                                    profilePhotoVerified: match.isProfilePhotoVerified,
-                                    showPhotoVerified: false,
-                                    badgeSize: 16
-                                )
-                            }
-                            Spacer()
-                            if RidgitsFeatureFlags.compatibilityEnabled {
-                                RidgitsCompatibilityBadge(percent: match.compatibility.overall)
-                            }
-                        }
-                        if !locked, !match.location.isEmpty {
-                            Text(matchLocationSubtitle)
-                                .font(RidgitsTypography.caption())
-                                .foregroundStyle(RidgitsColors.textSecondary)
-                        }
-                        if let about = match.sanitizedAbout, !locked {
-                            Text(about)
-                                .font(RidgitsTypography.body(13))
-                                .foregroundStyle(RidgitsColors.textSecondary)
-                                .lineLimit(2)
-                        }
+                    if tags.count > Self.maxTagsShown {
+                        MatchTagChip(text: "+\(tags.count - Self.maxTagsShown)")
                     }
-                }
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    RidgitsHaptics.play(.light)
-                    if locked, RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
-                        onMessage()
-                    } else {
-                        onOpenProfile()
-                    }
-                }
-
-                HStack(spacing: 8) {
-                    if let onTakeQuiz {
-                        Button("Take Quiz", action: onTakeQuiz)
-                            .font(RidgitsTypography.label(13))
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 7)
-                            .background(RidgitsColors.ctaBlack)
-                            .clipShape(Capsule())
-                    } else if RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
-                        if let messageClosedLabel {
-                            Text(messageClosedLabel)
-                                .font(RidgitsTypography.label(13))
-                                .foregroundStyle(RidgitsColors.textMuted)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 6)
-                                .overlay(Capsule().stroke(RidgitsColors.border, lineWidth: 1))
-                                .accessibilityLabel("Conversation \(messageClosedLabel.lowercased())")
-                        } else {
-                            Button("Message", action: onMessage)
-                                .font(RidgitsTypography.label(13))
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 6)
-                                .background(RidgitsColors.ctaBlack)
-                                .clipShape(Capsule())
-                        }
-                    }
-                    if !hidePoke {
-                        Button(sentPoke ? "Poked" : "Poke", action: sentPoke ? onUnpoke : onPoke)
-                            .font(RidgitsTypography.label(13))
-                            .foregroundStyle(sentPoke ? RidgitsColors.textMuted : RidgitsColors.textHeadline)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
-                            .overlay(Capsule().stroke(RidgitsColors.border, lineWidth: 1))
-                    }
-                    Spacer(minLength: 0)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 10)
-                .blur(radius: locked ? 6 : 0)
+                .contentShape(Rectangle())
+                .onTapGesture { openCard() }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Interests: \(tags.joined(separator: ", "))")
+            }
+            if onTakeQuiz == nil,
+               RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled,
+               let messageClosedLabel {
+                Text(messageClosedLabel)
+                    .font(RidgitsTypography.label(13))
+                    .foregroundStyle(RidgitsColors.textMuted)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 9)
+                    .overlay(Capsule().stroke(RidgitsColors.border, lineWidth: 1))
+                    .accessibilityLabel("Conversation \(messageClosedLabel.lowercased())")
             }
         }
+        .padding(16)
+        .background(RidgitsColors.surface)
+        .overlay(
+            RoundedRectangle(cornerRadius: RidgitsRadius.xl)
+                .stroke(RidgitsColors.dashboardBorder, lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
+    }
+
+    private var header: some View {
+        HStack(alignment: .top, spacing: 8) {
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 6) {
+                    Text(displayName)
+                        .font(RidgitsTypography.display(26))
+                        .foregroundStyle(RidgitsColors.textHeadline)
+                        .lineLimit(1)
+                    if !locked {
+                        RidgitsProfileTrustBadges(
+                            subscriptionTier: match.subscriptionTier,
+                            profilePhotoVerified: match.isProfilePhotoVerified,
+                            showPhotoVerified: false,
+                            badgeSize: 18
+                        )
+                    }
+                }
+                if !locked, factsSubtitle != nil {
+                    // Age with a cake icon, then distance with a pin.
+                    HStack(spacing: 12) {
+                        if let age = match.age, age > 0 {
+                            Label {
+                                Text("\(age)")
+                            } icon: {
+                                Image(systemName: "birthday.cake")
+                                    .font(.system(size: 13, weight: .regular))
+                            }
+                            .labelStyle(.titleAndIcon)
+                            .accessibilityLabel("\(age) years old")
+                        }
+                        if let miles = match.distanceMiles {
+                            Label {
+                                Text("\(Int(miles.rounded())) mi away")
+                            } icon: {
+                                Image(systemName: "mappin.and.ellipse")
+                                    .font(.system(size: 13, weight: .regular))
+                            }
+                            .labelStyle(.titleAndIcon)
+                        }
+                    }
+                    .font(RidgitsTypography.eyebrow(12))
+                    .foregroundStyle(RidgitsColors.textSecondary)
+                    .lineLimit(1)
+                }
+            }
+            Spacer(minLength: 8)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { openCard() }
+    }
+
+    /// The photo leads the card. Quiz and poke sit on its bottom-right corner as round buttons;
+    /// they are siblings of the tappable photo, not children, so a tap on one never opens the profile.
+    private var photo: some View {
+        Color.clear
+            .aspectRatio(4.0 / 5.0, contentMode: .fit)
+            .overlay {
+                RidgitsCachedProfileImage(remoteURL: match.image.isEmpty ? nil : match.image) {
+                    RidgitsColors.hoverSurface
+                }
+                .blur(radius: locked ? 24 : 0)
+            }
+            .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
+            .contentShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
+            .onTapGesture { openCard() }
+            .accessibilityElement()
+            .accessibilityLabel(locked ? "Photo hidden" : "\(displayName)'s photo")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityHint("Opens profile")
+            // The overall match score is shown here even while the wider compatibility features
+            // (filters, per-dimension breakdown) are switched off.
+            .overlay(alignment: .topTrailing) {
+                if !locked, match.compatibility.overall > 0 {
+                    Text("\(match.compatibility.overall)% match")
+                        .font(RidgitsTypography.eyebrow(11))
+                        .foregroundStyle(RidgitsColors.textHeadline)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(RidgitsColors.surface, in: Capsule())
+                        .shadow(color: .black.opacity(0.15), radius: 6, y: 1)
+                        .padding(12)
+                        .allowsHitTesting(false)
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if !locked {
+                    HStack(spacing: 10) {
+                        if let onTakeQuiz {
+                            MatchCardPhotoButton(
+                                systemImage: "questionmark.bubble.fill",
+                                label: "Take \(displayName)'s quiz",
+                                action: onTakeQuiz
+                            )
+                        } else if showsMessageButton {
+                            MatchCardPhotoButton(
+                                systemImage: "bubble.left.fill",
+                                label: "Message \(displayName)",
+                                action: onMessage
+                            )
+                        }
+                        if !hidePoke {
+                            MatchCardPhotoButton(
+                                systemImage: sentPoke ? "hand.point.right.fill" : "hand.point.right",
+                                label: sentPoke ? "Poked \(displayName). Delete poke" : "Poke \(displayName)",
+                                tint: sentPoke ? RidgitsColors.pokeOrange : RidgitsColors.textHeadline,
+                                action: sentPoke ? onUnpoke : onPoke
+                            )
+                        }
+                    }
+                    .padding(12)
+                }
+            }
+    }
+
+    private func openCard() {
+        RidgitsHaptics.play(.light)
+        if locked, RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled {
+            onMessage()
+        } else {
+            onOpenProfile()
+        }
+    }
+}
+
+private struct MatchTagChip: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(RidgitsTypography.label(13))
+            .foregroundStyle(RidgitsColors.textHeadline)
+            .lineLimit(1)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(RidgitsColors.hoverSurface)
+            .clipShape(Capsule())
+    }
+}
+
+/// Round white button that sits on a match photo.
+struct MatchCardPhotoButton: View {
+    let systemImage: String
+    let label: String
+    var tint: Color = RidgitsColors.textHeadline
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: 19, weight: .medium))
+                .foregroundStyle(tint)
+                .frame(width: 48, height: 48)
+                .background(RidgitsColors.surface, in: Circle())
+                .shadow(color: .black.opacity(0.18), radius: 8, y: 2)
+                .contentShape(Circle())
+        }
+        .buttonStyle(RidgitsHapticPlainButtonStyle())
+        .accessibilityLabel(label)
+    }
+}
+
+/// Grey stand-ins shaped like match cards, shown while a list with nothing cached is loading.
+private struct MatchCardPlaceholderList: View {
+    let count: Int
+    @State private var dimmed = false
+
+    var body: some View {
+        VStack(spacing: 12) {
+            ForEach(0..<count, id: \.self) { _ in
+                VStack(alignment: .leading, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        block(width: 130, height: 18)
+                        block(width: 170, height: 11)
+                    }
+                    RoundedRectangle(cornerRadius: RidgitsRadius.xl)
+                        .fill(RidgitsColors.hoverSurface)
+                        .aspectRatio(4.0 / 5.0, contentMode: .fit)
+                    block(width: nil, height: 11)
+                }
+                .padding(16)
+                .background(RidgitsColors.surface)
+                .overlay(
+                    RoundedRectangle(cornerRadius: RidgitsRadius.xl)
+                        .stroke(RidgitsColors.dashboardBorder, lineWidth: 1)
+                )
+                .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
+            }
+        }
+        .opacity(dimmed ? 0.55 : 1)
+        .animation(.easeInOut(duration: 0.9).repeatForever(autoreverses: true), value: dimmed)
+        .onAppear { dimmed = true }
+        .accessibilityElement(children: .ignore)
+    }
+
+    private func block(width: CGFloat?, height: CGFloat, radius: CGFloat = RidgitsRadius.sm) -> some View {
+        RoundedRectangle(cornerRadius: radius)
+            .fill(RidgitsColors.hoverSurface)
+            .frame(maxWidth: width == nil ? .infinity : nil)
+            .frame(width: width, height: height)
     }
 }

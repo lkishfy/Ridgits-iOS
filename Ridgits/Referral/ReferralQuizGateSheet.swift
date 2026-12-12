@@ -20,81 +20,59 @@ struct ReferralQuizGateSheet: View {
         referralStore.referralProfile?.referralsCompleted ?? 0
     }
 
+    @State private var didCopy = false
+
+    private var remaining: Int { max(slot - referralsCompleted, 0) }
+
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        HStack(spacing: 8) {
-                            Image(systemName: "lock.fill")
-                                .font(.system(size: 14, weight: .semibold))
-                            Text(RidgitsReferralLimits.referralsRequiredLabel(for: slot))
-                                .font(RidgitsTypography.headline(22))
-                        }
-                        .foregroundStyle(RidgitsColors.textHeadline)
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 16) {
+                hero
 
-                        Text(pack.title)
-                            .font(RidgitsTypography.label(13))
-                            .foregroundStyle(RidgitsColors.textSecondary)
-                    }
-
-                    Text(RidgitsReferralLimits.gateMessage(for: slot, referralsCompleted: referralsCompleted))
-                        .font(RidgitsTypography.body(14))
-                        .foregroundStyle(RidgitsColors.textSecondary)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    if let referral = referralStore.referralProfile {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text("Your code")
-                                .font(RidgitsTypography.label(11))
-                                .foregroundStyle(RidgitsColors.textSecondary)
-
-                            Text(referral.code)
-                                .font(.system(size: 17, weight: .semibold, design: .monospaced))
-                                .foregroundStyle(RidgitsColors.textHeadline)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 12)
-                                .background(RidgitsColors.inputSurface)
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: RidgitsRadius.md)
-                                        .stroke(RidgitsColors.inputBorder, lineWidth: 1)
-                                )
-                                .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.md))
-
-                            HStack(spacing: 10) {
-                                RidgitsSquareButton(title: "Copy", style: .outlined) {
-                                    referralStore.copyReferralCodeToClipboard()
-                                }
-                                RidgitsSquareButton(title: "Share", style: .filled) {
-                                    showShareSheet = true
-                                }
-                            }
-                        }
-                    } else if referralStore.isLoadingReferral {
-                        HStack(spacing: 10) {
-                            ProgressView()
-                            Text("Loading your referral code…")
-                                .font(RidgitsTypography.body(13))
-                                .foregroundStyle(RidgitsColors.textSecondary)
-                        }
-                    }
-
-                    Text("\(referralsCompleted)/\(RidgitsReferralLimits.maxReferrals) friends referred")
-                        .font(RidgitsTypography.body(12))
-                        .foregroundStyle(RidgitsColors.textSecondary)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(remaining == 1 ? "Invite 1 more friend" : "Invite \(remaining) more friends")
+                        .font(RidgitsFont.font(26, .regular))
+                        .foregroundStyle(RidgitsTile.ink)
+                    Text("It unlocks when they finish their quiz.")
+                        .font(RidgitsFont.font(16, .regular))
+                        .foregroundStyle(RidgitsTile.dim)
                 }
-                .padding(20)
-            }
-            .background(RidgitsColors.feedBackground)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("Done") { dismiss() }
-                        .font(RidgitsTypography.label(14))
+                .padding(.horizontal, 4)
+
+                progressDots
+
+                if let referral = referralStore.referralProfile {
+                    codeCard(referral.code)
+
+                    Button {
+                        showShareSheet = true
+                    } label: {
+                        Text("Share my code")
+                            .font(RidgitsFont.font(16, .medium))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 52)
+                            .background(RidgitsTile.ink, in: Capsule())
+                    }
+                    .buttonStyle(RidgitsHapticPlainButtonStyle())
+                } else if referralStore.isLoadingReferral {
+                    HStack(spacing: 10) {
+                        ProgressView()
+                        Text("Loading your code…")
+                            .font(RidgitsFont.font(15, .regular))
+                            .foregroundStyle(RidgitsTile.dim)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(18)
+                    .background(RidgitsTile.card, in: RoundedRectangle(cornerRadius: RidgitsRadius.xl))
                 }
             }
+            .padding(.horizontal, 16)
+            .padding(.top, 20)
+            .padding(.bottom, 24)
         }
+        .background(RidgitsTile.page)
+        .presentationDragIndicator(.visible)
         .task {
             if referralStore.referralProfile == nil {
                 await referralStore.loadReferral()
@@ -114,5 +92,97 @@ struct ReferralQuizGateSheet: View {
                 RidgitsShareSheet(items: [message])
             }
         }
+    }
+
+    /// The quiz's own photograph, with its name and a lock over it.
+    private var hero: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 5) {
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 11, weight: .semibold))
+                Text("Locked")
+                    .font(RidgitsFont.font(14, .medium))
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(.white.opacity(0.2), in: Capsule())
+
+            Spacer(minLength: 70)
+
+            Text(pack.title)
+                .font(RidgitsFont.font(34, .regular))
+                .foregroundStyle(.white)
+                .shadow(color: .black.opacity(0.45), radius: 6, y: 1)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(18)
+        .background {
+            if let image = pack.ambientImageName {
+                Image(image)
+                    .resizable()
+                    .scaledToFill()
+                    .overlay(Color.black.opacity(0.3))
+            } else {
+                RidgitsTile.graphite
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.xl))
+        .accessibilityElement(children: .combine)
+    }
+
+    /// One dot per friend this quiz needs; filled for each one who has finished.
+    private var progressDots: some View {
+        HStack(spacing: 8) {
+            ForEach(0..<max(slot, 1), id: \.self) { index in
+                Circle()
+                    .fill(index < referralsCompleted ? RidgitsTile.ink : RidgitsTile.stone)
+                    .frame(width: 12, height: 12)
+            }
+            Text("\(min(referralsCompleted, slot)) of \(slot)")
+                .font(RidgitsFont.font(15, .regular))
+                .foregroundStyle(RidgitsTile.dim)
+                .padding(.leading, 4)
+        }
+        .padding(.horizontal, 4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(min(referralsCompleted, slot)) of \(slot) friends have finished")
+    }
+
+    /// The code in dark type on a white card, with Copy beside it.
+    private func codeCard(_ code: String) -> some View {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Your code")
+                    .font(RidgitsFont.font(14, .regular))
+                    .foregroundStyle(RidgitsTile.dim)
+                Text(code)
+                    .font(.system(size: 20, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(RidgitsTile.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .textSelection(.enabled)
+            }
+            Spacer(minLength: 8)
+            Button {
+                referralStore.copyReferralCodeToClipboard()
+                didCopy = true
+                Task {
+                    try? await Task.sleep(for: .seconds(2))
+                    didCopy = false
+                }
+            } label: {
+                Text(didCopy ? "Copied" : "Copy")
+                    .font(RidgitsFont.font(15, .medium))
+                    .foregroundStyle(RidgitsTile.ink)
+                    .padding(.horizontal, 18)
+                    .frame(height: 44)
+                    .background(RidgitsTile.stone, in: Capsule())
+            }
+            .buttonStyle(RidgitsHapticPlainButtonStyle())
+        }
+        .padding(18)
+        .background(RidgitsTile.card, in: RoundedRectangle(cornerRadius: RidgitsRadius.xl))
     }
 }

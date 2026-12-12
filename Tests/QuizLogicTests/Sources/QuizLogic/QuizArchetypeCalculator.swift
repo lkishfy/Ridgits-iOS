@@ -1,0 +1,1 @@
+../../../../Ridgits/Quiz/QuizArchetypeCalculator.swift

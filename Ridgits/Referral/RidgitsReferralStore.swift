@@ -30,21 +30,59 @@ final class RidgitsReferralStore: ObservableObject {
         }
     }
 
-    func loadReferral() async {
+    private var loadTask: Task<Void, Never>?
+    private var lastLoadedAt: Date?
+    private static let cacheTTL: TimeInterval = 5 * 60
+
+    func loadReferral(force: Bool = false) async {
+        if !force,
+           referralProfile != nil,
+           let lastLoadedAt,
+           Date().timeIntervalSince(lastLoadedAt) < Self.cacheTTL {
+            return
+        }
+
+        if let loadTask {
+            await loadTask.value
+            return
+        }
+
+        let task = Task { @MainActor in
+            await performLoadReferral()
+        }
+        loadTask = task
+        await task.value
+        loadTask = nil
+    }
+
+    private func performLoadReferral() async {
         isLoadingReferral = true
-        referralLoadFailed = false
+        if referralProfile == nil {
+            referralLoadFailed = false
+        }
         defer { isLoadingReferral = false }
 
         do {
             let response = try await RidgitsAPIClient.shared.fetchReferralProfile()
             referralProfile = response.referral
             referralLoadFailed = false
+            referralMessage = nil
+            lastLoadedAt = Date()
+        } catch let error as RidgitsError where error.code == "RATE_LIMITED" {
+            #if DEBUG
+            print("[Referral] API load failed: \(error.localizedDescription)")
+            #endif
+            if referralProfile == nil {
+                referralLoadFailed = true
+                referralMessage = error.localizedDescription
+            }
         } catch {
             #if DEBUG
             print("[Referral] API load failed: \(error.localizedDescription)")
             #endif
             referralProfile = nil
             referralLoadFailed = true
+            referralMessage = error.localizedDescription
         }
     }
 
@@ -73,12 +111,12 @@ final class RidgitsReferralStore: ObservableObject {
                 } else {
                     referralMessage = "Referral code redeemed. Thanks for joining with a friend's invite."
                 }
-                await loadReferral()
+                await loadReferral(force: true)
                 return true
             } else if response.alreadyRedeemed {
                 referralMessage = "You've already redeemed a referral code. Each account can only use one."
             }
-            await loadReferral()
+            await loadReferral(force: true)
             return false
         } catch let error as RidgitsError {
             switch error {
@@ -110,7 +148,7 @@ final class RidgitsReferralStore: ObservableObject {
 
     func qualifyReferralIfNeeded() async {
         _ = try? await RidgitsAPIClient.shared.qualifyReferral()
-        await loadReferral()
+        await loadReferral(force: true)
     }
 
     func copyReferralCodeToClipboard() {
@@ -129,5 +167,8 @@ final class RidgitsReferralStore: ObservableObject {
         referralLoadFailed = false
         isLoadingReferral = false
         isRedeemingReferral = false
+        loadTask?.cancel()
+        loadTask = nil
+        lastLoadedAt = nil
     }
 }

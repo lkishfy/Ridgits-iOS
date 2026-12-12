@@ -10,6 +10,8 @@ enum RidgitsProductID {
     static let plusYearly = "Plus"
     static let premiumYearly = "Premium"
     static let ultraYearly = "Ultra"
+    /// Ridgits Ultimate — $69.99/month. Everything in Ultra plus one Situationship Support call a month.
+    static let ultimateMonthly = "Ultimate"
 
     // MARK: - Legacy auto-renewable subscriptions (grandfather existing subscribers)
     static let plusMonthly = "RidgitsPlusMonthly999"
@@ -24,6 +26,9 @@ enum RidgitsProductID {
     static let pokes5Pack = "RidgitsPokes5Pack"
     static let pokes10Pack = "RidgitsPokes10Pack"
     static let pokes25Pack = "RidgitsPokes25Pack"
+
+    /// Consumable: one 30-minute Situationship Support call ($59.99 in App Store Connect).
+    static let supportCall = "RidgitsSupportCall30"
 
     static var allPokePackProductIds: [String] {
         [pokes5Pack, pokes10Pack, pokes25Pack]
@@ -62,6 +67,7 @@ enum RidgitsProductID {
             + allSubscriptionProductIds
             + allPackProductIds
             + allPokePackProductIds
+            + [supportCall]
     }
 }
 

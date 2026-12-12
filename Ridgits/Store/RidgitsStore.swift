@@ -161,6 +161,11 @@ final class RidgitsStore: ObservableObject {
         return products.first { $0.id == productId }
     }
 
+    /// The Situationship Support call product, once the App Store has returned it.
+    var supportCallProduct: Product? {
+        products.first { $0.id == RidgitsProductID.supportCall }
+    }
+
     func pokePackProduct(id: String) -> Product? {
         products.first { $0.id == id }
     }
@@ -217,7 +222,7 @@ final class RidgitsStore: ObservableObject {
         billing: RidgitsSubscriptionBilling,
         ultraYearlyVariant: RidgitsSubscriptionCatalog.UltraYearlyVariant = .standard
     ) async -> Bool {
-        guard RidgitsSubscriptionCatalog.offersMonthlySubscriptions || billing == .yearly else {
+        guard RidgitsSubscriptionCatalog.offersMonthlySubscriptions || billing == .yearly || tier == .ultimate else {
             purchaseError = "Only yearly plans are available in the app right now."
             return false
         }
@@ -620,6 +625,7 @@ final class RidgitsStore: ObservableObject {
         if productId == RidgitsProductID.archetypeBundle { return "archetype_bundle" }
         if RidgitsProductID.allSubscriptionProductIds.contains(productId) { return "subscription" }
         if RidgitsProductID.allPokePackProductIds.contains(productId) { return "poke_pack" }
+        if productId == RidgitsProductID.supportCall { return "support_call" }
         if RidgitsProductID.allPackProductIds.contains(productId) { return "archetype_pack" }
         return "unknown"
     }
@@ -673,7 +679,10 @@ final class RidgitsStore: ObservableObject {
                 access.subscriptionSource = source
             }
 
-            let serverTier = RidgitsSubscriptionTier.from(stored: account.subscriptionTier)
+            // The server reports Ultimate as the Ultra tier with an ultimate plan.
+            let serverTier = RidgitsSubscriptionTier.from(
+                stored: RidgitsSubscriptionTier.storedValue(tier: account.subscriptionTier, plan: account.subscriptionPlan)
+            )
             let mergedTier: RidgitsSubscriptionTier
             if account.hasNearbyAccess || storeKitSubscribed {
                 mergedTier = storeKitTier.rank >= serverTier.rank ? storeKitTier : serverTier

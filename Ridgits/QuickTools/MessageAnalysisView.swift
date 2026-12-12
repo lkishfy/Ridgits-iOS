@@ -124,6 +124,7 @@ struct MessageAnalysisView: View {
             RoundedRectangle(cornerRadius: RidgitsRadius.lg)
                 .stroke(RidgitsColors.dashboardBorder, lineWidth: 1)
         )
+        .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.lg))
     }
 
     private var privacyDisclaimer: some View {
@@ -219,6 +220,7 @@ private func uploadDropZone(count: Int, emptyLabel: String, detail: String) -> s
         RoundedRectangle(cornerRadius: RidgitsRadius.lg)
             .stroke(RidgitsColors.border, style: StrokeStyle(lineWidth: 1, dash: [6]))
     )
+    .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.lg))
 }
 
 private func errorBanner(_ message: String) -> some View {
