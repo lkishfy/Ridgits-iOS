@@ -412,20 +412,23 @@ struct DashboardView: View {
                     // fades out below the bar's edge so there is no hard line.
                     .background {
                         // A lighter frost with a long, soft fade, so the bar has no visible bottom edge.
+                        // The page colour over the frost keeps the bar itself close to solid, whatever
+                        // scrolls beneath; only a short strip under it fades.
                         Rectangle()
                             .fill(.regularMaterial)
+                            .overlay(RidgitsColors.feedBackground.opacity(0.7))
                             .mask(
                                 LinearGradient(
                                     stops: [
                                         .init(color: .black, location: 0),
-                                        .init(color: .black, location: 0.5),
+                                        .init(color: .black, location: 0.82),
                                         .init(color: .clear, location: 1),
                                     ],
                                     startPoint: .top,
                                     endPoint: .bottom
                                 )
                             )
-                            .padding(.bottom, -44)
+                            .padding(.bottom, -18)
                             .ignoresSafeArea(edges: .top)
                             .allowsHitTesting(false)
                     }
