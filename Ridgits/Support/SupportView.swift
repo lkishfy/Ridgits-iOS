@@ -51,7 +51,7 @@ struct SupportView: View {
         }
         .coordinateSpace(name: "ridgitsTabScroll")
         .background(RidgitsColors.feedBackground)
-        .toolbar(.hidden, for: .navigationBar)
+        .ridgitsLogoNavBar()
         .task {
             store.attach(ridgitsStore)
             await store.loadIfNeeded()

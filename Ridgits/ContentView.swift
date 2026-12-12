@@ -316,6 +316,7 @@ struct HowRidgitsWorksView: View {
                         .scaledToFill()
                 }
                 .clipped()
+                .allowsHitTesting(false)
                 .ignoresSafeArea(edges: .top)
                 .accessibilityHidden(true)
 

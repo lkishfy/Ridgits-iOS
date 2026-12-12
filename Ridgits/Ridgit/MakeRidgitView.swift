@@ -99,7 +99,7 @@ struct MakeRidgitView: View {
         }
         .coordinateSpace(name: "ridgitsTabScroll")
         .background(RidgitsColors.feedBackground)
-        .navigationBarTitleDisplayMode(.inline)
+        .ridgitsLogoNavBar()
         .task {
             applyCachedIfAvailable()
             await reload(forceRefresh: false)
@@ -214,6 +214,9 @@ struct MakeRidgitView: View {
                     .scaledToFill()
             }
             .clipped()
+            // Clipping hides the cropped part of the photo but it would still catch taps, and it
+            // reaches up over the create card above.
+            .allowsHitTesting(false)
             .accessibilityHidden(true)
 
         VStack(alignment: .leading, spacing: 16) {

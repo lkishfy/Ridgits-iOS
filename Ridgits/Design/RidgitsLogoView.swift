@@ -63,3 +63,35 @@ struct RidgitsNavLogoView: View {
         return "Ridgits"
     }
 }
+
+
+/// Puts the Ridgits logo, with the member's badge, in the centre of the navigation bar: the same
+/// top of page on every tab.
+struct RidgitsLogoNavBar: ViewModifier {
+    var enabled = true
+    @EnvironmentObject private var ridgitsStore: RidgitsStore
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar(.visible, for: .navigationBar)
+                .toolbar {
+                    ToolbarItem(placement: .principal) {
+                        RidgitsNavLogoView(
+                            membershipTier: ridgitsStore.membershipTier,
+                            isMembershipActive: ridgitsStore.isMembershipActive
+                        )
+                    }
+                }
+        } else {
+            content
+        }
+    }
+}
+
+extension View {
+    func ridgitsLogoNavBar() -> some View {
+        modifier(RidgitsLogoNavBar())
+    }
+}
