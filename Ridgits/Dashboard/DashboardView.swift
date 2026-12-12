@@ -416,17 +416,17 @@ struct DashboardView: View {
                         // scrolls beneath; only a short strip under it fades.
                         Rectangle()
                             .fill(.regularMaterial)
-                            .overlay(RidgitsColors.feedBackground.opacity(0.94))
+                            .overlay(RidgitsColors.feedBackground)
                             .mask(
                                 LinearGradient(
                                     stops: [
                                         .init(color: .black, location: 0),
                                         // Solid behind the bar, then an eased tail: still mostly
                                         // covering just under the bar, thinning out gradually.
-                                        .init(color: .black, location: 0.56),
-                                        .init(color: .black.opacity(0.8), location: 0.68),
-                                        .init(color: .black.opacity(0.5), location: 0.8),
-                                        .init(color: .black.opacity(0.2), location: 0.91),
+                                        .init(color: .black, location: 0.66),
+                                        .init(color: .black.opacity(0.85), location: 0.76),
+                                        .init(color: .black.opacity(0.55), location: 0.86),
+                                        .init(color: .black.opacity(0.2), location: 0.94),
                                         .init(color: .clear, location: 1),
                                     ],
                                     startPoint: .top,
