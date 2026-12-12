@@ -415,13 +415,15 @@ struct DashboardView: View {
                     .background {
                         Rectangle()
                             .fill(.regularMaterial)
-                            .overlay(RidgitsColors.feedBackground.opacity(0.55))
+                            .overlay(RidgitsColors.feedBackground.opacity(0.32))
                             .mask(
                                 LinearGradient(
                                     stops: [
+                                        // Strongest at the very top, easing off slightly down the
+                                        // bar, then out below it.
                                         .init(color: .black, location: 0),
-                                        .init(color: .black, location: 0.78),
-                                        .init(color: .black.opacity(0.5), location: 0.9),
+                                        .init(color: .black.opacity(0.88), location: 0.7),
+                                        .init(color: .black.opacity(0.45), location: 0.88),
                                         .init(color: .clear, location: 1),
                                     ],
                                     startPoint: .top,
