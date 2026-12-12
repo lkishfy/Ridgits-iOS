@@ -947,12 +947,23 @@ struct MatchesView: View {
             )
 
             if canLoadMore {
-                RidgitsSquareButton(
-                    title: "Load more (\(totalCount - matches.count) remaining)",
-                    style: .outlined
-                ) {
-                    onLoadMore()
+                // The same quiet stone capsule as "Show all" on Home.
+                Button(action: onLoadMore) {
+                    HStack(spacing: 8) {
+                        Text("Load more")
+                            .font(RidgitsFont.font(16, .medium))
+                            .foregroundStyle(RidgitsColors.textHeadline)
+                        Text("\(totalCount - matches.count) left")
+                            .font(RidgitsFont.font(15, .regular))
+                            .foregroundStyle(RidgitsColors.textSecondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 52)
+                    .background(RidgitsTile.stone, in: Capsule())
+                    .contentShape(Capsule())
                 }
+                .buttonStyle(RidgitsHapticPlainButtonStyle())
+                .accessibilityLabel("Load more matches, \(totalCount - matches.count) left")
             }
         }
     }
