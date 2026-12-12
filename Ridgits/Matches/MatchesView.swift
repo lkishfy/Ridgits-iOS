@@ -32,6 +32,8 @@ struct MatchesView: View {
     /// Lets the filled segment slide between radii instead of jumping.
     @Namespace private var radiusSelection
     @State private var radiusTrackWidth: CGFloat = 0
+    /// The finer 50–200 scale, opened by holding the 50 segment.
+    @State private var showsFineRadius = false
 
     private var nearbyAccess: RidgitsNearbySearchAccess {
         RidgitsNearbySearchAccess.from(store: ridgitsStore)
@@ -815,7 +817,30 @@ struct MatchesView: View {
                 }
             }
 
-            // One track with a segment per radius, in miles; the chosen one is filled.
+            // One track with a segment per radius, in miles; the chosen one is filled. Holding 50
+            // turns it into a dark, finer scale from 50 to 200, with a button to go back.
+            HStack(spacing: 6) {
+                if isFineRadius {
+                    Button {
+                        withAnimation(.snappy(duration: 0.3)) {
+                            showsFineRadius = false
+                            if RidgitsNearbyAccess.fineOnlyRadiusMiles.contains(viewModel.maxDistance) {
+                                viewModel.maxDistance = RidgitsNearbyAccess.defaultRadiusMiles
+                            }
+                        }
+                    } label: {
+                        Image(systemName: "chevron.left")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(RidgitsColors.textHeadline)
+                            .frame(width: 48, height: 48)
+                            .background(RidgitsTile.stone, in: Circle())
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(RidgitsHapticPlainButtonStyle())
+                    .accessibilityLabel("Back to all distances")
+                    .transition(.scale(scale: 0.4).combined(with: .opacity))
+                }
+
             HStack(spacing: 0) {
                 ForEach(radiusPresets, id: \.self) { preset in
                     radiusPresetChip(preset)
@@ -834,7 +859,10 @@ struct MatchesView: View {
                     .onChanged { value in scrubRadius(toX: value.location.x) }
             )
             .padding(4)
-            .background(RidgitsTile.stone, in: Capsule())
+            .background(isFineRadius ? RidgitsTile.ink : RidgitsTile.stone, in: Capsule())
+            }
+            .animation(.snappy(duration: 0.3), value: isFineRadius)
+            .sensoryFeedback(.impact(weight: .medium), trigger: showsFineRadius)
             .ridgitsSelectionHaptic(trigger: viewModel.maxDistance)
             .accessibilityElement(children: .contain)
             .accessibilityLabel("Search radius in miles")
@@ -843,8 +871,13 @@ struct MatchesView: View {
         .background(RidgitsColors.surface)
     }
 
+    /// The fine scale shows while it is open, and whenever the chosen radius only exists on it.
+    private var isFineRadius: Bool {
+        showsFineRadius || RidgitsNearbyAccess.fineOnlyRadiusMiles.contains(viewModel.maxDistance)
+    }
+
     private var radiusPresets: [Int] {
-        RidgitsNearbyAccess.radiusPresetMiles
+        isFineRadius ? RidgitsNearbyAccess.fineRadiusMiles : RidgitsNearbyAccess.radiusPresetMiles
     }
 
     @ViewBuilder
@@ -852,6 +885,13 @@ struct MatchesView: View {
         let isLocked = RidgitsNearbyAccess.isLockedPreset(preset, access: nearbyAccess)
         let isSelected = !isLocked && viewModel.maxDistance == preset
         let isMetro = RidgitsNearbyAccess.isMetroPreset(preset)
+        let fine = isFineRadius
+        // On the main scale, 50 opens the finer scale when held; three dots under it say so.
+        let opensFineScale = !fine && preset == RidgitsNearbyAccess.defaultRadiusMiles && !isLocked
+        // The fine scale is inverted: a white thumb on a black track.
+        let textColor: Color = fine
+            ? (isSelected ? RidgitsTile.ink : .white.opacity(0.75))
+            : (isSelected ? .white : (isLocked ? RidgitsColors.textMuted : RidgitsColors.textHeadline))
 
         Button {
             attemptRadiusChange(to: Double(preset))
@@ -866,14 +906,23 @@ struct MatchesView: View {
                 }
             }
             .font(RidgitsTypography.label(14))
-            .foregroundStyle(isSelected ? .white : (isLocked ? RidgitsColors.textMuted : RidgitsColors.textHeadline))
+            .foregroundStyle(textColor)
             .padding(.horizontal, 2)
             .frame(maxWidth: .infinity)
             .frame(height: 40)
+            .overlay(alignment: .bottom) {
+                if opensFineScale {
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(textColor.opacity(0.7))
+                        .padding(.bottom, 3)
+                        .accessibilityHidden(true)
+                }
+            }
             .background {
                 if isSelected {
                     Capsule()
-                        .fill(RidgitsTile.ink)
+                        .fill(fine ? Color.white : RidgitsTile.ink)
                         .matchedGeometryEffect(id: "radius", in: radiusSelection)
                 }
             }
@@ -881,8 +930,18 @@ struct MatchesView: View {
         }
         .buttonStyle(.plain)
         .disabled(viewModel.isLoadingNearby)
+        .simultaneousGesture(
+            LongPressGesture(minimumDuration: 0.35).onEnded { _ in
+                guard opensFineScale else { return }
+                withAnimation(.snappy(duration: 0.3)) { showsFineRadius = true }
+            }
+        )
         .accessibilityLabel(isMetro ? "Metro area" : "\(preset) miles")
-        .accessibilityHint(isLocked ? "Requires upgrade" : "")
+        .accessibilityHint(isLocked ? "Requires upgrade" : (opensFineScale ? "Hold for 75, 100 and 150 miles" : ""))
+        .accessibilityAction(named: "More distances") {
+            guard opensFineScale else { return }
+            showsFineRadius = true
+        }
     }
 
     /// Moves the selection to the segment under the finger, if that radius is unlocked.

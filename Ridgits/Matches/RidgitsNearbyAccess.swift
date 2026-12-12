@@ -84,8 +84,14 @@ enum RidgitsNearbyAccess {
     /// Quick-select chips (mi). Tier rules gate which values are selectable.
     static let radiusPresetMiles = [0, 10, 25, 30, 50, 200]
 
+    /// The finer steps between 50 and 200, reached by holding the 50 segment.
+    static let fineRadiusMiles = [50, 75, 100, 150, 200]
+
+    /// The steps only the fine scale offers.
+    static let fineOnlyRadiusMiles: Set<Int> = Set(fineRadiusMiles).subtracting(radiusPresetMiles)
+
     static func snapToPresetMiles(_ radius: Int, access: RidgitsNearbySearchAccess) -> Int {
-        radiusPresetMiles.min(by: { abs($0 - radius) < abs($1 - radius) }) ?? radius
+        (radiusPresetMiles + fineRadiusMiles).min(by: { abs($0 - radius) < abs($1 - radius) }) ?? radius
     }
 
     static func selectablePresets(for access: RidgitsNearbySearchAccess) -> [Int] {
