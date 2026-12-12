@@ -418,8 +418,12 @@ struct DashboardView: View {
                             .overlay(
                                 LinearGradient(
                                     stops: [
+                                        // Eased, so it holds most of its strength down the bar
+                                        // and only lets go near the end.
                                         .init(color: RidgitsColors.feedBackground, location: 0),
-                                        .init(color: RidgitsColors.feedBackground, location: 0.3),
+                                        .init(color: RidgitsColors.feedBackground.opacity(0.96), location: 0.35),
+                                        .init(color: RidgitsColors.feedBackground.opacity(0.85), location: 0.6),
+                                        .init(color: RidgitsColors.feedBackground.opacity(0.55), location: 0.82),
                                         .init(color: RidgitsColors.feedBackground.opacity(0), location: 1),
                                     ],
                                     startPoint: .top,
@@ -430,7 +434,8 @@ struct DashboardView: View {
                                 LinearGradient(
                                     stops: [
                                         .init(color: .black, location: 0),
-                                        .init(color: .black, location: 0.3),
+                                        .init(color: .black, location: 0.72),
+                                        .init(color: .black.opacity(0.6), location: 0.88),
                                         .init(color: .clear, location: 1),
                                     ],
                                     startPoint: .top,

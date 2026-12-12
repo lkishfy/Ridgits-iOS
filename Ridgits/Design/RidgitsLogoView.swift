@@ -38,8 +38,9 @@ struct RidgitsNavLogoView: View {
         }
             .overlay(alignment: .bottomTrailing) {
                 if let badgeTier {
+                    // No backing disc: a white circle behind the scalloped seal showed as white
+                    // spots around its edge once anything dark scrolled under the bar.
                     RidgitsVerifiedBadge(tier: badgeTier, size: badgeSize)
-                        .background(Circle().fill(RidgitsColors.surface))
                         .offset(x: 5, y: 5)
                 }
             }
