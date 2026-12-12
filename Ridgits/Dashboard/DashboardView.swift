@@ -49,6 +49,7 @@ struct DashboardView: View {
     @StateObject private var messagingViewModel = MessagingViewModel()
     @StateObject private var matchesViewModel = MatchesViewModel()
     @StateObject private var tabBarScroll = RidgitsTabBarScrollState()
+    @State private var hidesTabBar = false
 
     private var messagesTabBadge: Int {
         guard RidgitsFeatureFlags.messagingAndIdentityVerificationEnabled else { return 0 }
@@ -63,7 +64,11 @@ struct DashboardView: View {
                 .environmentObject(tabBarScroll)
                 .environmentObject(messagingViewModel)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .onPreferenceChange(RidgitsHidesTabBarPreferenceKey.self) { hides in
+                    withAnimation(.easeInOut(duration: 0.2)) { hidesTabBar = hides }
+                }
                 .overlay(alignment: .bottom) {
+                    if !hidesTabBar {
                     RidgitsGlassTabBar(
                         selectedTab: RidgitsTab(rawValue: selectedTab) ?? .home,
                         onSelect: { tab in
@@ -77,6 +82,8 @@ struct DashboardView: View {
                         messagesBadge: messagesTabBadge
                     )
                     .padding(.bottom, 6)
+                    .transition(.opacity)
+                    }
                 }
         }
         .onChange(of: selectedTab) { _, newValue in

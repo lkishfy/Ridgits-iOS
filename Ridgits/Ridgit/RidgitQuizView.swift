@@ -85,7 +85,7 @@ struct RidgitQuizView: View {
                 .accessibilityHidden(true)
         }
         // Full screen: the tab bar would sit on top of the Start button.
-        .toolbar(.hidden, for: .tabBar)
+        .ridgitsHidesTabBar()
         .animation(.easeInOut(duration: 0.25), value: currentQuestion)
         .animation(.easeInOut(duration: 0.25), value: hasStarted)
         .animation(.easeInOut(duration: 0.25), value: isComplete)

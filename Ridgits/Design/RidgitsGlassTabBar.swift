@@ -77,6 +77,21 @@ final class RidgitsTabBarScrollState: ObservableObject {
     }
 }
 
+/// A full-screen page (the Ridgit quiz) sets this to take the floating tab bar off screen.
+struct RidgitsHidesTabBarPreferenceKey: PreferenceKey {
+    static var defaultValue = false
+
+    static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = value || nextValue()
+    }
+}
+
+extension View {
+    func ridgitsHidesTabBar() -> some View {
+        preference(key: RidgitsHidesTabBarPreferenceKey.self, value: true)
+    }
+}
+
 private struct RidgitsScrollOffsetPreferenceKey: PreferenceKey {
     static var defaultValue: CGFloat = 0
 
