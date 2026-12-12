@@ -21,6 +21,8 @@ struct RidgitsVerifiedBadge: View {
                 .symbolRenderingMode(.palette)
                 .foregroundStyle(Color.white, Color(hex: 0x0A0A0A))
                 .font(RidgitsFont.font(size * 0.98, .semibold))
+                // Navigation bars enlarge symbols; pin the scale so the seal is one size everywhere.
+                .imageScale(.medium)
                 .frame(width: size, height: size)
                 .accessibilityLabel("\(tier.displayName) subscriber")
         } else if tier.showsVerifiedBadge, let assetName = tier.badgeAssetName {
