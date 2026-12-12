@@ -239,8 +239,14 @@ struct RidgitsGlassTabBar: View {
     @ViewBuilder
     private func tabIcon(_ tab: RidgitsTab, isSelected: Bool) -> some View {
         if tab.usesLogo {
-            RidgitsLogoView.onLight(size: iconSize + 2)
-                .opacity(isSelected ? 1 : 0.65)
+            // Drawn as a tinted shape in the same colours as the system icons, so on glass over
+            // a dark photo it turns light with them instead of staying black.
+            Image("RidgitsLogo")
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .frame(width: iconSize + 2, height: iconSize + 2)
+                .foregroundStyle(isSelected ? Color.primary : Color.secondary)
                 .scaleEffect(isSelected ? 1.06 : 1)
                 .animation(Self.tabSwitchAnimation, value: isSelected)
         } else if tab == .profile, let profileImageURL, !profileImageURL.isEmpty {
