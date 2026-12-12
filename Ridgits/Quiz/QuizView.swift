@@ -202,15 +202,16 @@ struct QuizView: View {
                         onDismiss?()
                     }
                 }
-                .font(RidgitsTypography.label(12))
+                .font(RidgitsFont.font(16, .medium))
+                .foregroundStyle(RidgitsTile.ink)
                 .disabled(viewModel.isLoading)
             }
             ToolbarItem(placement: .principal) {
                 VStack(spacing: 2) {
                     Text("Modify Quiz")
-                        .font(RidgitsTypography.label(13))
+                        .font(RidgitsFont.font(16, .medium))
                     Text("\(viewModel.personalityAnsweredCount) of \(viewModel.totalPersonalityQuestions) answered")
-                        .font(RidgitsTypography.caption(10))
+                        .font(RidgitsFont.font(12, .regular))
                         .foregroundStyle(RidgitsColors.textMuted)
                 }
             }
@@ -271,15 +272,14 @@ struct QuizView: View {
             }
             .disabled(viewModel.isSaving || !viewModel.canFinish)
         } label: {
+            // The navigation bar gives every item its own container, so this is the bare symbol:
+            // a stone circle inside that container read as a button within a button.
             Image(systemName: "ellipsis")
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(RidgitsTile.ink)
                 .frame(width: 36, height: 36)
-                .background(Circle().fill(RidgitsTile.stone))
-                .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(RidgitsHapticPlainButtonStyle())
         .accessibilityLabel("Quiz options")
     }
 
@@ -892,23 +892,27 @@ struct QuizView: View {
         .background(RidgitsColors.surface)
     }
 
+    /// The secondary action on the question screen: a white pill with a black outline, where the
+    /// primary action beneath it is a filled black pill.
     private var preferenceCollapsedBarLabel: some View {
         HStack(alignment: .center, spacing: 8) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Choose their ideal answer")
-                    .font(RidgitsTypography.label(15))
-                    .foregroundStyle(RidgitsTile.ink)
-                Text("Optional")
-                    .font(RidgitsTypography.caption(13))
-                    .foregroundStyle(RidgitsTile.dim)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
+            Text("Choose their ideal answer")
+                .font(RidgitsFont.font(16, .medium))
+                .foregroundStyle(RidgitsTile.ink)
+            Text("Optional")
+                .font(RidgitsFont.font(14, .regular))
+                .foregroundStyle(RidgitsTile.dim)
+            Spacer(minLength: 0)
             Image(systemName: "chevron.up")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(RidgitsTile.ink)
         }
-        .frame(minHeight: 44)
+        .padding(.horizontal, 20)
+        .frame(maxWidth: .infinity)
+        .frame(height: 54)
+        .background(RidgitsColors.surface, in: Capsule())
+        .overlay(Capsule().strokeBorder(RidgitsTile.ink, lineWidth: 1.5))
+        .contentShape(Capsule())
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Choose their ideal answer, optional")
     }
@@ -918,18 +922,12 @@ struct QuizView: View {
             openPreferencePanel()
         } label: {
             preferenceCollapsedBarLabel
-                .padding(.vertical, 10)
-                .padding(.horizontal, 20)
-                .background(RidgitsTile.stone)
         }
         .buttonStyle(RidgitsHapticPlainButtonStyle())
+        .padding(.horizontal, 20)
+        .padding(.top, 12)
         .frame(maxWidth: .infinity)
-        .clipShape(
-            UnevenRoundedRectangle(
-                topLeadingRadius: RidgitsRadius.lg,
-                topTrailingRadius: RidgitsRadius.lg
-            )
-        )
+        .background(RidgitsColors.surface)
     }
 
     private var multiSelectContinueBar: some View {
