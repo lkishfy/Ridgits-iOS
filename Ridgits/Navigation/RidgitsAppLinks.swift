@@ -1,8 +1,8 @@
 import Foundation
 
 enum RidgitsAppLinks {
-    /// Replace with your App Store listing URL once the app is live.
-    static let appStoreURL = URL(string: "https://apps.apple.com/app/ridgits/id0000000000")!
+    /// The App Store listing, the same link the website uses.
+    static let appStoreURL = URL(string: "https://apps.apple.com/us/app/ridgits-matchmaking-app/id6787193671")!
     static let terms = URL(string: "https://ridgits.com/terms-conditions")!
     static let privacy = URL(string: "https://ridgits.com/privacy-policy")!
     static let urlScheme = "ridgits"
