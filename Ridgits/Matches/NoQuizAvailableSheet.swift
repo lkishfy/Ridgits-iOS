@@ -24,6 +24,11 @@ struct NoQuizAvailableSheet: View {
         .background(RidgitsColors.feedBackground)
         .presentationDetents([.medium])
         .presentationDragIndicator(.hidden)
+        // Let the server know, so this person can be told someone tried their quiz. A failure
+        // here changes nothing the viewer sees.
+        .task(id: match.userId) {
+            try? await RidgitsAPIClient.shared.reportQuizInterest(toUserId: match.userId)
+        }
     }
 
     private var profileHeader: some View {
