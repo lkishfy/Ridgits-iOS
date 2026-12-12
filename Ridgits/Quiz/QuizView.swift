@@ -892,8 +892,8 @@ struct QuizView: View {
         .background(RidgitsColors.surface)
     }
 
-    /// The secondary action on the question screen: a white pill with a black outline, where the
-    /// primary action beneath it is a filled black pill.
+    /// The secondary action on the question screen: a white tab with a black outline, attached to
+    /// the top of the white container that holds the filled black primary button.
     private var preferenceCollapsedBarLabel: some View {
         HStack(alignment: .center, spacing: 8) {
             Text("Choose their ideal answer")
@@ -909,25 +909,26 @@ struct QuizView: View {
         }
         .padding(.horizontal, 20)
         .frame(maxWidth: .infinity)
-        .frame(height: 54)
-        .background(RidgitsColors.surface, in: Capsule())
-        .overlay(Capsule().strokeBorder(RidgitsTile.ink, lineWidth: 1.5))
-        .contentShape(Capsule())
+        .frame(height: 56)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Choose their ideal answer, optional")
     }
 
     private var preferenceCollapsedBar: some View {
-        Button {
+        let tab = UnevenRoundedRectangle(
+            topLeadingRadius: RidgitsRadius.xl,
+            topTrailingRadius: RidgitsRadius.xl
+        )
+        return Button {
             openPreferencePanel()
         } label: {
             preferenceCollapsedBarLabel
+                .background(RidgitsColors.surface, in: tab)
+                .overlay(tab.strokeBorder(RidgitsTile.ink, lineWidth: 1.5))
+                .contentShape(tab)
         }
         .buttonStyle(RidgitsHapticPlainButtonStyle())
-        .padding(.horizontal, 20)
-        .padding(.top, 12)
         .frame(maxWidth: .infinity)
-        .background(RidgitsColors.surface)
     }
 
     private var multiSelectContinueBar: some View {
