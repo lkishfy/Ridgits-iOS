@@ -892,8 +892,8 @@ struct QuizView: View {
         .background(RidgitsColors.surface)
     }
 
-    /// The secondary action on the question screen: a white tab with a black outline, attached to
-    /// the top of the white container that holds the filled black primary button.
+    /// The secondary action on the question screen: a folder tab above the white container that
+    /// holds the filled black primary button.
     private var preferenceCollapsedBarLabel: some View {
         HStack(alignment: .center, spacing: 8) {
             Text("Choose their ideal answer")
@@ -914,17 +914,25 @@ struct QuizView: View {
         .accessibilityLabel("Choose their ideal answer, optional")
     }
 
+    /// Like the tab of a manila folder: no outline, just a deeper tone than the page, tucked
+    /// behind the white container below, whose rounded top edge laps over the tab's foot.
     private var preferenceCollapsedBar: some View {
         let tab = UnevenRoundedRectangle(
             topLeadingRadius: RidgitsRadius.xl,
             topTrailingRadius: RidgitsRadius.xl
         )
+        let lap: CGFloat = 16
         return Button {
             openPreferencePanel()
         } label: {
             preferenceCollapsedBarLabel
-                .background(RidgitsColors.surface, in: tab)
-                .overlay(tab.strokeBorder(RidgitsTile.ink, lineWidth: 1.5))
+                .padding(.bottom, lap)
+                .background(Color(hex: 0xDAD7D1), in: tab)
+                .overlay(alignment: .bottom) {
+                    // The top of the white container, drawn here so it overlaps the tab.
+                    tab.fill(RidgitsColors.surface)
+                        .frame(height: lap)
+                }
                 .contentShape(tab)
         }
         .buttonStyle(RidgitsHapticPlainButtonStyle())
