@@ -49,16 +49,9 @@ struct RidgitQuizView: View {
     /// question, then the result.
     @ViewBuilder
     private func quizContent(_ ridgit: RidgitChallenge) -> some View {
-        ZStack {
-            Image(ridgit.resolvedBackdrop.imageName)
-                .resizable()
-                .scaledToFill()
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .clipped()
-                .overlay(Color.black.opacity(0.42))
-                .ignoresSafeArea()
-                .accessibilityHidden(true)
-
+        // The photograph is a background, so it can never widen the page: placed in the stack
+        // itself, a filled image pushed the text off the left edge.
+        Group {
             Group {
                 if !authManager.userIsLoggedIn {
                     cover(ridgit, note: "Sign in to Ridgits to take this quiz.", canStart: false)
@@ -79,6 +72,20 @@ struct RidgitQuizView: View {
             .padding(.bottom, 20)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
         }
+        .background {
+            Color.black
+                .overlay {
+                    Image(ridgit.resolvedBackdrop.imageName)
+                        .resizable()
+                        .scaledToFill()
+                }
+                .overlay(Color.black.opacity(0.42))
+                .clipped()
+                .ignoresSafeArea()
+                .accessibilityHidden(true)
+        }
+        // Full screen: the tab bar would sit on top of the Start button.
+        .toolbar(.hidden, for: .tabBar)
         .animation(.easeInOut(duration: 0.25), value: currentQuestion)
         .animation(.easeInOut(duration: 0.25), value: hasStarted)
         .animation(.easeInOut(duration: 0.25), value: isComplete)

@@ -203,15 +203,22 @@ struct MakeRidgitView: View {
     }
 
     private func ridgitRow(_ ridgit: RidgitChallenge, isActive: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            // Title, with the two management actions as quiet text links beside it.
-            HStack(alignment: .center, spacing: 12) {
+        VStack(alignment: .leading, spacing: 0) {
+        // The Ridgit's backdrop runs across the top of the card.
+        Color.clear
+            .frame(height: 120)
+            .frame(maxWidth: .infinity)
+            .overlay {
                 Image(ridgit.resolvedBackdrop.imageName)
                     .resizable()
                     .scaledToFill()
-                    .frame(width: 44, height: 56)
-                    .clipShape(RoundedRectangle(cornerRadius: RidgitsRadius.sm))
-                    .accessibilityHidden(true)
+            }
+            .clipped()
+            .accessibilityHidden(true)
+
+        VStack(alignment: .leading, spacing: 16) {
+            // Title, with the two management actions as quiet text links beside it.
+            HStack(alignment: .center, spacing: 12) {
                 Text(ridgit.title)
                     .font(RidgitsTypography.headline(20))
                     .foregroundStyle(RidgitsColors.textHeadline)
@@ -317,6 +324,7 @@ struct MakeRidgitView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
+        }
         .ridgitsHomeCard()
         .opacity(isActive ? 1 : 0.6)
     }
