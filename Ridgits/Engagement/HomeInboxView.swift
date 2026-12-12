@@ -295,11 +295,28 @@ struct HomeInboxView: View {
     private var emptyState: some View {
         VStack(alignment: .leading, spacing: 16) {
             inboxHero
-            Text("Nothing yet. When someone pokes you or passes your quiz, it shows up here.")
-                .font(RidgitsTypography.body(17))
-                .foregroundStyle(RidgitsColors.textSecondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 4)
+            // A white card with the tray icon, so an empty Inbox still looks like the rest of the app.
+            HStack(alignment: .center, spacing: 14) {
+                Image(systemName: "tray")
+                    .font(.system(size: 18, weight: .regular))
+                    .foregroundStyle(RidgitsColors.textHeadline)
+                    .frame(width: 44, height: 44)
+                    .background(RidgitsTile.stone, in: Circle())
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Nothing yet")
+                        .font(RidgitsFont.font(17, .medium))
+                        .foregroundStyle(RidgitsColors.textHeadline)
+                    Text("Pokes and quiz passes show up here.")
+                        .font(RidgitsTypography.body(15))
+                        .foregroundStyle(RidgitsColors.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(16)
+            .ridgitsHomeCard()
+            .accessibilityElement(children: .combine)
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
